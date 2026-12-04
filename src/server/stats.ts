@@ -42,6 +42,13 @@ export function validateShopData(d: unknown): string | null {
     if (!Array.isArray(x[k])) return `${k} must be an array`;
     if ((x[k] as unknown[]).length > max) return `too many ${k}`;
   }
+  if (x.self !== undefined) {
+    const self = x.self as Record<string, unknown>;
+    if (!self || typeof self !== 'object') return 'self must be an object';
+    for (const k of ['contacts', 'bills', 'goals']) {
+      if (self[k] !== undefined && (!Array.isArray(self[k]) || (self[k] as unknown[]).length > 2000)) return `bad self.${k}`;
+    }
+  }
   for (const [k, max] of Object.entries(OPTIONAL_LIMITS)) {
     if (x[k] === undefined) continue;
     if (!Array.isArray(x[k])) return `${k} must be an array`;
@@ -49,7 +56,7 @@ export function validateShopData(d: unknown): string | null {
   }
   for (const t of x.transactions as Array<Record<string, unknown>>) {
     if (!Number.isInteger(t.amount_paise) || (t.amount_paise as number) <= 0) return 'amount_paise must be a positive integer';
-    if (!['credit', 'payment', 'sale', 'expense'].includes(t.type as string)) return 'bad transaction type';
+    if (!['credit', 'payment', 'sale', 'expense', 'income'].includes(t.type as string)) return 'bad transaction type';
   }
   return null;
 }

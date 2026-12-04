@@ -4,7 +4,7 @@
  * All amounts are integer paise.
  */
 
-export type LedgerTxType = 'credit' | 'payment' | 'sale' | 'expense';
+export type LedgerTxType = 'credit' | 'payment' | 'sale' | 'expense' | 'income';
 
 /** The owner's own (Self book) entries never count in the shop's numbers. */
 export function isBusiness(t: { book?: string }): boolean {
@@ -93,7 +93,7 @@ export function summarizeRange(transactions: LedgerTx[], from: Date, to: Date): 
     if (tx.type === 'sale') summary.sales_paise += tx.amount_paise;
     else if (tx.type === 'credit') summary.credit_given_paise += tx.amount_paise;
     else if (tx.type === 'payment') summary.recovered_paise += tx.amount_paise;
-    else summary.expenses_paise += tx.amount_paise;
+    else if (tx.type === 'expense') summary.expenses_paise += tx.amount_paise;
   }
   return summary;
 }

@@ -112,6 +112,11 @@ export function useLedger() {
 
   const clearUndo = useCallback(() => setLastAction(null), []);
 
+  /** Remove every entry of one person (used when a Self lena-dena contact is deleted). */
+  const deleteTransactionsFor = useCallback((personId: string) => {
+    setTransactions((prev) => prev.filter((t) => t.customer_id !== personId));
+  }, []);
+
   /** Remove a wrong entry (owner confirms in the UI). Balances are recomputed from the log. */
   const deleteTransaction = useCallback((id: string) => {
     setTransactions((prev) => prev.filter((t) => t.id !== id));
@@ -338,6 +343,7 @@ export function useLedger() {
     undoLastTransaction,
     clearUndo,
     deleteTransaction,
+    deleteTransactionsFor,
     addCustomer,
     updateCustomer,
     recordConsent,

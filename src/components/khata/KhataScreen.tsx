@@ -49,6 +49,8 @@ interface KhataScreenProps {
   mode: 'shop' | 'demo';
   bills: Bill[];
   onDeleteTransaction: (id: string) => void;
+  /** Switch the whole app to the Self (apna) space. */
+  onOpenSelf?: () => void;
   onRecordConsent: (id: string, phone: string) => void;
   onWithdrawConsent: (id: string) => void;
   onDeleteCustomer: (id: string) => void;
@@ -71,6 +73,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   onAddCustomer,
   onUpdateCustomer,
   onDeleteTransaction,
+  onOpenSelf,
   onRecordConsent,
   onWithdrawConsent,
   onDeleteCustomer,
@@ -291,7 +294,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         ] as const).map(([id, label, Icon]) => (
           <button
             key={id}
-            onClick={() => setBook(id)}
+            onClick={() => (id === 'self' && onOpenSelf ? onOpenSelf() : setBook(id))}
             className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
               book === id ? 'bg-[#0B3D2E] text-white shadow-xs' : 'text-[#5F7A6E] hover:text-[#0B3D2E]'
             }`}

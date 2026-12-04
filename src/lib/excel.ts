@@ -275,3 +275,97 @@ export async function buildKhataWorkbook(input: ExcelInput): Promise<Blob> {
   const buf = await wb.xlsx.writeBuffer();
   return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
 }
+
+/* ------------------------------ Self (personal) report ------------------------------ */
+
+export async function buildSelfWorkbook(input: {
+  ownerName: string;
+  transactions: Transaction[];
+  self: import('../types').SelfData;
+}): Promise<Blob> {
+  const ExcelJS = (await import('exceljs')).default;
+  const { selfTrend, contactBalances } = await import('./selfFinance');
+  const wb = new ExcelJS.Workbook();
+  wb.creator = 'Dukaan Saathi';
+  const own = input.transactions.filter((t) => t.book === 'self');
+  type Sheet = ReturnType<typeof wb.addWorksheet>;
+  const head = (ws: Sheet) => {
+    const r = ws.getRow(1);
+    r.font = { bold: true, color: { argb: 'FFFFFFFF' } };
+    r.fill = { type: 'pattern', pattern: 'solid', fgColor: { argb: GREEN } };
+    ws.views = [{ state: 'frozen', ySplit: 1 }];
+  };
+  const bar = (ws: Sheet, ref: string, color: string) =>
+    ws.addConditionalFormatting({ ref, rules: [{ type: 'dataBar', priority: 1, cfvo: [{ type: 'min' }, { type: 'max' }], color: { argb: color } } as never] });
+
+  const sum = wb.addWorksheet('Mahine-war', { properties: { tabColor: { argb: GREEN } } });
+  sum.columns = [
+    { header: 'Mahina', key: 'm', width: 12 },
+    { header: 'Aamdani', key: 'i', width: 15, style: { numFmt: MONEY } },
+    { header: 'Kharcha', key: 'e', width: 15, style: { numFmt: MONEY } },
+    { header: 'Bachat', key: 's', width: 15, style: { numFmt: MONEY } },
+  ];
+  head(sum);
+  const trend = selfTrend(own, 12);
+  for (const t of trend) sum.addRow({ m: `${t.label} ${t.month.slice(0, 4)}`, i: rupees(t.income), e: rupees(t.expense), s: rupees(t.income - t.expense) });
+  bar(sum, `B2:B${trend.length + 1}`, 'FF25D366');
+  bar(sum, `C2:C${trend.length + 1}`, 'FFE4572E');
+  bar(sum, `D2:D${trend.length + 1}`, 'FF4F46E5');
+
+  const entries = (name: string, type: 'expense' | 'income', color: string) => {
+    const ws = wb.addWorksheet(name);
+    ws.columns = [
+      { header: 'Tareekh', key: 'd', width: 14 },
+      { header: 'Category', key: 'c', width: 20 },
+      { header: 'Note', key: 'n', width: 30 },
+      { header: 'Rashi', key: 'a', width: 14, style: { numFmt: MONEY } },
+    ];
+    head(ws);
+    const list = own.filter((t) => t.type === type).sort((a, b) => b.confirmed_at.localeCompare(a.confirmed_at));
+    for (const t of list) {
+      const r = ws.addRow({ d: new Date(t.confirmed_at), c: t.category ?? '', n: t.note, a: rupees(t.amount_paise) });
+      r.getCell('d').numFmt = 'dd-mmm-yyyy';
+    }
+    if (list.length) bar(ws, `D2:D${list.length + 1}`, color);
+    ws.autoFilter = { from: 'A1', to: 'D1' };
+  };
+  entries('Kharcha', 'expense', 'FFE4572E');
+  entries('Aamdani', 'income', 'FF25D366');
+
+  const ld = wb.addWorksheet('Lena-Dena');
+  ld.columns = [
+    { header: 'Naam', key: 'n', width: 24 },
+    { header: 'Lena hai', key: 'l', width: 14, style: { numFmt: MONEY } },
+    { header: 'Dena hai', key: 'd', width: 14, style: { numFmt: MONEY } },
+  ];
+  head(ld);
+  const bal = contactBalances(own);
+  for (const c of input.self.contacts) {
+    const b = bal.get(c.id) ?? 0;
+    ld.addRow({ n: c.name, l: b > 0 ? rupees(b) : null, d: b < 0 ? rupees(-b) : null });
+  }
+
+  const bl = wb.addWorksheet('Bills');
+  bl.columns = [
+    { header: 'Bill', key: 't', width: 22 },
+    { header: 'Rashi', key: 'a', width: 13, style: { numFmt: MONEY } },
+    { header: 'Kab', key: 'f', width: 12 },
+    { header: 'Agli date', key: 'd', width: 13 },
+    { header: 'Status', key: 's', width: 10 },
+  ];
+  head(bl);
+  for (const b of input.self.bills) bl.addRow({ t: b.title, a: rupees(b.amount_paise), f: b.frequency, d: b.next_due, s: b.active ? 'Chalu' : 'Band' });
+
+  const gl = wb.addWorksheet('Goals');
+  gl.columns = [
+    { header: 'Goal', key: 't', width: 22 },
+    { header: 'Target', key: 'g', width: 14, style: { numFmt: MONEY } },
+    { header: 'Jama', key: 's', width: 14, style: { numFmt: MONEY } },
+    { header: '%', key: 'p', width: 8 },
+  ];
+  head(gl);
+  for (const g of input.self.goals) gl.addRow({ t: g.title, g: rupees(g.target_paise), s: rupees(g.saved_paise), p: g.target_paise ? Math.round((g.saved_paise * 100) / g.target_paise) : 0 });
+
+  const buf = await wb.xlsx.writeBuffer();
+  return new Blob([buf], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+}
