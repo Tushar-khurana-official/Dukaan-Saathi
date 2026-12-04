@@ -3,7 +3,7 @@
  * v2 keys hold the spec data model (integer paise, shop_id, consent dates).
  * Data saved by the earlier v1 prototype (rupee amounts) is migrated once on first load.
  */
-import type { Bill, Campaign, Customer, Product, PurchaseOrder, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../types';
+import type { SelfData, Bill, Campaign, Customer, Product, PurchaseOrder, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../types';
 import { rupeesToPaise } from './money.js';
 import { sanitizeDetections } from './shelf.js';
 
@@ -18,6 +18,8 @@ export const KEYS = {
   BILLS: 'dukaan_saathi_bills_v1',
   CAMPAIGNS: 'dukaan_saathi_campaigns_v1',
   ORDERS: 'dukaan_saathi_orders_v1',
+  /** Self (personal) space: contacts, budgets, bills, goals */
+  SELF: 'dukaan_saathi_self_v1',
   /** Saathi chat history (this browser only, never synced). */
   CHATS: 'dukaan_saathi_chats_v1',
 } as const;
@@ -31,6 +33,8 @@ const V1 = {
   SCANS: 'dukaan_saathi_scans_v1',
   REORDER: 'dukaan_saathi_reorder_v1',
 };
+
+export const EMPTY_SELF: SelfData = { contacts: [], budgets: {}, bills: [], goals: [] };
 
 export function safeGet<T>(key: string, fallback: T): T {
   try {
@@ -107,7 +111,7 @@ export function migrateV1(raw: {
     id: t.id,
     shop_id: t.shop_id ?? shopId,
     customer_id: t.customer_id ?? null,
-    type: t.type === 'payment' || t.type === 'sale' || t.type === 'expense' ? t.type : 'credit',
+    type: ['payment', 'sale', 'expense', 'income'].includes(t.type) ? t.type : 'credit',
     amount_paise: typeof t.amount_paise === 'number' ? t.amount_paise : rupeesToPaise(Number(t.amount) || 0),
     note: t.note ?? '',
     source: t.source === 'voice' || t.source === 'text' ? t.source : 'manual',
@@ -223,6 +227,7 @@ export interface LocalShopData {
   bills?: Bill[];
   campaigns?: Campaign[];
   orders?: PurchaseOrder[];
+  self?: SelfData;
 }
 
 export function localOwner(): string | null {
@@ -267,6 +272,7 @@ export function readLocalData(): LocalShopData | null {
     bills: safeGet(KEYS.BILLS, []),
     campaigns: safeGet(KEYS.CAMPAIGNS, []),
     orders: safeGet(KEYS.ORDERS, []),
+    self: safeGet(KEYS.SELF, EMPTY_SELF),
   };
 }
 
@@ -281,4 +287,5 @@ export function writeLocalData(d: LocalShopData) {
   safeSet(KEYS.BILLS, d.bills ?? []);
   safeSet(KEYS.CAMPAIGNS, d.campaigns ?? []);
   safeSet(KEYS.ORDERS, d.orders ?? []);
+  safeSet(KEYS.SELF, d.self ?? EMPTY_SELF);
 }

@@ -30,7 +30,7 @@ const Privacy = () => (
       <li><b>Dukaan ka account:</b> email, password (sirf encrypted hash), dukaan ka naam, owner ka naam, phone, UPI ID, pata, GSTIN.</li>
       <li><b>Grahakon ka khata</b> (dukaandar jo likhta hai): naam, note, udhaar/jama entries, bills. Phone number sirf grahak ki sehmati se, sehmati ki tareekh ke saath.</li>
       <li><b>Stock:</b> product list, shelf photo ke chhote thumbnail aur unke results, supplier ke naam/number.</li>
-      <li><b>Owner ka apna (Self) kharcha</b>, agar owner likhe. Yeh dukaan ke reports aur admin ko nahi dikhta.</li>
+      <li><b>Owner ka apna hisaab ("Apna" space)</b>: kharcha, aamdani, lena-dena ke naam, bills/EMI, budget aur bachat goals. Yeh sirf owner ke login se dikhta hai — dukaan ke reports, grahakon aur admin ko kabhi nahi.</li>
       <li><b>Chat history</b> sirf aapke phone/browser mein rehti hai, server par nahi jaati.</li>
     </ul>
     <H>2. Data ka upyog</H>

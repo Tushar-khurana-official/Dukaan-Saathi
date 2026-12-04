@@ -54,7 +54,7 @@ const PAYMENT_PHRASES: Array<[RegExp, number]> = [
 
 const EXPENSE_PHRASES = /\b(kharcha|kharch|kharche|kharchaa|expense|expenses|kharida|bhara|bharwaya|recharge)\b/;
 const SELF_PHRASES = /\b(ghar|gharka|apna|apni|apne|personal|khud|mera|meri|family|bachche|bacchon)\b/;
-const EXPENSE_CATEGORIES: Array<[RegExp, string, 'business' | 'self' | null]> = [
+export const EXPENSE_CATEGORIES: Array<[RegExp, string, 'business' | 'self' | null]> = [
   [/\b(kiraya|kiraaya|rent)\b/, 'Kiraya (rent)', 'business'],
   [/\b(salary|tankhwah|tankha|staff|ladka|helper)\b/, 'Staff salary', 'business'],
   [/\b(bhada|bhaada|transport|tempo|rickshaw)\b/, 'Bhada/Transport', 'business'],

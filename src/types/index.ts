@@ -70,7 +70,11 @@ export interface Customer {
   gstin?: string;
 }
 
-export type TransactionType = 'credit' | 'payment' | 'sale' | 'expense';
+/**
+ * credit/payment: udhaar given / money received back (shop customers, or Self lena-dena contacts).
+ * sale: counter sale. expense: money spent. income: money earned (Self book only).
+ */
+export type TransactionType = 'credit' | 'payment' | 'sale' | 'expense' | 'income';
 /** business = the shop's books; self = the owner's own daily expenses, kept completely separate. */
 export type Book = 'business' | 'self';
 export type TransactionSource = 'voice' | 'text' | 'manual';
@@ -201,6 +205,49 @@ export interface Bill {
   /** Secret for the public bill link (/b/<token>). */
   share_key?: string;
   cancelled?: boolean;
+}
+
+/* ------------------------------- Self (personal) ------------------------------- */
+
+/** A friend / relative for personal lena-dena. Kept apart from shop customers. */
+export interface PersonalContact {
+  id: string;
+  name: string;
+  phone: string;
+  note: string;
+  created_at: string;
+}
+
+/** A bill or EMI that comes back: rent, bijli, school fees, LIC, phone recharge... */
+export interface RecurringBill {
+  id: string;
+  title: string;
+  amount_paise: number;
+  category: string;
+  frequency: 'monthly' | 'quarterly' | 'yearly' | 'once';
+  /** next due date, YYYY-MM-DD */
+  next_due: string;
+  last_paid_at: string | null;
+  active: boolean;
+}
+
+export interface SavingsGoal {
+  id: string;
+  title: string;
+  target_paise: number;
+  saved_paise: number;
+  /** YYYY-MM-DD, optional */
+  deadline: string | null;
+  created_at: string;
+}
+
+/** Everything in the Self (personal) space besides the transactions themselves. */
+export interface SelfData {
+  contacts: PersonalContact[];
+  /** monthly budget per expense category, paise */
+  budgets: Record<string, number>;
+  bills: RecurringBill[];
+  goals: SavingsGoal[];
 }
 
 /** Promotion campaign. Sent one by one by the owner, only to customers who opted in to offers. */
