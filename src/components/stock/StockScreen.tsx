@@ -24,6 +24,7 @@ import {
   DetectedProduct,
   Language,
   Product,
+  PurchaseOrder,
   ReorderItem,
   ShelfScan,
   ShopProfile,
@@ -32,6 +33,7 @@ import {
 import { translations } from '../../utils/translations';
 import { analyzeShelfImage } from '../../services/api';
 import { createDistributorOrderText, createWhatsAppUrl } from '../../utils/whatsapp';
+import { ProductEditModal } from './ProductEditModal';
 import type { ScanChange } from '../../lib/shelf';
 import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
@@ -46,7 +48,7 @@ interface StockScreenProps {
   reorderList: ReorderItem[];
   latestChanges: ScanChange[];
   compareWithPreviousScan: (scanId: string, prodName: string, sku: string | null) => ScanChange | null;
-  onAddScan: (scan: Pick<ShelfScan, 'image_ref' | 'overall_notes' | 'quality_warning' | 'detected_items'>) => ShelfScan;
+  onAddScan: (scan: Pick<ShelfScan, 'image_ref' | 'overall_notes' | 'quality_warning' | 'detected_items'> & { section?: string }) => ShelfScan;
   onUpdateProduct: (id: string, partial: Partial<Product>) => void;
   onAddProduct: (prod: Omit<Product, 'id' | 'shop_id'>) => Product;
   onAddToReorder: (item: ReorderItem) => void;
@@ -55,6 +57,10 @@ interface StockScreenProps {
   onClearReorder: () => void;
   onPopulateReorderFromLowStock: () => void;
   onExportReorderCsv: () => string;
+  orders: PurchaseOrder[];
+  onMarkSupplierOrdered: (supplier: string) => void;
+  onMarkSupplierReceived: (supplier: string) => void;
+  onRepeatOrder: (orderId: string) => void;
 }
 
 export const StockScreen: React.FC<StockScreenProps> = ({
@@ -74,7 +80,13 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   onClearReorder,
   onPopulateReorderFromLowStock,
   onExportReorderCsv,
+  orders,
+  onMarkSupplierOrdered,
+  onMarkSupplierReceived,
+  onRepeatOrder,
 }) => {
+  const [section, setSection] = useState(scans[0]?.section ?? '');
+  const sections = Array.from(new Set(scans.map((x) => x.section).filter(Boolean))) as string[];
   const t = translations[language].stock;
 
   const [activeTab, setActiveTab] = useState<'scan' | 'reorder' | 'catalog' | 'history'>('scan');
@@ -141,6 +153,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           overall_notes: analysis.overall_notes,
           quality_warning: analysis.image_quality_warning ?? null,
           detected_items: analysis.products,
+          section: section.trim() || undefined,
         });
         setCurrentScanId(saved.id);
       } else {
@@ -305,6 +318,24 @@ export const StockScreen: React.FC<StockScreenProps> = ({
       {/* TAB 1: SHELF SCANNER */}
       {activeTab === 'scan' && (
         <div className="space-y-5">
+          {/* Which rack: photos of the same rack are compared with each other */}
+          <div className="bg-white p-3 rounded-2xl border border-emerald-100 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <label className="font-bold text-[#123D31] shrink-0">Kaunsa rack / section?</label>
+            <input
+              list="shelf-sections"
+              value={section}
+              onChange={(e) => setSection(e.target.value)}
+              placeholder="jaise: Masala rack, Tel-ghee, Counter ke peeche"
+              className="flex-1 p-2 rounded-lg border border-emerald-200"
+            />
+            <datalist id="shelf-sections">
+              {sections.map((x) => (
+                <option key={x} value={x} />
+              ))}
+            </datalist>
+            <span className="text-[10px] text-[#5F7A6E]">Isi rack ki pichli photo se tulna hogi.</span>
+          </div>
+
           {/* Action Row: Camera / Upload */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
@@ -432,6 +463,18 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           {/* Detected Products Grouped Cards */}
           <div className="space-y-4">
             {/* Out of Stock Group */}
+            {grouped.out.length + grouped.low.length > 0 && (
+              <button
+                onClick={() => {
+                  [...grouped.out, ...grouped.low].forEach((it) => handleAddDetectedToReorder(it));
+                  setActiveTab('reorder');
+                }}
+                className="w-full py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+              >
+                <Plus className="w-4 h-4" /> Sab khatam/kam items ({grouped.out.length + grouped.low.length}) reorder list mein daalein
+              </button>
+            )}
+
             {grouped.out.length > 0 && (
               <div className="bg-rose-50/70 p-4 rounded-2xl border border-rose-200">
                 <div className="flex items-center justify-between mb-3">
@@ -566,7 +609,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             <div>
               <h3 className="text-base font-extrabold text-[#0B3D2E]">{t.reorderList}</h3>
               <p className="text-xs text-[#5F7A6E]">
-                Distributor WhatsApp link, quantity steppers, aur CSV export
+                Supplier-wise order: WhatsApp par bhejo → saman aane par "Saman aa gaya" dabao
               </p>
             </div>
 
@@ -575,7 +618,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 onClick={onPopulateReorderFromLowStock}
                 className="px-3 py-1.5 rounded-xl bg-[#DDF3E7] hover:bg-[#c6ebd6] text-[#0B3D2E] text-xs font-bold transition-all"
               >
-                + Low Stock SKUs Auto-Add
+                + Sab kam/khatam items jodo
               </button>
               {reorderList.length > 0 && (
                 <button
@@ -608,15 +651,36 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                         <p className="text-[11px] text-[#5F7A6E]">{supplierPhone ? `Mobile: +91 ${supplierPhone}` : 'Supplier ka number nahi hai'}</p>
                       </div>
 
-                      <button
-                        onClick={() =>
-                          handleSendWhatsAppOrder(supplierPhone, supplier, supplierItems)
-                        }
-                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-bold text-xs shadow-xs transition-transform active:scale-95"
-                      >
-                        <Share2 className="w-3.5 h-3.5" />
-                        <span>WhatsApp Bhejo</span>
-                      </button>
+                      <div className="flex flex-col items-end gap-1.5">
+                        {supplierItems.some((i) => i.status === 'ordered') && (
+                          <span className="text-[10px] font-bold text-indigo-700 bg-indigo-50 px-2 py-0.5 rounded-full">
+                            Order bheja •{' '}
+                            {new Date(supplierItems.find((i) => i.ordered_at)?.ordered_at ?? Date.now()).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                          </span>
+                        )}
+                        <div className="flex gap-1.5">
+                          <button
+                            onClick={() => {
+                              handleSendWhatsAppOrder(supplierPhone, supplier, supplierItems);
+                              onMarkSupplierOrdered(supplier);
+                            }}
+                            disabled={!supplierPhone}
+                            title={supplierPhone ? '' : 'Catalog mein supplier ka number daaliye'}
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-bold text-xs shadow-xs disabled:opacity-40"
+                          >
+                            <Share2 className="w-3.5 h-3.5" />
+                            <span>{supplierItems.some((i) => i.status === 'ordered') ? 'Phir bhejo' : 'WhatsApp order'}</span>
+                          </button>
+                          <button
+                            onClick={() => {
+                              if (confirm(`${supplier} ka saman aa gaya? Yeh items "Stock OK" ho jayenge aur order history mein chale jayenge.`)) onMarkSupplierReceived(supplier);
+                            }}
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-[#0B3D2E] font-bold text-xs"
+                          >
+                            <CheckCircle2 className="w-3.5 h-3.5" /> Saman aa gaya
+                          </button>
+                        </div>
+                      </div>
                     </div>
 
                     <div className="space-y-2">
@@ -683,6 +747,32 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               <p className="text-xs text-[#5F7A6E]">
                 Scanner se ya catalog se low stock items add karein.
               </p>
+            </div>
+          )}
+
+          {/* Past orders */}
+          {orders.length > 0 && (
+            <div className="pt-3 border-t border-emerald-50">
+              <h4 className="text-xs font-bold text-[#123D31] uppercase tracking-wider mb-2">Pichle orders ({orders.length})</h4>
+              <div className="space-y-2">
+                {orders.slice(0, 15).map((o) => (
+                  <div key={o.id} className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-[#123D31]">{o.supplier_name}</p>
+                      <p className="text-[10px] text-gray-500 truncate">
+                        {o.items.length} item • {o.items.slice(0, 3).map((i) => i.product_name.split(' (')[0]).join(', ')}
+                      </p>
+                      <p className="text-[10px] text-gray-500">
+                        Bheja {new Date(o.ordered_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}
+                        {o.received_at ? ` • Aaya ${new Date(o.received_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}
+                      </p>
+                    </div>
+                    <button onClick={() => onRepeatOrder(o.id)} className="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 font-bold text-[#1F7A5C] shrink-0">
+                      Dobara order
+                    </button>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
         </div>
@@ -766,11 +856,31 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       + Order
                     </button>
                   </div>
+                  <div className="flex items-center justify-between text-[10px] text-gray-500">
+                    <span>
+                      {prod.price_paise || prod.mrp_paise ? `Rate ${formatPaise(prod.price_paise ?? prod.mrp_paise!)}` : 'Rate nahi'} • GST {prod.gst_rate ?? 0}%
+                      {prod.supplier_name ? ` • ${prod.supplier_name}` : ''}
+                    </span>
+                    <button onClick={() => setEditingProduct(prod)} className="font-bold text-[#1F7A5C] flex items-center gap-0.5 hover:underline">
+                      <Edit2 className="w-3 h-3" /> Edit
+                    </button>
+                  </div>
                 </div>
               );
             })}
           </div>
         </div>
+      )}
+
+      {editingProduct && (
+        <ProductEditModal
+          product={editingProduct}
+          onClose={() => setEditingProduct(null)}
+          onSave={(patch) => {
+            onUpdateProduct(editingProduct.id, patch);
+            setEditingProduct(null);
+          }}
+        />
       )}
 
       {/* TAB 4: SCAN HISTORY */}
@@ -802,6 +912,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
                 <div className="text-right shrink-0">
                   <span className="text-xs font-bold text-[#0B3D2E] block">
+                    {scan.section ? <span className="font-bold text-[#1F7A5C]">{scan.section} • </span> : null}
                     {scan.detected_items.length} items check kiye •{' '}
                     {scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} khatam/kam
                   </span>
