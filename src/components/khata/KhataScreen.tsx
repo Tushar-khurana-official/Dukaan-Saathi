@@ -21,8 +21,12 @@ import {
   Camera,
   Plus,
   Download,
+  Store,
+  User,
 } from 'lucide-react';
-import { Customer, Language, ReminderLog, ShopProfile, Transaction } from '../../types';
+import { Bill, Book, Customer, Language, ReminderLog, ShopProfile, Transaction } from '../../types';
+import { ExpenseBook } from './ExpenseBook';
+import { ExcelExportButton } from '../common/ExcelExportButton';
 import type { NewCustomer, NewTransaction } from '../../hooks/useLedger';
 import { calculateBharosaScore, formatRelativeDate, getOverdueSeverity } from '../../utils/formatters';
 import { formatPaise, parseRupeeInput } from '../../lib/money';
@@ -40,9 +44,10 @@ interface KhataScreenProps {
   onAddCustomer: (cust: NewCustomer) => Customer;
   onUpdateCustomer: (
     id: string,
-    updates: Partial<Pick<Customer, 'name' | 'note' | 'receipts_opt_in' | 'statement_key' | 'credit_limit_paise'>>,
+    updates: Partial<Pick<Customer, 'name' | 'note' | 'receipts_opt_in' | 'statement_key' | 'credit_limit_paise' | 'marketing_opt_in'>>,
   ) => void;
   mode: 'shop' | 'demo';
+  bills: Bill[];
   onDeleteTransaction: (id: string) => void;
   onRecordConsent: (id: string, phone: string) => void;
   onWithdrawConsent: (id: string) => void;
@@ -73,6 +78,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   onLogReminderOpened,
   onOpenUpiQr,
   mode,
+  bills,
 }) => {
   const t = translations[language].khata;
 
@@ -93,6 +99,9 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const [newCustNote, setNewCustNote] = useState('');
   const [newCustConsent, setNewCustConsent] = useState(false);
   const [isEditingCustomer, setIsEditingCustomer] = useState(false);
+  /** Business = the shop's books; Self = the owner's own daily expenses (kept separate). */
+  const [book, setBook] = useState<Book>('business');
+  const [bizTab, setBizTab] = useState<'grahak' | 'kharcha'>('grahak');
   /** The entry just saved, so the owner can send a receipt (customers who opted in only). */
   const [lastReceipt, setLastReceipt] = useState<{ customerId: string; type: 'credit' | 'payment'; amountPaise: number; balancePaise: number } | null>(null);
   const [editName, setEditName] = useState('');
@@ -240,6 +249,8 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       upiId: profile.upi_id,
       language: profile.reminder_settings.language,
       tone: profile.reminder_settings.default_tone,
+      origin: window.location.origin,
+      customTemplate: profile.reminder_settings.use_custom ? profile.reminder_settings.custom_template : null,
     });
     const url =
       (selectedCustomer.phone && selectedCustomer.consent_given_at && createWhatsAppUrl(selectedCustomer.phone, text)) ||
@@ -271,8 +282,61 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     return getOverdueSeverity(selectedInfo?.lastTxDate, selectedBalance);
   }, [selectedInfo, selectedBalance]);
 
+  const bookSwitch = (
+    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+      <div className="inline-flex p-1 rounded-2xl bg-white border border-emerald-100 shadow-xs w-fit">
+        {([
+          ['business', 'Business', Store],
+          ['self', 'Self (apna)', User],
+        ] as const).map(([id, label, Icon]) => (
+          <button
+            key={id}
+            onClick={() => setBook(id)}
+            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
+              book === id ? 'bg-[#0B3D2E] text-white shadow-xs' : 'text-[#5F7A6E] hover:text-[#0B3D2E]'
+            }`}
+          >
+            <Icon className="w-4 h-4" /> {label}
+          </button>
+        ))}
+      </div>
+      {book === 'business' && (
+        <div className="flex gap-1.5 text-xs">
+          {([
+            ['grahak', 'Grahak khata'],
+            ['kharcha', 'Dukaan kharcha'],
+          ] as const).map(([id, label]) => (
+            <button
+              key={id}
+              onClick={() => setBizTab(id)}
+              className={`px-3 py-1.5 rounded-xl font-bold border ${bizTab === id ? 'bg-[#DDF3E7] text-[#0B3D2E] border-emerald-300' : 'bg-white text-gray-600 border-emerald-100'}`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+
+  if (book === 'self' || bizTab === 'kharcha') {
+    return (
+      <div className="space-y-4 max-w-3xl mx-auto pb-24 lg:pb-12">
+        {bookSwitch}
+        <ExpenseBook
+          key={book}
+          book={book}
+          transactions={transactions}
+          onAdd={onAddTransaction}
+          onDelete={onDeleteTransaction}
+        />
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-4 max-w-5xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
+      {bookSwitch}
       {/* Search & Header */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
         <div>
@@ -282,13 +346,16 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
           </p>
         </div>
 
-        <button
-          onClick={() => setIsAddCustomerOpen(true)}
-          className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B3D2E] hover:bg-[#124b39] text-white text-xs font-bold shadow-xs active:scale-95 transition-all w-full sm:w-auto"
-        >
-          <UserPlus className="w-4 h-4" />
-          <span>{t.addCustomerBtn}</span>
-        </button>
+        <div className="flex gap-2 w-full sm:w-auto">
+          <ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} />
+          <button
+            onClick={() => setIsAddCustomerOpen(true)}
+            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B3D2E] hover:bg-[#124b39] text-white text-xs font-bold shadow-xs active:scale-95 transition-all"
+          >
+            <UserPlus className="w-4 h-4" />
+            <span>{t.addCustomerBtn}</span>
+          </button>
+        </div>
       </div>
 
       {/* Search Input Bar */}

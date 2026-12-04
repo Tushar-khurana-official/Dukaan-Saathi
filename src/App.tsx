@@ -13,6 +13,8 @@ import { RemindersScreen } from './components/reminders/RemindersScreen';
 import { StockScreen } from './components/stock/StockScreen';
 import { InsightsScreen } from './components/insights/InsightsScreen';
 import { SettingsScreen } from './components/settings/SettingsScreen';
+import { BillsScreen } from './components/bills/BillsScreen';
+import { ExcelExportButton } from './components/common/ExcelExportButton';
 
 import { useLedger } from './hooks/useLedger';
 import { useStock } from './hooks/useStock';
@@ -35,6 +37,14 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     customers,
     transactions,
     reminders,
+    bills,
+    campaigns,
+    createBill,
+    cancelBill,
+    setBillShareKey,
+    saveCampaign,
+    markCampaignSent,
+    deleteCampaign,
     customerBalances,
     todaySummary,
     totalUdhaar,
@@ -64,6 +74,10 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     catalog,
     scans,
     reorderList,
+    orders,
+    markSupplierOrdered,
+    markSupplierReceived,
+    repeatOrder,
     lowStockProducts,
     outOfStockProducts,
     latestChanges,
@@ -80,7 +94,9 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     resetStockToDemo,
   } = useStock(profile.id);
 
-  const sync = useShopSync(mode === 'shop', { profile, customers, transactions, reminders, catalog, scans, reorder: reorderList });
+  const sync = useShopSync(mode === 'shop', {
+    profile, customers, transactions, reminders, catalog, scans, reorder: reorderList, bills, campaigns, orders,
+  });
 
   const handleLogout = async () => {
     await sync.flush();
@@ -141,6 +157,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   // Find last action customer name for the undo toast
   const lastActionCustomerName = React.useMemo(() => {
     if (!lastAction) return 'Customer';
+    if (lastAction.transaction.type === 'expense') return lastAction.transaction.category || 'Kharcha';
     if (!lastAction.transaction.customer_id) return 'Counter bikri';
     const c = customers.find((cust) => cust.id === lastAction.transaction.customer_id);
     return c?.name || 'Customer';
@@ -158,8 +175,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         language={profile.language}
         onLanguageChange={handleLanguageChange}
         onOpenDemoGuide={() => setIsDemoGuideOpen(true)}
-        onOpenSettings={() => setCurrentTab('settings')}
-        onOpenChat={() => setCurrentTab('assistant')}
       />
 
       {/* Main Body Layout */}
@@ -191,6 +206,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               customers={customers}
               transactions={transactions}
               reminders={reminders}
+              bills={bills}
               catalog={catalog}
               cashFlow7Days={cashFlow7Days}
               scans={scans}
@@ -232,6 +248,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onUpdateCustomer={updateCustomer}
               onDeleteTransaction={deleteTransaction}
               mode={mode}
+              bills={bills}
               onRecordConsent={recordConsent}
               onWithdrawConsent={withdrawConsent}
               onDeleteCustomer={deleteCustomer}
@@ -259,6 +276,24 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onClearReorder={clearReorder}
               onPopulateReorderFromLowStock={populateReorderFromLowStock}
               onExportReorderCsv={exportReorderCsv}
+              orders={orders}
+              onMarkSupplierOrdered={markSupplierOrdered}
+              onMarkSupplierReceived={markSupplierReceived}
+              onRepeatOrder={repeatOrder}
+            />
+          )}
+
+          {currentTab === 'bills' && (
+            <BillsScreen
+              profile={profile}
+              mode={mode}
+              customers={customers}
+              catalog={catalog}
+              bills={bills}
+              onCreateBill={createBill}
+              onCancelBill={cancelBill}
+              onSetShareKey={setBillShareKey}
+              onOpenSettings={() => setCurrentTab('settings')}
             />
           )}
 
@@ -270,6 +305,10 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               customerBalances={customerBalances}
               reminders={reminders}
               transactions={transactions}
+              campaigns={campaigns}
+              onSaveCampaign={saveCampaign}
+              onMarkCampaignSent={markCampaignSent}
+              onDeleteCampaign={deleteCampaign}
               onUpdateProfile={setProfile}
               onLogReminderOpened={logReminderOpened}
               onOpenUpiQr={handleOpenUpiQr}
@@ -293,6 +332,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onUpdateProfile={setProfile}
               onResetToDemo={handleResetAllToDemo}
               onClearAllData={clearAllData}
+              excelSlot={<ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-[#0B3D2E] font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-200" />}
               onExportData={exportData}
               onImportData={importData}
               mode={mode}
