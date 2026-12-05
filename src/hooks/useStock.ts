@@ -106,6 +106,12 @@ export function useStock(shopId: string) {
 
   const clearReorder = useCallback(() => setReorderList([]), []);
 
+  /** Save a supplier's WhatsApp number on all their products and open order lines. */
+  const setSupplierPhone = useCallback((supplier: string, phone: string) => {
+    setCatalog((c) => c.map((p) => (p.supplier_name === supplier ? { ...p, supplier_phone: phone } : p)));
+    setReorderList((r) => r.map((i) => (i.supplier_name === supplier ? { ...i, supplier_phone: phone } : i)));
+  }, []);
+
   /** Supplier's order was sent on WhatsApp: mark those lines as ordered. */
   const markSupplierOrdered = useCallback((supplier: string) => {
     const at = new Date().toISOString();
@@ -193,6 +199,7 @@ export function useStock(shopId: string) {
     markSupplierOrdered,
     markSupplierReceived,
     repeatOrder,
+    setSupplierPhone,
     catalog,
     scans,
     reorderList,

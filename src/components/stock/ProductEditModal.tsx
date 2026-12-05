@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import type { Product } from '../../types';
 import { GST_RATES } from '../../lib/gst';
 import { paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
+import { marginPct } from '../../lib/margin';
 
 export const ProductEditModal: React.FC<{
   product: Product;
@@ -15,6 +16,7 @@ export const ProductEditModal: React.FC<{
   const [category, setCategory] = useState(product.category);
   const [unit, setUnit] = useState(product.unit);
   const [rate, setRate] = useState(product.price_paise ?? product.mrp_paise ? paiseToUpiAmount(product.price_paise ?? product.mrp_paise!) : '');
+  const [cost, setCost] = useState(product.cost_paise ? paiseToUpiAmount(product.cost_paise) : '');
   const [mrp, setMrp] = useState(product.mrp_paise ? paiseToUpiAmount(product.mrp_paise) : '');
   const [gst, setGst] = useState(product.gst_rate ?? 0);
   const [hsn, setHsn] = useState(product.hsn ?? '');
@@ -35,6 +37,7 @@ export const ProductEditModal: React.FC<{
       unit: unit.trim() || 'pc',
       price_paise: parseRupeeInput(rate) ?? undefined,
       mrp_paise: parseRupeeInput(mrp) ?? undefined,
+      cost_paise: parseRupeeInput(cost) ?? undefined,
       gst_rate: gst,
       hsn: hsn.trim().replace(/\D/g, '').slice(0, 8) || undefined,
       low_stock_threshold: Math.max(1, Math.round(Number(reorder) || 1)),
@@ -61,6 +64,13 @@ export const ProductEditModal: React.FC<{
           <label className={label}>Unit<input value={unit} onChange={(e) => setUnit(e.target.value)} className={input} placeholder="pkt, kg, bottle" /></label>
           <label className={label}>Bill rate (₹)<input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className={input} /></label>
           <label className={label}>MRP (₹)<input inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} className={input} /></label>
+          <label className={label}>Khareed rate (₹)<input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={input} placeholder="supplier ka rate" /></label>
+          <div className="text-[11px] font-bold text-gray-700 flex flex-col justify-end pb-2">
+            {(() => {
+              const m = marginPct({ price_paise: parseRupeeInput(rate) ?? undefined, mrp_paise: parseRupeeInput(mrp) ?? undefined, cost_paise: parseRupeeInput(cost) ?? undefined });
+              return m === null ? <span className="text-gray-400 font-semibold">Munafa: rate daalein</span> : <span className={m < 5 ? 'text-rose-600' : 'text-emerald-700'}>Munafa: {m}% per unit</span>;
+            })()}
+          </div>
           <label className={label}>
             GST
             <select value={gst} onChange={(e) => setGst(Number(e.target.value))} className={`${input} bg-white`}>

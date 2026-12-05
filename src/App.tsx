@@ -82,6 +82,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     markSupplierOrdered,
     markSupplierReceived,
     repeatOrder,
+    setSupplierPhone,
     lowStockProducts,
     outOfStockProducts,
     latestChanges,
@@ -318,6 +319,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onMarkSupplierOrdered={markSupplierOrdered}
               onMarkSupplierReceived={markSupplierReceived}
               onRepeatOrder={repeatOrder}
+              onSetSupplierPhone={setSupplierPhone}
             />
           )}
 
