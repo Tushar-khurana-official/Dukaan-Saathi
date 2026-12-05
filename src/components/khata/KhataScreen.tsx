@@ -29,6 +29,7 @@ import { ExpenseBook } from './ExpenseBook';
 import { ExcelExportButton } from '../common/ExcelExportButton';
 import type { NewCustomer, NewTransaction } from '../../hooks/useLedger';
 import { calculateBharosaScore, formatRelativeDate, getOverdueSeverity } from '../../utils/formatters';
+import { bharosaScore } from '../../lib/bharosa';
 import { formatPaise, parseRupeeInput } from '../../lib/money';
 import { buildReceiptMessage, buildReminderMessage, createWhatsAppShareUrl, createWhatsAppUrl } from '../../lib/reminders';
 import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
@@ -120,22 +121,47 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const [consentChecked, setConsentChecked] = useState(false);
   const [isConsentFormOpen, setIsConsentFormOpen] = useState(false);
 
+  // Per-customer health: how old the oldest unpaid udhaar is, and the bharosa score.
+  const health = useMemo(() => {
+    const byCustomer = new Map<string, Transaction[]>();
+    for (const tx of transactions) {
+      if (!tx.customer_id || (tx.book ?? 'business') !== 'business') continue;
+      const list = byCustomer.get(tx.customer_id) ?? [];
+      list.push(tx);
+      byCustomer.set(tx.customer_id, list);
+    }
+    const map = new Map<string, ReturnType<typeof bharosaScore>>();
+    for (const c of customers) map.set(c.id, bharosaScore(byCustomer.get(c.id) ?? []));
+    return map;
+  }, [customers, transactions]);
+
+  const summary = useMemo(() => {
+    let due = 0, dueCount = 0, old = 0, oldCount = 0, advance = 0;
+    for (const c of customers) {
+      const bal = customerBalances.get(c.id)?.balance || 0;
+      if (bal > 0) {
+        due += bal;
+        dueCount++;
+        if ((health.get(c.id)?.oldestDueDays ?? 0) > 30) {
+          old += bal;
+          oldCount++;
+        }
+      } else if (bal < 0) advance += -bal;
+    }
+    return { due, dueCount, old, oldCount, advance };
+  }, [customers, customerBalances, health]);
+
   // Filter & search logic
   const filteredCustomers = useMemo(() => {
-    let list = customers.filter((c) => {
-      const matchSearch =
-        c.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        c.phone.includes(searchQuery);
-      return matchSearch;
-    });
+    const q = searchQuery.trim().toLowerCase();
+    let list = customers.filter((c) => !q || c.name.toLowerCase().includes(q) || c.phone.includes(q) || (c.note || '').toLowerCase().includes(q));
+    // Default: most recent activity first, so today's customers are on top.
+    list = [...list].sort((a, b) => (customerBalances.get(b.id)?.lastTxDate ?? '').localeCompare(customerBalances.get(a.id)?.lastTxDate ?? ''));
 
     if (filterType === 'overdue') {
-      const thirtyDaysAgo = Date.now() - 30 * 24 * 60 * 60 * 1000;
-      list = list.filter((c) => {
-        const info = customerBalances.get(c.id);
-        if (!info || info.balance <= 0 || !info.lastTxDate) return false;
-        return new Date(info.lastTxDate).getTime() < thirtyDaysAgo;
-      });
+      list = list
+        .filter((c) => (customerBalances.get(c.id)?.balance || 0) > 0 && (health.get(c.id)?.oldestDueDays ?? 0) > 30)
+        .sort((a, b) => (health.get(b.id)?.oldestDueDays ?? 0) - (health.get(a.id)?.oldestDueDays ?? 0));
     } else if (filterType === 'highest') {
       list = [...list].sort((a, b) => {
         const balA = customerBalances.get(a.id)?.balance || 0;
@@ -150,7 +176,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     }
 
     return list;
-  }, [customers, searchQuery, filterType, customerBalances]);
+  }, [customers, searchQuery, filterType, customerBalances, health]);
 
   // Handle manual transaction submission
   const handleSaveTransaction = (e: React.FormEvent) => {
@@ -361,6 +387,27 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         </div>
       </div>
 
+      {/* Money at a glance */}
+      {customers.length > 0 && (
+        <div className="grid grid-cols-3 gap-2.5">
+          <button onClick={() => setFilterType('highest')} className="bg-white p-3 rounded-2xl border border-rose-100 text-left shadow-xs">
+            <span className="text-[10px] font-semibold text-[#5F7A6E] block">Kul baaki</span>
+            <span className="text-base sm:text-lg font-black text-rose-600">{formatPaise(summary.due)}</span>
+            <span className="text-[10px] text-gray-500 block">{summary.dueCount} grahak se</span>
+          </button>
+          <button onClick={() => setFilterType('overdue')} className="bg-white p-3 rounded-2xl border border-amber-200 text-left shadow-xs">
+            <span className="text-[10px] font-semibold text-[#5F7A6E] block">30+ din purana</span>
+            <span className="text-base sm:text-lg font-black text-amber-700">{formatPaise(summary.old)}</span>
+            <span className="text-[10px] text-gray-500 block">{summary.oldCount} grahak • pehle inse maangein</span>
+          </button>
+          <button onClick={() => setFilterType('settled')} className="bg-white p-3 rounded-2xl border border-emerald-100 text-left shadow-xs">
+            <span className="text-[10px] font-semibold text-[#5F7A6E] block">Advance jama</span>
+            <span className="text-base sm:text-lg font-black text-emerald-700">{formatPaise(summary.advance)}</span>
+            <span className="text-[10px] text-gray-500 block">grahakon ka aapke paas</span>
+          </button>
+        </div>
+      )}
+
       {/* Search Input Bar */}
       <div className="relative">
         <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
@@ -430,7 +477,16 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         {filteredCustomers.map((cust) => {
           const info = customerBalances.get(cust.id);
           const balance = info?.balance || 0;
-          const severity = getOverdueSeverity(info?.lastTxDate, balance);
+          const h = health.get(cust.id);
+          const days = h?.oldestDueDays ?? null;
+          const severity =
+            balance <= 0
+              ? { color: 'green', label: balance < 0 ? 'Advance' : 'Chukta' }
+              : days !== null && days > 30
+                ? { color: 'red', label: `${days} din se baaki` }
+                : days !== null && days > 15
+                  ? { color: 'amber', label: `${days} din se baaki` }
+                  : { color: 'green', label: days ? `${days} din se baaki` : 'Naya udhaar' };
 
           return (
             <div
@@ -481,8 +537,11 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   </span>
                 </div>
 
-                <span className="text-[10px] text-gray-400">
-                  {info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : 'Puraana'}
+                <span className="text-[10px] text-gray-400 text-right">
+                  {h && h.badge !== 'Naya' && (
+                    <span className={`block font-bold ${h.score >= 60 ? 'text-emerald-700' : 'text-rose-600'}`}>Bharosa {h.score}</span>
+                  )}
+                  {info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : 'Koi entry nahi'}
                 </span>
               </div>
             </div>
@@ -867,6 +926,18 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 className="w-full p-2.5 rounded-xl border border-emerald-200 text-lg font-black text-[#0B3D2E] focus:outline-none focus:ring-2 focus:ring-[#25D366]"
                 autoFocus
               />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {(txType === 'payment' && selectedBalance > 0 ? [selectedBalance / 100, 100, 200, 500, 1000] : [50, 100, 200, 500, 1000, 2000]).map((r, i) => (
+                  <button
+                    key={`${r}-${i}`}
+                    type="button"
+                    onClick={() => setTxAmount(String(r))}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-[11px] font-bold text-[#0B3D2E] hover:bg-emerald-100"
+                  >
+                    {txType === 'payment' && i === 0 && selectedBalance > 0 ? `Poora ₹${r}` : `₹${r}`}
+                  </button>
+                ))}
+              </div>
             </div>
               {txType === 'credit' && selectedCustomer.credit_limit_paise && (parseRupeeInput(txAmount) ?? 0) > 0 &&
                 selectedBalance + (parseRupeeInput(txAmount) ?? 0) > selectedCustomer.credit_limit_paise && (
@@ -885,6 +956,18 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 placeholder="e.g. Atta, Doodh, Cheeni"
                 className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
               />
+              <div className="flex flex-wrap gap-1.5 mt-2">
+                {(txType === 'credit' ? ['Ration', 'Doodh', 'Atta', 'Tel', 'Cheeni', 'Sabzi'] : ['Cash', 'UPI', 'PhonePe', 'Paytm']).map((n) => (
+                  <button
+                    key={n}
+                    type="button"
+                    onClick={() => setTxNote((v) => (v.trim() ? `${v.trim()}, ${n}` : n))}
+                    className="px-2 py-0.5 rounded-lg bg-gray-50 border border-gray-200 text-[11px] font-semibold text-gray-700 hover:bg-gray-100"
+                  >
+                    + {n}
+                  </button>
+                ))}
+              </div>
             </div>
 
             {formError && <p className="text-xs text-rose-600 font-bold">{formError}</p>}

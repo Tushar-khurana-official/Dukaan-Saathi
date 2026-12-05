@@ -115,6 +115,8 @@ export interface Product {
   mrp_paise?: number;
   /** Selling price used on bills (defaults to MRP). */
   price_paise?: number;
+  /** What the shop pays the supplier per unit (khareed rate); used for margin. */
+  cost_paise?: number;
   /** GST rate in percent: 0, 5, 12, 18 or 28. */
   gst_rate?: number;
   hsn?: string;

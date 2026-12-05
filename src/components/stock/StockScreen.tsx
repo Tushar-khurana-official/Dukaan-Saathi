@@ -37,6 +37,7 @@ import { ProductEditModal } from './ProductEditModal';
 import type { ScanChange } from '../../lib/shelf';
 import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
+import { marginPct } from '../../lib/margin';
 
 const STATUS_LABEL: Record<StockStatus, string> = { ok: 'OK', low: 'KAM', out: 'KHATAM', unknown: '?' };
 
@@ -61,6 +62,7 @@ interface StockScreenProps {
   onMarkSupplierOrdered: (supplier: string) => void;
   onMarkSupplierReceived: (supplier: string) => void;
   onRepeatOrder: (orderId: string) => void;
+  onSetSupplierPhone: (supplier: string, phone: string) => void;
 }
 
 export const StockScreen: React.FC<StockScreenProps> = ({
@@ -84,6 +86,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   onMarkSupplierOrdered,
   onMarkSupplierReceived,
   onRepeatOrder,
+  onSetSupplierPhone,
 }) => {
   const [section, setSection] = useState(scans[0]?.section ?? '');
   const sections = Array.from(new Set(scans.map((x) => x.section).filter(Boolean))) as string[];
@@ -113,6 +116,31 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   const [newSkuUnit, setNewSkuUnit] = useState('pkts');
   const [newSkuSupplier, setNewSkuSupplier] = useState('Local Agency');
   const [newSkuPhone, setNewSkuPhone] = useState('');
+
+  const [catQuery, setCatQuery] = useState('');
+  const [catFilter, setCatFilter] = useState<'all' | 'out' | 'low' | 'ok' | 'unknown'>('all');
+  const [phoneDraft, setPhoneDraft] = useState<Record<string, string>>({});
+
+  const counts = {
+    out: catalog.filter((p) => p.stock_status === 'out').length,
+    low: catalog.filter((p) => p.stock_status === 'low').length,
+    ok: catalog.filter((p) => p.stock_status === 'ok').length,
+    unknown: catalog.filter((p) => p.stock_status === 'unknown').length,
+  };
+  const inList = new Set(reorderList.map((i) => i.product_id));
+  const pendingLow = catalog.filter((p) => (p.stock_status === 'out' || p.stock_status === 'low') && !inList.has(p.id)).length;
+  const STATUS_ORDER: Record<StockStatus, number> = { out: 0, low: 1, unknown: 2, ok: 3 };
+  const shownCatalog = catalog
+    .filter((p) => catFilter === 'all' || p.stock_status === catFilter)
+    .filter((p) => {
+      const q = catQuery.trim().toLowerCase();
+      return !q || [p.name, p.category, p.supplier_name, ...p.aliases].join(' ').toLowerCase().includes(q);
+    })
+    .sort((a, b) => STATUS_ORDER[a.stock_status] - STATUS_ORDER[b.stock_status] || a.name.localeCompare(b.name));
+
+  const costOf = (productId: string) => catalog.find((p) => p.id === productId)?.cost_paise;
+  const setStatus = (p: Product, status: StockStatus) =>
+    onUpdateProduct(p.id, { stock_status: status, status_updated_at: new Date().toISOString() });
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const cameraInputRef = useRef<HTMLInputElement>(null);
@@ -239,13 +267,47 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
   return (
     <div className="space-y-5 max-w-5xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
-      {/* Disclaimer Banner (Honesty Rule from prompt) */}
-      <div className="p-3.5 rounded-2xl bg-amber-50 border border-amber-200 flex items-center gap-3 text-xs text-amber-900 shadow-xs">
-        <Info className="w-5 h-5 text-amber-700 shrink-0" />
-        <p className="font-semibold leading-relaxed">
-          <span className="font-bold">⚠️ {t.disclaimer}</span>
-        </p>
+      {/* Stock at a glance */}
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+        {([
+          ['out', 'Khatam', counts.out, 'text-rose-600 border-rose-100'],
+          ['low', 'Kam stock', counts.low, 'text-amber-700 border-amber-200'],
+          ['ok', 'Stock OK', counts.ok, 'text-emerald-700 border-emerald-100'],
+          ['unknown', 'Check nahi hua', counts.unknown, 'text-gray-600 border-gray-200'],
+        ] as const).map(([k, label, n, tone]) => (
+          <button
+            key={k}
+            onClick={() => {
+              setCatFilter(k);
+              setActiveTab('catalog');
+            }}
+            className={`bg-white p-3 rounded-2xl border shadow-xs text-left ${tone}`}
+          >
+            <span className="text-[10px] font-semibold text-[#5F7A6E] block">{label}</span>
+            <span className="text-xl font-black">{n}</span>
+            <span className="text-[10px] text-gray-400 block">item</span>
+          </button>
+        ))}
       </div>
+      {pendingLow > 0 && (
+        <div className="p-3 rounded-2xl bg-[#0B3D2E] text-white flex items-center justify-between gap-3 text-xs">
+          <span className="flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-[#25D366] shrink-0" />
+            <span>
+              <b>{pendingLow} item</b> kam/khatam hain aur abhi order list mein nahi.
+            </span>
+          </span>
+          <button
+            onClick={() => {
+              onPopulateReorderFromLowStock();
+              setActiveTab('reorder');
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black shrink-0"
+          >
+            Order list banao
+          </button>
+        </div>
+      )}
 
       {/* What changed since the previous photo */}
       {latestChanges.some((c) => c.trend === 'worse' || c.trend === 'better') && (
@@ -318,6 +380,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
       {/* TAB 1: SHELF SCANNER */}
       {activeTab === 'scan' && (
         <div className="space-y-5">
+          <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 flex items-center gap-2">
+            <Info className="w-4 h-4 shrink-0" /> {t.disclaimer} Jo pata hai woh Catalog mein seedha "Khatam / Kam / OK" daba ke bhi likh sakte hain.
+          </p>
           {/* Which rack: photos of the same rack are compared with each other */}
           <div className="bg-white p-3 rounded-2xl border border-emerald-100 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
             <label className="font-bold text-[#123D31] shrink-0">Kaunsa rack / section?</label>
@@ -648,7 +713,42 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                     <div className="flex items-center justify-between">
                       <div>
                         <h4 className="text-sm font-extrabold text-[#0B3D2E]">{supplier}</h4>
-                        <p className="text-[11px] text-[#5F7A6E]">{supplierPhone ? `Mobile: +91 ${supplierPhone}` : 'Supplier ka number nahi hai'}</p>
+                        {supplierPhone ? (
+                          <p className="text-[11px] text-[#5F7A6E]">Mobile: +91 {supplierPhone}</p>
+                        ) : (
+                          <div className="flex items-center gap-1 mt-1">
+                            <input
+                              type="tel"
+                              inputMode="numeric"
+                              value={phoneDraft[supplier] ?? ''}
+                              onChange={(e) => setPhoneDraft((d) => ({ ...d, [supplier]: e.target.value }))}
+                              placeholder="Supplier ka WhatsApp no."
+                              aria-label={`${supplier} ka number`}
+                              className="w-40 px-2 py-1 rounded-lg border border-emerald-200 text-[11px]"
+                            />
+                            <button
+                              onClick={() => {
+                                const d = (phoneDraft[supplier] ?? '').replace(/\D/g, '').slice(-10);
+                                if (!/^[6-9]\d{9}$/.test(d)) return alert('10 digit ka mobile number daaliye');
+                                onSetSupplierPhone(supplier, d);
+                              }}
+                              className="px-2 py-1 rounded-lg bg-[#0B3D2E] text-white text-[11px] font-bold"
+                            >
+                              Save
+                            </button>
+                          </div>
+                        )}
+                        {(() => {
+                          const known = supplierItems.filter((i) => costOf(i.product_id));
+                          if (!known.length) return null;
+                          const total = known.reduce((s, i) => s + (costOf(i.product_id) ?? 0) * i.quantity, 0);
+                          return (
+                            <p className="text-[11px] font-bold text-[#0B3D2E] mt-0.5">
+                              Andaazan kharcha: {formatPaise(total)}
+                              {known.length < supplierItems.length ? ` (${known.length}/${supplierItems.length} item ka rate pata)` : ''}
+                            </p>
+                          );
+                        })()}
                       </div>
 
                       <div className="flex flex-col items-end gap-1.5">
@@ -798,8 +898,35 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             </button>
           </div>
 
+          <div className="flex flex-col sm:flex-row gap-2">
+            <input
+              value={catQuery}
+              onChange={(e) => setCatQuery(e.target.value)}
+              placeholder="Item, category ya supplier dhoondhein"
+              className="flex-1 px-3 py-2 rounded-xl border border-emerald-200 text-xs"
+            />
+            <div className="flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
+              {([
+                ['all', `Sab (${catalog.length})`],
+                ['out', `Khatam (${counts.out})`],
+                ['low', `Kam (${counts.low})`],
+                ['ok', `OK (${counts.ok})`],
+                ['unknown', `Check nahi (${counts.unknown})`],
+              ] as const).map(([k, label]) => (
+                <button
+                  key={k}
+                  onClick={() => setCatFilter(k)}
+                  className={`px-3 py-1.5 rounded-xl whitespace-nowrap ${catFilter === k ? 'bg-[#0B3D2E] text-white' : 'bg-gray-100 text-gray-700'}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
+          {shownCatalog.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Is filter mein koi item nahi.</p>}
+
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {catalog.map((prod) => {
+            {shownCatalog.map((prod) => {
               const isLow = prod.stock_status === 'low';
               const isOut = prod.stock_status === 'out';
               const isUnknown = prod.stock_status === 'unknown';
@@ -832,6 +959,23 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                     </span>
                   </div>
 
+                  <div className="flex gap-1" role="group" aria-label={`${prod.name} stock`}>
+                    {([
+                      ['out', 'Khatam', 'bg-rose-600 text-white', 'text-rose-700 border-rose-200'],
+                      ['low', 'Kam', 'bg-amber-500 text-white', 'text-amber-800 border-amber-200'],
+                      ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-emerald-200'],
+                    ] as const).map(([st, label, on, off]) => (
+                      <button
+                        key={st}
+                        onClick={() => setStatus(prod, st)}
+                        aria-pressed={prod.stock_status === st}
+                        className={`flex-1 py-1 rounded-lg text-[10px] font-black border ${prod.stock_status === st ? `${on} border-transparent` : `bg-white ${off}`}`}
+                      >
+                        {label}
+                      </button>
+                    ))}
+                  </div>
+
                   <div className="flex items-center justify-between text-xs pt-1 border-t border-emerald-100/60">
                     <span className="text-[11px] text-gray-500">
                       {prod.status_updated_at
@@ -851,14 +995,16 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                           supplier_phone: prod.supplier_phone,
                         })
                       }
-                      className="text-xs font-bold text-[#1F7A5C] hover:underline"
+                      disabled={inList.has(prod.id)}
+                      className="text-xs font-bold text-[#1F7A5C] hover:underline disabled:text-gray-400 disabled:no-underline"
                     >
-                      + Order
+                      {inList.has(prod.id) ? '✓ List mein' : '+ Order'}
                     </button>
                   </div>
                   <div className="flex items-center justify-between text-[10px] text-gray-500">
                     <span>
                       {prod.price_paise || prod.mrp_paise ? `Rate ${formatPaise(prod.price_paise ?? prod.mrp_paise!)}` : 'Rate nahi'} • GST {prod.gst_rate ?? 0}%
+                      {marginPct(prod) !== null && <b className={marginPct(prod)! < 5 ? 'text-rose-600' : 'text-emerald-700'}> • Munafa {marginPct(prod)}%</b>}
                       {prod.supplier_name ? ` • ${prod.supplier_name}` : ''}
                     </span>
                     <button onClick={() => setEditingProduct(prod)} className="font-bold text-[#1F7A5C] flex items-center gap-0.5 hover:underline">
