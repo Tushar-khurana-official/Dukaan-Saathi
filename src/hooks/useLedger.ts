@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useCallback } from 'react';
+import { useState, useEffect, useMemo, useCallback, useRef } from 'react';
 import { Bill, BillItem, Campaign, Customer, PaymentMode, ReminderLog, ShopProfile, Transaction } from '../types';
 import { computeBill } from '../lib/gst';
 import { initialCustomers, initialShopProfile, initialTransactions } from '../utils/seedData';
@@ -22,7 +22,10 @@ const AVATAR_COLORS = [
 
 export type NewTransaction = Pick<Transaction, 'customer_id' | 'type' | 'amount_paise' | 'note' | 'source'> &
   Partial<Pick<Transaction, 'book' | 'category' | 'bill_id' | 'confirmed_at'>>;
-export type NewCustomer = Pick<Customer, 'name' | 'phone' | 'note' | 'consent_given_at'>;
+export type NewCustomer = Pick<Customer, 'name' | 'phone' | 'note' | 'consent_given_at'> &
+  Partial<Pick<Customer, 'email' | 'source' | 'marketing_opt_in' | 'receipts_opt_in'>>;
+
+export type CampaignInput = Pick<Campaign, 'title' | 'message'> & Partial<Pick<Campaign, 'id' | 'kind' | 'recipients' | 'is_template'>>;
 
 export function useLedger() {
   const [profile, setProfile] = useState<ShopProfile>(() => safeGet(KEYS.PROFILE, initialShopProfile));
@@ -31,6 +34,8 @@ export function useLedger() {
   const [reminders, setReminders] = useState<ReminderLog[]>(() => safeGet(KEYS.REMINDERS, []));
   const [bills, setBills] = useState<Bill[]>(() => safeGet(KEYS.BILLS, []));
   const [campaigns, setCampaigns] = useState<Campaign[]>(() => safeGet(KEYS.CAMPAIGNS, []));
+  const campaignsRef = useRef(campaigns);
+  campaignsRef.current = campaigns;
   const [lastAction, setLastAction] = useState<{ id: string; transaction: Transaction; timestamp: number } | null>(null);
 
   useEffect(() => safeSet(KEYS.PROFILE, profile), [profile]);
@@ -136,6 +141,10 @@ export function useLedger() {
         note: data.note,
         created_at: new Date().toISOString(),
         avatar_color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
+        ...(data.email ? { email: data.email.trim().slice(0, 120) } : {}),
+        ...(data.source ? { source: data.source } : {}),
+        ...(data.marketing_opt_in && phone && data.consent_given_at ? { marketing_opt_in: true } : {}),
+        ...(data.receipts_opt_in && phone && data.consent_given_at ? { receipts_opt_in: true } : {}),
       };
       setCustomers((prev) => [customer, ...prev]);
       return customer;
@@ -285,11 +294,14 @@ export function useLedger() {
 
   /* ----------------------------- campaigns ----------------------------- */
 
-  const saveCampaign = useCallback((c: Pick<Campaign, 'title' | 'message'> & { id?: string }) => {
+  const saveCampaign = useCallback((c: CampaignInput) => {
+    const id = c.id && campaignsRef.current.some((x) => x.id === c.id) ? c.id : newId('camp');
     setCampaigns((prev) => {
-      if (c.id && prev.some((x) => x.id === c.id)) return prev.map((x) => (x.id === c.id ? { ...x, title: c.title, message: c.message } : x));
-      return [{ id: newId('camp'), title: c.title, message: c.message, created_at: new Date().toISOString(), sent_to: [] }, ...prev];
+      const fields = { title: c.title, message: c.message, kind: c.kind ?? 'offer', recipients: c.recipients, is_template: c.is_template || undefined };
+      if (prev.some((x) => x.id === id)) return prev.map((x) => (x.id === id ? { ...x, ...fields } : x));
+      return [{ id, ...fields, created_at: new Date().toISOString(), sent_to: [] }, ...prev];
     });
+    return id;
   }, []);
 
   const markCampaignSent = useCallback((id: string, customerId: string) => {

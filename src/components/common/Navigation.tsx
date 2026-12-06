@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import { Language } from '../../types';
 import { translations } from '../../utils/translations';
+import { pick } from '../../lib/i18n';
 
 export type NavTab = 'home' | 'khata' | 'assistant' | 'bills' | 'stock' | 'reminders' | 'insights' | 'settings';
 
@@ -44,23 +45,24 @@ export const Navigation: React.FC<NavigationProps> = ({
   isRecording = false,
 }) => {
   const t = translations[language].tabs;
+  const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
 
   const [isMoreOpen, setIsMoreOpen] = useState(false);
-  const billItem: NavItem = { id: 'bills', label: 'Bill', icon: ReceiptText };
+  const billItem: NavItem = { id: 'bills', label: L('Bill', 'Bills', 'बिल'), icon: ReceiptText };
   const navItems: NavItem[] = [
     { id: 'home' as NavTab, label: t.home, icon: Home },
     { id: 'khata' as NavTab, label: t.khata, icon: BookOpen },
     billItem,
     { id: 'stock' as NavTab, label: t.stock, icon: Package },
-    { id: 'reminders' as NavTab, label: 'Reminders', icon: BellRing },
+    { id: 'reminders' as NavTab, label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: BellRing },
     { id: 'insights' as NavTab, label: t.insights, icon: TrendingUp },
     { id: 'settings' as NavTab, label: t.settings, icon: Settings },
   ];
   const moreItems: NavItem[] = [
     { id: 'stock', label: t.stock, icon: Package },
-    { id: 'reminders', label: 'Reminders', icon: BellRing },
+    { id: 'reminders', label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: BellRing },
     { id: 'insights', label: t.insights, icon: TrendingUp },
-    { id: 'assistant', label: 'Saathi Chat', icon: Sparkles },
+    { id: 'assistant', label: L('Saathi Chat', 'Saathi Chat', 'साथी चैट'), icon: Sparkles },
     { id: 'settings', label: t.settings, icon: Settings },
   ];
 
@@ -74,11 +76,11 @@ export const Navigation: React.FC<NavigationProps> = ({
           <div className="flex items-center gap-2 mb-2">
             <span className="w-2 h-2 rounded-full bg-[#25D366] animate-pulse" />
             <span className="text-xs font-semibold text-emerald-200 uppercase tracking-wider">
-              AI Voice Assistant
+              {L('AI Voice Assistant', 'AI Voice Assistant', 'एआई वॉइस असिस्टेंट')}
             </span>
           </div>
           <p className="text-xs text-emerald-100 mb-3 leading-relaxed">
-            "Sharma ji ko 500 udhaar" bole aur khata turant update karein.
+            {L('"Sharma ji ko 500 udhaar" bole aur khata turant update karein.', 'Say "Sharma ji ko 500 udhaar" and the ledger updates instantly.', '"शर्मा जी को 500 उधार" बोलिए, खाता तुरंत अपडेट होगा।')}
           </p>
           <button
             onClick={() => {
@@ -92,7 +94,7 @@ export const Navigation: React.FC<NavigationProps> = ({
             }`}
           >
             <Mic className={`w-4 h-4 ${isRecording ? 'animate-bounce' : ''}`} />
-            {isRecording ? 'Recording Chal Rahi Hai...' : 'Bol Kar Entry Karein'}
+            {isRecording ? L('Sun raha hoon...', 'Listening...', 'सुन रहा हूँ...') : L('Bol Kar Entry Karein', 'Add by voice', 'बोलकर एंट्री करें')}
           </button>
         </div>
 
@@ -126,13 +128,13 @@ export const Navigation: React.FC<NavigationProps> = ({
             }`}
           >
             <Sparkles className="w-5 h-5 text-[#25D366]" />
-            <span>Saathi AI Chat</span>
+            <span>{L('Saathi AI Chat', 'Saathi AI Chat', 'साथी एआई चैट')}</span>
           </button>
         </nav>
 
         {/* Bottom Disclaimer in Sidebar */}
         <div className="pt-4 border-t border-emerald-50 text-[11px] text-[#5F7A6E] text-center">
-          Dukaan Saathi v1.0 • WhatsApp Style Kirana Ledger
+          Dukaan Saathi • {L('Kirana khata', 'Kirana ledger', 'किराना खाता')}
         </div>
       </aside>
 
@@ -185,7 +187,7 @@ export const Navigation: React.FC<NavigationProps> = ({
           </div>
           <MobileTab item={billItem} active={currentTab === 'bills'} onClick={() => onTabChange('bills')} />
           <MobileTab
-            item={{ id: 'settings', label: 'Aur', icon: MoreHorizontal }}
+            item={{ id: 'settings', label: L('Aur', 'More', 'और'), icon: MoreHorizontal }}
             active={isMoreOpen || moreItems.some((m) => m.id === currentTab)}
             onClick={() => setIsMoreOpen((v) => !v)}
           />

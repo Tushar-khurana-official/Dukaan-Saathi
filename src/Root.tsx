@@ -10,6 +10,7 @@ import { LoginScreen } from './components/auth/LoginScreen';
 import { StatementPage } from './components/statement/StatementPage';
 import { BillPage } from './components/bills/BillPage';
 import { PayPage } from './components/statement/PayPage';
+import { JoinPage } from './components/join/JoinPage';
 import { LegalPage } from './components/legal/LegalPage';
 import { account, ApiError, Me, PublicShop } from './services/account';
 import { clearLocalData, hasUnsynced, LAST_SHOP_KEY, localOwner, readLocalData, setLocalOwner, writeLocalData } from './lib/storage';
@@ -91,6 +92,8 @@ export default function Root() {
   if (billMatch) return <BillPage token={billMatch[1]} />;
   const payMatch = window.location.pathname.match(/^\/p\/([A-Za-z0-9_-]+)\/?$/);
   if (payMatch) return <PayPage token={payMatch[1]} />;
+  const joinMatch = window.location.pathname.match(/^\/j\/([A-Za-z0-9_-]+)\/?$/);
+  if (joinMatch) return <JoinPage token={joinMatch[1]} />;
   if (/^\/privacy\/?$/.test(window.location.pathname)) return <LegalPage kind="privacy" />;
   if (/^\/terms\/?$/.test(window.location.pathname)) return <LegalPage kind="terms" />;
   return <ShopRoot />;

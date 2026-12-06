@@ -61,3 +61,20 @@ export function publicShop(r: ShopRecord): PublicShop {
   const { password_hash: _ignored, ...rest } = r;
   return rest;
 }
+
+/** A customer who scanned the shop's QR / NFC tag and filled their details. The owner accepts it into the khata. */
+export interface JoinRequest {
+  id: string;
+  shop_id: string;
+  name: string;
+  phone: string;
+  email: string;
+  /** Customer agreed to their number being kept for the khata and reminders. Always true (required to submit). */
+  consent: true;
+  /** Customer also wants offers on WhatsApp. */
+  marketing_opt_in: boolean;
+  /** Optional amount the customer says they are taking on credit right now, in paise. The owner confirms it. */
+  amount_paise: number | null;
+  note: string;
+  created_at: string;
+}

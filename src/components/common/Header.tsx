@@ -2,6 +2,7 @@ import React from 'react';
 import { Sparkles, Globe, PlayCircle, Store, Settings, MessageCircle, LogOut, Cloud, CloudOff, Loader2, Store as StoreIcon, User as UserIcon } from 'lucide-react';
 import type { SyncStatus } from '../../hooks/useShopSync';
 import { Language, ShopProfile } from '../../types';
+import { pick } from '../../lib/i18n';
 
 interface HeaderProps {
   space: 'business' | 'self';
@@ -38,6 +39,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenChat,
   isAiDemoMode = false,
 }) => {
+  const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   return (
     <header className="sticky top-0 z-30 bg-[#0B3D2E] text-white shadow-md border-b border-emerald-900/50">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
@@ -77,29 +79,32 @@ export const Header: React.FC<HeaderProps> = ({
                   )}
                   <span className="hidden sm:inline">
                     {syncStatus === 'error'
-                      ? 'Save nahi hua'
+                      ? L('Save nahi hua', 'Not saved', 'सेव नहीं हुआ')
                       : syncStatus === 'offline'
-                        ? 'Offline • phone par saved'
+                        ? L('Offline • phone par saved', 'Offline • saved on phone', 'ऑफ़लाइन • फ़ोन में सेव')
                         : syncStatus === 'saved'
-                          ? 'Saved'
-                          : 'Saving'}
+                          ? L('Saved', 'Saved', 'सेव हो गया')
+                          : L('Saving', 'Saving', 'सेव हो रहा है')}
                   </span>
                 </span>
               )}
             </div>
             <p className="text-xs text-emerald-200/80 truncate">
-              {profile.owner ? `${profile.owner} • ` : ''}Bolo. Photo kheencho. Paisa pao.
+              {profile.owner ? `${profile.owner} • ` : ''}
+              {space === 'self'
+                ? L('Apna hisaab', 'Personal money', 'अपना हिसाब')
+                : L('Bolo. Photo kheencho. Paisa pao.', 'Speak. Snap. Get paid.', 'बोलो। फ़ोटो खींचो। पैसा पाओ।')}
             </p>
           </div>
         </div>
 
         {/* Action Controls */}
         <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Dukaan | Apna: switch between the shop and the owner's own money */}
+          {/* Apna | Dukaan: switch between the owner's own money and the shop */}
           <div className="flex items-center bg-emerald-950/70 p-0.5 rounded-xl border border-emerald-800 text-xs font-black">
             {([
-              ['business', 'Dukaan', StoreIcon],
-              ['self', 'Apna', UserIcon],
+              ['self', L('Apna', 'Personal', 'अपना'), UserIcon],
+              ['business', L('Dukaan', 'Shop', 'दुकान'), StoreIcon],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}

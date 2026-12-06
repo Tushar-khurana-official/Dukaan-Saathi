@@ -33,6 +33,8 @@ export interface ShopProfile {
   /** Bill numbering: prefix + running number. */
   bill_prefix?: string;
   next_bill_no?: number;
+  /** Random key in the shop's join QR / NFC link (/j/<token>). A new key turns old QR codes off. */
+  join_key?: string;
 }
 
 export type GstScheme = 'none' | 'regular' | 'composition';
@@ -68,6 +70,10 @@ export interface Customer {
   marketing_opt_in?: boolean;
   /** For B2B GST invoices (optional). */
   gstin?: string;
+  /** Optional email (customers who joined by scanning the shop QR may give one). */
+  email?: string;
+  /** How the customer was added. */
+  source?: 'manual' | 'qr' | 'contacts';
 }
 
 /**
@@ -260,6 +266,12 @@ export interface Campaign {
   created_at: string;
   /** customer ids the owner already opened WhatsApp for */
   sent_to: string[];
+  /** offer = promotion (opt-in only, STOP line); info = shop news; due = udhaar reminder. Absent = offer. */
+  kind?: 'offer' | 'info' | 'due';
+  /** Customers picked for this campaign. Absent = everyone allowed. */
+  recipients?: string[];
+  /** Saved as a reusable template rather than a campaign. */
+  is_template?: boolean;
 }
 
 /** Reminder: records that the owner OPENED the WhatsApp link, not that a message was sent. */

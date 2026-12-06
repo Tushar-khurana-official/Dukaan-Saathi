@@ -31,6 +31,7 @@ import {
   StockStatus,
 } from '../../types';
 import { translations } from '../../utils/translations';
+import { pick } from '../../lib/i18n';
 import { analyzeShelfImage } from '../../services/api';
 import { createDistributorOrderText, createWhatsAppUrl } from '../../utils/whatsapp';
 import { ProductEditModal } from './ProductEditModal';
@@ -38,6 +39,7 @@ import type { ScanChange } from '../../lib/shelf';
 import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
 import { marginPct } from '../../lib/margin';
+import { mergeDetections, type ShelfDetection } from '../../lib/shelf';
 
 const STATUS_LABEL: Record<StockStatus, string> = { ok: 'OK', low: 'KAM', out: 'KHATAM', unknown: '?' };
 
@@ -91,6 +93,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   const [section, setSection] = useState(scans[0]?.section ?? '');
   const sections = Array.from(new Set(scans.map((x) => x.section).filter(Boolean))) as string[];
   const t = translations[language].stock;
+  const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
 
   const [activeTab, setActiveTab] = useState<'scan' | 'reorder' | 'catalog' | 'history'>('scan');
   const [isScanning, setIsScanning] = useState(false);
@@ -147,52 +150,112 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
   const [scanError, setScanError] = useState<string | null>(null);
 
-  const handleProcessImage = async (file: File) => {
-    setIsScanning(true);
-    setQualityWarning(null);
-    setScanError(null);
-    try {
-      const photo = await preparePhoto(file);
-      setCurrentScanImage(photo.upload);
-      // Clear the old result so a failed scan never looks like a new one.
-      setCurrentScanResults([]);
-      setScanNotes('');
-      setCurrentScanId(null);
+  // Several shelf photos in one go: each is checked by AI, then the results are joined.
+  type PhotoItem = {
+    id: string;
+    preview: string;
+    thumbnail: string;
+    state: 'waiting' | 'checking' | 'done' | 'error';
+    error?: string;
+    products: DetectedProduct[];
+    notes: string;
+  };
+  const MAX_PHOTOS = 8;
+  const [photos, setPhotos] = useState<PhotoItem[]>([]);
+  const [viewPhotoId, setViewPhotoId] = useState<string | null>(null);
+  const viewPhoto = photos.find((p) => p.id === viewPhotoId) ?? null;
 
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    setScanError(null);
+    const room = MAX_PHOTOS - photos.length;
+    const list = Array.from(files).slice(0, Math.max(0, room));
+    if (files.length > room) setScanError(L(`Ek baar mein ${MAX_PHOTOS} photo tak.`, `Up to ${MAX_PHOTOS} photos at a time.`, `एक बार में ${MAX_PHOTOS} फ़ोटो तक।`));
+    const prepared: PhotoItem[] = [];
+    for (const f of list) {
+      try {
+        const ph = await preparePhoto(f);
+        prepared.push({ id: `ph_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`, preview: ph.upload, thumbnail: ph.thumbnail, state: 'waiting', products: [], notes: '' });
+      } catch {
+        setScanError(L('Ek photo khul nahi payi.', 'One photo could not be opened.', 'एक फ़ोटो खुल नहीं पाई।'));
+      }
+    }
+    if (!prepared.length) return;
+    setPhotos((prev) => [...prev, ...prepared]);
+    setViewPhotoId((v) => v ?? prepared[0].id);
+    setCurrentScanImage(prepared[0].preview);
+  };
+
+  const removePhoto = (id: string) => {
+    setPhotos((prev) => prev.filter((p) => p.id !== id));
+    if (viewPhotoId === id) setViewPhotoId(null);
+  };
+
+  const analysePhotos = async () => {
+    const todo = photos.filter((p) => p.state === 'waiting' || p.state === 'error');
+    if (!todo.length) return;
+    setIsScanning(true);
+    setScanError(null);
+    setQualityWarning(null);
+    setCurrentScanResults([]);
+    setScanNotes('');
+    setCurrentScanId(null);
+    const results = new Map(photos.filter((p) => p.state === 'done').map((p) => [p.id, p]));
+    const warnings: string[] = [];
+    for (const ph of todo) {
+      setPhotos((prev) => prev.map((x) => (x.id === ph.id ? { ...x, state: 'checking', error: undefined } : x)));
+      setViewPhotoId(ph.id);
       const analysis = await analyzeShelfImage({
-        imageBase64: photo.upload.split(',')[1],
+        imageBase64: ph.preview.split(',')[1],
         imageMimeType: 'image/jpeg',
         catalog,
         previousScanSummary: scans[0]?.overall_notes,
       });
-
-      if (analysis.error) {
+      const done: PhotoItem = analysis.error
+        ? { ...ph, state: 'error', error: analysis.error }
+        : { ...ph, state: 'done', products: analysis.products, notes: analysis.overall_notes };
+      if (analysis.image_quality_warning) warnings.push(analysis.image_quality_warning);
+      if (done.state === 'done') results.set(ph.id, done);
+      setPhotos((prev) => prev.map((x) => (x.id === ph.id ? done : x)));
+      if (analysis.error && /login|Server|Internet/i.test(analysis.error)) {
         setScanError(analysis.error);
-        return;
+        break;
       }
-      setCurrentScanResults(analysis.products);
-      setScanNotes(analysis.overall_notes);
-      setQualityWarning(analysis.image_quality_warning || null);
-
-      // Save scan to history (statuses only, no counts; a small thumbnail, not the full photo)
-      if (analysis.products.length > 0) {
-        const saved = onAddScan({
-          image_ref: photo.thumbnail,
-          overall_notes: analysis.overall_notes,
-          quality_warning: analysis.image_quality_warning ?? null,
-          detected_items: analysis.products,
-          section: section.trim() || undefined,
-        });
-        setCurrentScanId(saved.id);
-      } else {
-        setScanError('Photo mein koi catalog item pehchana nahi gaya. Shelf ke paas se, achhi roshni mein photo lein.');
-      }
-    } catch (err) {
-      setScanError(err instanceof Error ? err.message : 'Photo process nahi hui');
-    } finally {
-      setIsScanning(false);
     }
+    const okPhotos = [...results.values()];
+    const merged = mergeDetections(okPhotos.map((p) => p.products as ShelfDetection[]));
+    setCurrentScanResults(merged as DetectedProduct[]);
+    const notes = okPhotos.map((p) => p.notes).filter(Boolean).join(' ');
+    setScanNotes(okPhotos.length > 1 ? `${okPhotos.length} ${L('photo dekhi', 'photos checked', 'फ़ोटो देखीं')}. ${notes}` : notes);
+    if (warnings.length) setQualityWarning(warnings[0]);
+    if (merged.length > 0) {
+      const saved = onAddScan({
+        image_ref: okPhotos[0].thumbnail,
+        overall_notes: okPhotos.length > 1 ? `${okPhotos.length} photos. ${notes}` : notes,
+        quality_warning: warnings[0] ?? null,
+        detected_items: merged as DetectedProduct[],
+        section: section.trim() || undefined,
+      });
+      setCurrentScanId(saved.id);
+    } else if (okPhotos.length) {
+      setScanError(L('Photo mein koi saman pehchana nahi gaya. Shelf ke paas se, achhi roshni mein photo lein.', 'No products were recognised. Take photos closer to the shelf, in good light.', 'फ़ोटो में कोई सामान पहचाना नहीं गया। शेल्फ के पास से, अच्छी रोशनी में फ़ोटो लें।'));
+    }
+    setIsScanning(false);
   };
+
+  const newProducts = currentScanResults.filter((d) => !d.matched_sku && d.status !== 'unknown' && !catalog.some((c) => c.name.toLowerCase() === d.name.toLowerCase()));
+  const addToCatalog = (d: DetectedProduct) =>
+    onAddProduct({
+      name: d.name,
+      category: 'General',
+      low_stock_threshold: 10,
+      stock_status: d.status,
+      status_updated_at: new Date().toISOString(),
+      aliases: [],
+      unit: 'pcs',
+      supplier_name: '',
+      supplier_phone: '',
+    });
 
   // Group detected products
   const grouped = {
@@ -408,7 +471,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0B3D2E] to-[#1F7A5C] text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md active:scale-98 transition-all"
             >
               <Camera className="w-5 h-5 text-[#25D366]" />
-              <span>{t.btnCapture}</span>
+              <span>{photos.length ? L('Aur photo lein', 'Take another photo', 'और फ़ोटो लें') : t.btnCapture}</span>
             </button>
             <input
               type="file"
@@ -417,9 +480,8 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               capture="environment"
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) handleProcessImage(f);
+                const f = e.target.files;
+                addPhotos(f).finally(() => (e.target.value = ''));
               }}
             />
 
@@ -428,20 +490,62 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               className="py-3.5 px-4 rounded-2xl bg-white hover:bg-emerald-50 text-[#0B3D2E] font-bold text-sm flex items-center justify-center gap-2.5 border border-emerald-200 shadow-xs active:scale-98 transition-all"
             >
               <Upload className="w-5 h-5 text-[#1F7A5C]" />
-              <span>{t.btnUpload}</span>
+              <span>{L('Photos chunein (ek se zyada)', 'Choose photos (many)', 'फ़ोटो चुनें (एक से ज़्यादा)')}</span>
             </button>
             <input
               type="file"
               ref={fileInputRef}
               accept="image/*"
+              multiple
               className="hidden"
               onChange={(e) => {
-                const f = e.target.files?.[0];
-                e.target.value = '';
-                if (f) handleProcessImage(f);
+                const f = e.target.files;
+                addPhotos(f).finally(() => (e.target.value = ''));
               }}
             />
           </div>
+
+          {photos.length > 0 && (
+            <div className="bg-white p-3 rounded-2xl border border-emerald-100 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <p className="text-xs font-bold text-[#123D31]">
+                  {L(`${photos.length} photo`, `${photos.length} photos`, `${photos.length} फ़ोटो`)} • {L('ek rack ki alag-alag photo bhi chalegi', 'different racks are fine', 'अलग-अलग रैक भी चलेंगे')}
+                </p>
+                <button onClick={() => { setPhotos([]); setViewPhotoId(null); }} className="text-[11px] font-bold text-rose-600">
+                  {L('Sab hatao', 'Clear all', 'सब हटाएँ')}
+                </button>
+              </div>
+              <div className="flex gap-2 overflow-x-auto no-scrollbar">
+                {photos.map((ph, i) => (
+                  <div key={ph.id} className={`relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 ${viewPhotoId === ph.id ? 'border-[#25D366]' : 'border-transparent'}`}>
+                    <button onClick={() => { setViewPhotoId(ph.id); setCurrentScanImage(ph.preview); }} className="w-full h-full" aria-label={`Photo ${i + 1}`}>
+                      <img src={ph.thumbnail} alt="" className="w-full h-full object-cover" />
+                    </button>
+                    <span className={`absolute bottom-0 inset-x-0 text-[9px] font-black text-center py-0.5 ${ph.state === 'done' ? 'bg-emerald-600 text-white' : ph.state === 'error' ? 'bg-rose-600 text-white' : ph.state === 'checking' ? 'bg-amber-400 text-black' : 'bg-black/60 text-white'}`}>
+                      {ph.state === 'done' ? `✓ ${ph.products.length}` : ph.state === 'error' ? L('Fail', 'Failed', 'फ़ेल') : ph.state === 'checking' ? '...' : `#${i + 1}`}
+                    </span>
+                    {!isScanning && (
+                      <button onClick={() => removePhoto(ph.id)} className="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-black/70 text-white flex items-center justify-center" aria-label="Hatao">
+                        <X className="w-3 h-3" />
+                      </button>
+                    )}
+                  </div>
+                ))}
+              </div>
+              {photos.some((p) => p.state === 'waiting' || p.state === 'error') && (
+                <button
+                  onClick={analysePhotos}
+                  disabled={isScanning}
+                  className="w-full py-3 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                >
+                  <Sparkles className="w-4 h-4" />
+                  {isScanning
+                    ? L(`Check ho raha hai (${photos.filter((p) => p.state === 'done').length + 1}/${photos.length})...`, `Checking (${photos.filter((p) => p.state === 'done').length + 1}/${photos.length})...`, `जाँच हो रही है...`)
+                    : L(`AI se check karein (${photos.filter((p) => p.state !== 'done').length} photo)`, `Check with AI (${photos.filter((p) => p.state !== 'done').length} photos)`, `एआई से जाँचें (${photos.filter((p) => p.state !== 'done').length} फ़ोटो)`)}
+                </button>
+              )}
+            </div>
+          )}
 
           {/* Camera Tips card */}
           <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-xl text-xs text-emerald-950 flex items-center gap-2">
@@ -464,11 +568,11 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           )}
 
           {/* Scanner Visual Container */}
-          {currentScanImage && (
+          {(viewPhoto?.preview ?? currentScanImage) && (
             <div className="bg-white p-4 rounded-3xl shadow-xs border border-emerald-100">
               <div className="relative rounded-2xl overflow-hidden bg-black max-h-[380px] flex items-center justify-center">
                 <img
-                  src={currentScanImage}
+                  src={viewPhoto?.preview ?? currentScanImage ?? ''}
                   alt="Shelf Scan"
                   className="w-full h-auto object-contain max-h-[380px]"
                 />
@@ -484,7 +588,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
                 {/* Normalized Bounding Box Overlays */}
                 {!isScanning &&
-                  currentScanResults.map((item, idx) => {
+                  (viewPhoto ? viewPhoto.products : currentScanResults).map((item, idx) => {
                     if (!item.box_2d) return null;
                     const [ymin, xmin, ymax, xmax] = item.box_2d;
                     const isOut = item.status === 'out';
@@ -636,6 +740,32 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                     );
                   })}
                 </div>
+              </div>
+            )}
+
+            {newProducts.length > 0 && (
+              <div className="bg-sky-50/70 p-4 rounded-2xl border border-sky-200">
+                <div className="flex items-center justify-between gap-2 mb-3">
+                  <h4 className="text-xs font-black text-sky-900 uppercase tracking-wider">
+                    {L(`Naye saman mile (${newProducts.length}) — catalog mein nahi`, `New products found (${newProducts.length}) — not in catalog`, `नए सामान मिले (${newProducts.length}) — कैटलॉग में नहीं`)}
+                  </h4>
+                  <button onClick={() => newProducts.forEach(addToCatalog)} className="px-3 py-1.5 rounded-xl bg-sky-700 text-white text-[11px] font-black shrink-0">
+                    {L('Sab jodein', 'Add all', 'सब जोड़ें')}
+                  </button>
+                </div>
+                <ul className="divide-y divide-sky-100 bg-white rounded-xl border border-sky-100">
+                  {newProducts.map((d) => (
+                    <li key={d.name} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
+                      <span className="min-w-0">
+                        <b className="text-[#123D31]">{d.name}</b>
+                        <span className={`ml-2 text-[10px] font-black ${d.status === 'out' ? 'text-rose-600' : d.status === 'low' ? 'text-amber-700' : 'text-emerald-700'}`}>{STATUS_LABEL[d.status]}</span>
+                      </span>
+                      <button onClick={() => addToCatalog(d)} className="px-2.5 py-1 rounded-lg border border-sky-200 text-sky-800 font-bold shrink-0">
+                        + {L('Catalog', 'Catalog', 'कैटलॉग')}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
               </div>
             )}
 
@@ -885,7 +1015,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             <div>
               <h3 className="text-base font-extrabold text-[#0B3D2E]">{t.catalogTab}</h3>
               <p className="text-xs text-[#5F7A6E]">
-                Status pichli shelf photo se. "Order" = suggested reorder size, stock ki ginti nahi.
+                {L('Status photo se ya aapke button dabane se. "Order" = kitna mangwana, ginti nahi.', 'Status comes from photos or your taps. "Order" = how much to buy, not a count.', 'स्थिति फ़ोटो से या आपके बटन से। "ऑर्डर" = कितना मँगाना, गिनती नहीं।')}
               </p>
             </div>
 
@@ -894,7 +1024,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B3D2E] text-white font-bold text-xs"
             >
               <Plus className="w-4 h-4" />
-              <span>Naya SKU</span>
+              <span>{L('Naya item', 'New item', 'नया आइटम')}</span>
             </button>
           </div>
 
@@ -902,16 +1032,16 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             <input
               value={catQuery}
               onChange={(e) => setCatQuery(e.target.value)}
-              placeholder="Item, category ya supplier dhoondhein"
+              placeholder={L('Item, category ya supplier dhoondhein', 'Search item, category or supplier', 'आइटम, कैटेगरी या सप्लायर खोजें')}
               className="flex-1 px-3 py-2 rounded-xl border border-emerald-200 text-xs"
             />
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
               {([
-                ['all', `Sab (${catalog.length})`],
-                ['out', `Khatam (${counts.out})`],
-                ['low', `Kam (${counts.low})`],
+                ['all', `${L('Sab', 'All', 'सभी')} (${catalog.length})`],
+                ['out', `${L('Khatam', 'Out', 'खत्म')} (${counts.out})`],
+                ['low', `${L('Kam', 'Low', 'कम')} (${counts.low})`],
                 ['ok', `OK (${counts.ok})`],
-                ['unknown', `Check nahi (${counts.unknown})`],
+                ['unknown', `${L('Check nahi', 'Not checked', 'जाँचा नहीं')} (${counts.unknown})`],
               ] as const).map(([k, label]) => (
                 <button
                   key={k}
@@ -925,96 +1055,74 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           </div>
           {shownCatalog.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Is filter mein koi item nahi.</p>}
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {shownCatalog.map((prod) => {
-              const isLow = prod.stock_status === 'low';
-              const isOut = prod.stock_status === 'out';
-              const isUnknown = prod.stock_status === 'unknown';
-
-              return (
-                <div
-                  key={prod.id}
-                  className="p-3.5 rounded-2xl bg-[#F2F8F5] border border-emerald-100 flex flex-col justify-between space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <div>
-                      <h4 className="text-xs font-black text-[#123D31] leading-tight">
-                        {prod.name}
-                      </h4>
-                      <p className="text-[10px] text-[#5F7A6E] mt-0.5">
-                        {prod.category}{prod.mrp_paise ? ` • MRP ${formatPaise(prod.mrp_paise)}` : ''}
+          {shownCatalog.length > 0 && (
+            <ul className="rounded-2xl border border-emerald-100 divide-y divide-emerald-50 overflow-hidden">
+              {shownCatalog.map((prod) => {
+                const m = marginPct(prod);
+                const rate = prod.price_paise ?? prod.mrp_paise;
+                return (
+                  <li key={prod.id} className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,1.3fr)_auto] gap-x-4 gap-y-2 items-center px-4 py-3 hover:bg-[#F7FBF9]">
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-[#123D31] truncate">{prod.name}</p>
+                      <p className="text-[11px] text-[#5F7A6E] truncate">
+                        {prod.category}
+                        {prod.status_updated_at
+                          ? ` • ${L('check', 'checked', 'जाँचा')} ${new Date(prod.status_updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
+                          : ` • ${L('abhi check nahi hua', 'not checked yet', 'अभी जाँचा नहीं')}`}
                       </p>
                     </div>
-
-                    <span
-                      className={`text-[9px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                        isOut
-                          ? 'bg-rose-100 text-rose-700'
-                          : isLow
-                          ? 'bg-amber-100 text-amber-800'
-                          : 'bg-emerald-100 text-emerald-800'
-                      }`}
-                    >
-                      {isOut ? 'Khatam' : isLow ? 'Kam stock' : isUnknown ? 'Scan nahi hua' : 'Stock OK'}
-                    </span>
-                  </div>
-
-                  <div className="flex gap-1" role="group" aria-label={`${prod.name} stock`}>
-                    {([
-                      ['out', 'Khatam', 'bg-rose-600 text-white', 'text-rose-700 border-rose-200'],
-                      ['low', 'Kam', 'bg-amber-500 text-white', 'text-amber-800 border-amber-200'],
-                      ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-emerald-200'],
-                    ] as const).map(([st, label, on, off]) => (
+                    <div className="flex gap-1" role="group" aria-label={`${prod.name} stock`}>
+                      {([
+                        ['out', L('Khatam', 'Out', 'खत्म'), 'bg-rose-600 text-white', 'text-rose-700 border-rose-200'],
+                        ['low', L('Kam', 'Low', 'कम'), 'bg-amber-500 text-white', 'text-amber-800 border-amber-200'],
+                        ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-emerald-200'],
+                      ] as const).map(([st, label, on, off]) => (
+                        <button
+                          key={st}
+                          onClick={() => setStatus(prod, st)}
+                          aria-pressed={prod.stock_status === st}
+                          className={`w-16 py-1.5 rounded-lg text-[11px] font-black border ${prod.stock_status === st ? `${on} border-transparent` : `bg-white ${off}`}`}
+                        >
+                          {label}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="text-[11px] text-gray-600 min-w-0">
+                      <p className="truncate">
+                        {rate ? `${L('Rate', 'Rate', 'रेट')} ${formatPaise(rate)}` : L('Rate nahi', 'No rate', 'रेट नहीं')}
+                        {prod.mrp_paise && prod.price_paise && prod.price_paise !== prod.mrp_paise ? ` • MRP ${formatPaise(prod.mrp_paise)}` : ''}
+                        {m !== null && <b className={m < 5 ? 'text-rose-600' : 'text-emerald-700'}> • {L('Munafa', 'Margin', 'मुनाफ़ा')} {m}%</b>}
+                      </p>
+                      <p className="truncate text-gray-400">
+                        {prod.supplier_name || L('Supplier nahi', 'No supplier', 'सप्लायर नहीं')} • {L('Order', 'Order', 'ऑर्डर')} {prod.low_stock_threshold} {prod.unit}
+                      </p>
+                    </div>
+                    <div className="flex items-center gap-1.5 md:justify-end">
                       <button
-                        key={st}
-                        onClick={() => setStatus(prod, st)}
-                        aria-pressed={prod.stock_status === st}
-                        className={`flex-1 py-1 rounded-lg text-[10px] font-black border ${prod.stock_status === st ? `${on} border-transparent` : `bg-white ${off}`}`}
+                        onClick={() =>
+                          onAddToReorder({
+                            product_id: prod.id,
+                            product_name: prod.name,
+                            quantity: Math.max(1, prod.low_stock_threshold),
+                            unit: prod.unit,
+                            supplier_name: prod.supplier_name,
+                            supplier_phone: prod.supplier_phone,
+                          })
+                        }
+                        disabled={inList.has(prod.id)}
+                        className="px-3 py-1.5 rounded-lg bg-[#DDF3E7] text-[#0B3D2E] text-[11px] font-black disabled:bg-gray-100 disabled:text-gray-400"
                       >
-                        {label}
+                        {inList.has(prod.id) ? `✓ ${L('List mein', 'In list', 'लिस्ट में')}` : `+ ${L('Order', 'Order', 'ऑर्डर')}`}
                       </button>
-                    ))}
-                  </div>
-
-                  <div className="flex items-center justify-between text-xs pt-1 border-t border-emerald-100/60">
-                    <span className="text-[11px] text-gray-500">
-                      {prod.status_updated_at
-                        ? `Photo: ${new Date(prod.status_updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
-                        : 'Photo se check nahi hua'}{' '}
-                      • Order: {prod.low_stock_threshold} {prod.unit}
-                    </span>
-
-                    <button
-                      onClick={() =>
-                        onAddToReorder({
-                          product_id: prod.id,
-                          product_name: prod.name,
-                          quantity: Math.max(1, prod.low_stock_threshold),
-                          unit: prod.unit,
-                          supplier_name: prod.supplier_name,
-                          supplier_phone: prod.supplier_phone,
-                        })
-                      }
-                      disabled={inList.has(prod.id)}
-                      className="text-xs font-bold text-[#1F7A5C] hover:underline disabled:text-gray-400 disabled:no-underline"
-                    >
-                      {inList.has(prod.id) ? '✓ List mein' : '+ Order'}
-                    </button>
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] text-gray-500">
-                    <span>
-                      {prod.price_paise || prod.mrp_paise ? `Rate ${formatPaise(prod.price_paise ?? prod.mrp_paise!)}` : 'Rate nahi'} • GST {prod.gst_rate ?? 0}%
-                      {marginPct(prod) !== null && <b className={marginPct(prod)! < 5 ? 'text-rose-600' : 'text-emerald-700'}> • Munafa {marginPct(prod)}%</b>}
-                      {prod.supplier_name ? ` • ${prod.supplier_name}` : ''}
-                    </span>
-                    <button onClick={() => setEditingProduct(prod)} className="font-bold text-[#1F7A5C] flex items-center gap-0.5 hover:underline">
-                      <Edit2 className="w-3 h-3" /> Edit
-                    </button>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+                      <button onClick={() => setEditingProduct(prod)} className="px-3 py-1.5 rounded-lg border border-emerald-200 text-[11px] font-bold text-[#1F7A5C] flex items-center gap-1">
+                        <Edit2 className="w-3 h-3" /> {L('Badlo', 'Edit', 'बदलें')}
+                      </button>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          )}
         </div>
       )}
 

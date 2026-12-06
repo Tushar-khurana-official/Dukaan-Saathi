@@ -15,6 +15,8 @@ import {
 import { Campaign, Customer, Language, ReminderLog, ReminderTone, ShopProfile, Transaction } from '../../types';
 import { WhatsAppBubble } from '../common/WhatsAppText';
 import { CampaignPanel } from './CampaignPanel';
+import type { CampaignInput } from '../../hooks/useLedger';
+import type { ImportedContact } from '../../lib/campaign';
 import { bestReminderDay } from '../../lib/customerInsights';
 import { formatRelativeDate } from '../../utils/formatters';
 import { formatPaise } from '../../lib/money';
@@ -29,7 +31,8 @@ interface RemindersScreenProps {
   reminders: ReminderLog[];
   transactions: Transaction[];
   campaigns: Campaign[];
-  onSaveCampaign: (c: Pick<Campaign, 'title' | 'message'> & { id?: string }) => void;
+  onSaveCampaign: (c: CampaignInput) => string | void;
+  onImportContacts: (list: ImportedContact[], marketing: boolean) => number;
   onMarkCampaignSent: (id: string, customerId: string) => void;
   onDeleteCampaign: (id: string) => void;
   onUpdateProfile: (p: ShopProfile) => void;
@@ -46,6 +49,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   transactions,
   campaigns,
   onSaveCampaign,
+  onImportContacts,
   onMarkCampaignSent,
   onDeleteCampaign,
   onUpdateProfile,
@@ -243,7 +247,9 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
         <CampaignPanel
           profile={profile}
           customers={customers}
+          customerBalances={customerBalances}
           campaigns={campaigns}
+          onImportContacts={onImportContacts}
           onSave={onSaveCampaign}
           onMarkSent={onMarkCampaignSent}
           onDelete={onDeleteCampaign}
