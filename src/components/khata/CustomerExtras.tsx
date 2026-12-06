@@ -60,15 +60,15 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
     onPatch({ credit_limit_paise: p && p > 0 ? p : null });
   };
 
-  const box = 'p-3 rounded-2xl border border-emerald-100 bg-white text-xs space-y-2';
+  const box = 'p-3 rounded-2xl border border-line bg-white text-xs space-y-2';
 
   return (
     <div className="space-y-3">
       {/* Statement link */}
       <div className={box}>
         <div className="flex items-center justify-between gap-2">
-          <span className="font-bold text-[#123D31] flex items-center gap-1">
-            <Link2 className="w-3.5 h-3.5 text-[#1F7A5C]" /> Grahak ka khata link
+          <span className="font-bold text-ink flex items-center gap-1">
+            <Link2 className="w-3.5 h-3.5 text-brand" /> Grahak ka khata link
           </span>
           {url && (
             <button
@@ -91,7 +91,7 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
           <>
             <p className="font-mono text-[10px] break-all bg-gray-50 border border-gray-100 rounded-lg p-2">{url}</p>
             <div className="grid grid-cols-3 gap-2">
-              <button onClick={share} className="py-2 rounded-xl bg-[#25D366] text-[#0B3D2E] font-bold flex items-center justify-center gap-1">
+              <button onClick={share} className="py-2 rounded-xl bg-wa text-brand-900 font-bold flex items-center justify-center gap-1">
                 <Send className="w-3.5 h-3.5" /> WhatsApp
               </button>
               <button onClick={copy} className="py-2 rounded-xl bg-gray-100 font-bold flex items-center justify-center gap-1">
@@ -111,7 +111,7 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
         ) : (
           <button
             onClick={() => onPatch({ statement_key: newStatementKey() })}
-            className="w-full py-2 rounded-xl bg-[#0B3D2E] text-white font-bold"
+            className="w-full py-2 rounded-xl bg-brand-900 text-white font-bold"
           >
             Link banayein
           </button>
@@ -129,8 +129,8 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
             className="mt-0.5"
           />
           <span>
-            <span className="font-bold text-[#123D31] flex items-center gap-1">
-              <Receipt className="w-3.5 h-3.5 text-[#1F7A5C]" /> Har entry ke baad WhatsApp receipt
+            <span className="font-bold text-ink flex items-center gap-1">
+              <Receipt className="w-3.5 h-3.5 text-brand" /> Har entry ke baad WhatsApp receipt
             </span>
             <span className="text-[11px] text-gray-500 block">
               {hasPhone
@@ -152,8 +152,8 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
             className="mt-0.5"
           />
           <span>
-            <span className="font-bold text-[#123D31] flex items-center gap-1">
-              <Megaphone className="w-3.5 h-3.5 text-[#1F7A5C]" /> Offers ke message (campaign)
+            <span className="font-bold text-ink flex items-center gap-1">
+              <Megaphone className="w-3.5 h-3.5 text-brand" /> Offers ke message (campaign)
             </span>
             <span className="text-[11px] text-gray-500 block">
               {hasPhone
@@ -166,12 +166,12 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
 
       {/* Credit limit */}
       <div className={box}>
-        <span className="font-bold text-[#123D31] flex items-center gap-1">
-          <Gauge className="w-3.5 h-3.5 text-[#1F7A5C]" /> Udhaar ki seema
+        <span className="font-bold text-ink flex items-center gap-1">
+          <Gauge className="w-3.5 h-3.5 text-brand" /> Udhaar ki seema
         </span>
         {suggestion.limit_paise ? (
           <p className="text-[11px] text-gray-600">
-            Sujhaav: <span className="font-black text-[#0B3D2E]">{formatPaise(suggestion.limit_paise)}</span> — {suggestion.reason}{' '}
+            Sujhaav: <span className="font-black text-brand-900">{formatPaise(suggestion.limit_paise)}</span> — {suggestion.reason}{' '}
             <span className="text-gray-400">Faisla aapka.</span>
           </p>
         ) : (
@@ -183,17 +183,17 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
             value={limitInput}
             onChange={(e) => setLimitInput(e.target.value)}
             placeholder="Apni seema (₹), khali = koi seema nahi"
-            className="flex-1 p-2 rounded-lg border border-emerald-200"
+            className="flex-1 p-2 rounded-lg border border-line-strong"
           />
           {suggestion.limit_paise && (
             <button type="button" onClick={() => setLimitInput(paiseToUpiAmount(suggestion.limit_paise!))} className="px-2 rounded-lg bg-gray-100 font-bold">
               Sujhaav lo
             </button>
           )}
-          <button type="submit" className="px-3 rounded-lg bg-[#0B3D2E] text-white font-bold">Save</button>
+          <button type="submit" className="px-3 rounded-lg bg-brand-900 text-white font-bold">Save</button>
         </form>
         {customer.credit_limit_paise ? (
-          <p className="text-[11px] text-[#1F7A5C] font-bold">Abhi ki seema: {formatPaise(customer.credit_limit_paise)}. Isse upar udhaar par chetavni dikhegi.</p>
+          <p className="text-[11px] text-brand font-bold">Abhi ki seema: {formatPaise(customer.credit_limit_paise)}. Isse upar udhaar par chetavni dikhegi.</p>
         ) : null}
       </div>
     </div>

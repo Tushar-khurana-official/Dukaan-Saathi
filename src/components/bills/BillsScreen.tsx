@@ -5,6 +5,8 @@
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, ReceiptText, Send, Download, Printer, X, Search, Ban, Settings as SettingsIcon } from 'lucide-react';
+import { Segmented } from '../ui';
+import { useL } from '../../lib/i18n';
 import type { Bill, BillItem, Customer, PaymentMode, Product, ShopProfile } from '../../types';
 import { BILL_TITLE, computeBill, GST_RATES } from '../../lib/gst';
 import { formatPaise, paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
@@ -50,6 +52,7 @@ export function billUrl(profile: ShopProfile, bill: Bill): string | null {
 }
 
 export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog, bills, onCreateBill, onCancelBill, onSetShareKey, onOpenSettings }) => {
+  const L = useL();
   const [tab, setTab] = useState<'new' | 'list'>('new');
   const [customerId, setCustomerId] = useState('');
   const [walkInName, setWalkInName] = useState('');
@@ -129,38 +132,38 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
     return bills.filter((b) => !q || b.number.toLowerCase().includes(q) || b.customer_name.toLowerCase().includes(q));
   }, [bills, query]);
 
-  const inputCls = 'w-full p-2 rounded-lg border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]';
+  const inputCls = 'w-full p-2 rounded-lg border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa';
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-24 lg:pb-12">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-        <div>
-          <h2 className="text-xl font-black text-[#0B3D2E] tracking-tight flex items-center gap-2">
-            <ReceiptText className="w-5 h-5 text-[#1F7A5C]" /> Bill
-          </h2>
-          <p className="text-xs text-[#5F7A6E]">
+    <div className="space-y-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+        <div className="flex items-center gap-3">
+          <span className="hidden sm:flex w-11 h-11 rounded-2xl bg-brand-50 text-brand items-center justify-center shrink-0 ring-1 ring-brand-100">
+            <ReceiptText className="w-5 h-5" />
+          </span>
+          <div>
+          <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight">{L('Bill', 'Bills', 'बिल')}</h2>
+          <p className="text-sm text-muted">
             {BILL_TITLE[totals.kind]} • {scheme === 'regular' ? `GSTIN ${gst?.gstin}` : scheme === 'composition' ? 'Composition scheme' : 'Bina GST'}{' '}
             •{' '}
-            <button onClick={onOpenSettings} className="font-bold text-[#1F7A5C] hover:underline inline-flex items-center gap-0.5">
+            <button onClick={onOpenSettings} className="font-bold text-brand hover:underline inline-flex items-center gap-0.5">
               <SettingsIcon className="w-3 h-3" /> GST settings
             </button>
           </p>
+          </div>
         </div>
-        <div className="flex gap-1.5 text-xs">
-          {(['new', 'list'] as const).map((t) => (
-            <button
-              key={t}
-              onClick={() => setTab(t)}
-              className={`px-3 py-1.5 rounded-xl font-bold border ${tab === t ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-white text-gray-600 border-emerald-100'}`}
-            >
-              {t === 'new' ? '+ Naya bill' : `Saare bills (${bills.length})`}
-            </button>
-          ))}
-        </div>
+        <Segmented
+          value={tab}
+          onChange={setTab}
+          options={[
+            { value: 'new', label: L('+ Naya bill', '+ New bill', '+ नया बिल') },
+            { value: 'list', label: L(`Saare bills (${bills.length})`, `All bills (${bills.length})`, `सारे बिल (${bills.length})`) },
+          ]}
+        />
       </div>
 
       {tab === 'new' && (
-        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-emerald-100 shadow-xs space-y-4">
+        <div className="ds-card p-4 sm:p-5 space-y-4">
           {/* Customer */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label className="text-[11px] font-bold text-gray-700">
@@ -195,7 +198,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
             ))}
           </datalist>
           <div className="space-y-2">
-            <div className="hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-[#5F7A6E] uppercase px-1">
+            <div className="hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-muted uppercase px-1">
               <span className="col-span-5">Item</span>
               <span className="col-span-2">Qty</span>
               <span className="col-span-2">Rate (₹){scheme === 'regular' ? (include ? ' incl. GST' : ' excl. GST') : ''}</span>
@@ -205,7 +208,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
             {rows.map((r) => {
               const lineTotal = Math.round(Number(r.qty || 0) * (parseRupeeInput(r.rate) ?? 0));
               return (
-                <div key={r.key} className="grid grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-xl bg-[#F2F8F5] sm:bg-transparent">
+                <div key={r.key} className="grid grid-cols-12 gap-2 items-center p-2 sm:p-0 rounded-xl bg-canvas sm:bg-transparent">
                   <input
                     list="catalog-names"
                     value={r.name}
@@ -235,7 +238,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                         ))}
                       </select>
                     ) : (
-                      <span className="text-xs font-bold text-[#123D31]">{lineTotal > 0 ? formatPaise(lineTotal) : ''}</span>
+                      <span className="text-xs font-bold text-ink">{lineTotal > 0 ? formatPaise(lineTotal) : ''}</span>
                     )}
                   </div>
                   <button
@@ -248,13 +251,13 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                 </div>
               );
             })}
-            <button onClick={() => setRows((prev) => [...prev, emptyRow()])} className="text-xs font-bold text-[#1F7A5C] flex items-center gap-1 hover:underline">
+            <button onClick={() => setRows((prev) => [...prev, emptyRow()])} className="text-xs font-bold text-brand flex items-center gap-1 hover:underline">
               <Plus className="w-4 h-4" /> Item jodein
             </button>
           </div>
 
           {/* Payment + totals */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-emerald-50">
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-line">
             <div className="space-y-2">
               <span className="text-[11px] font-bold text-gray-700 block">Payment</span>
               <div className="grid grid-cols-3 gap-2 text-xs">
@@ -262,33 +265,33 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                   <button
                     key={m}
                     onClick={() => setPayment(m)}
-                    className={`py-2 rounded-xl font-bold border ${payment === m ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
+                    className={`py-2 rounded-xl font-bold border ${payment === m ? 'bg-brand-900 text-white border-brand-900' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
                   >
                     {m === 'cash' ? 'Cash' : m === 'upi' ? 'UPI' : 'Udhaar'}
                   </button>
                 ))}
               </div>
-              <p className="text-[11px] text-[#5F7A6E]">
+              <p className="text-[11px] text-muted">
                 {payment === 'udhaar' ? 'Bill ki rashi grahak ke khate mein udhaar likhi jayegi.' : 'Bill aaj ki bikri mein judega.'}
               </p>
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={inputCls} />
             </div>
-            <div className="p-3 rounded-2xl bg-[#F2F8F5] border border-emerald-100 text-xs space-y-1">
+            <div className="p-3 rounded-2xl bg-canvas border border-line text-xs space-y-1">
               {totals.kind === 'tax_invoice' && (
                 <>
-                  <div className="flex justify-between"><span className="text-[#5F7A6E]">Taxable</span><span>{formatPaise(totals.taxable_paise)}</span></div>
-                  <div className="flex justify-between"><span className="text-[#5F7A6E]">CGST + SGST</span><span>{formatPaise(totals.cgst_paise + totals.sgst_paise)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">Taxable</span><span>{formatPaise(totals.taxable_paise)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">CGST + SGST</span><span>{formatPaise(totals.cgst_paise + totals.sgst_paise)}</span></div>
                 </>
               )}
               {totals.round_off_paise !== 0 && (
-                <div className="flex justify-between"><span className="text-[#5F7A6E]">Round off</span><span>{totals.round_off_paise > 0 ? '+' : '−'}{formatPaise(Math.abs(totals.round_off_paise))}</span></div>
+                <div className="flex justify-between"><span className="text-muted">Round off</span><span>{totals.round_off_paise > 0 ? '+' : '−'}{formatPaise(Math.abs(totals.round_off_paise))}</span></div>
               )}
-              <div className="flex justify-between text-base font-black text-[#0B3D2E] pt-1 border-t border-emerald-200">
+              <div className="flex justify-between text-base font-black text-brand-900 pt-1 border-t border-line-strong">
                 <span>Total</span>
                 <span>{formatPaise(totals.total_paise)}</span>
               </div>
               {error && <p className="text-rose-600 font-bold">{error}</p>}
-              <button onClick={submit} disabled={items.length === 0} className="w-full mt-2 py-2.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black disabled:opacity-40">
+              <button onClick={submit} disabled={items.length === 0} className="w-full mt-2 py-2.5 rounded-xl bg-wa text-brand-900 font-black disabled:opacity-40">
                 Bill banayein
               </button>
             </div>
@@ -297,7 +300,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
       )}
 
       {tab === 'list' && (
-        <div className="bg-white p-4 sm:p-5 rounded-3xl border border-emerald-100 shadow-xs space-y-3">
+        <div className="ds-card p-4 sm:p-5 space-y-3">
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bill number ya grahak" className={`${inputCls} pl-9`} />
@@ -305,9 +308,9 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           {filtered.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Abhi koi bill nahi.</p>}
           <div className="divide-y divide-gray-100">
             {filtered.map((b) => (
-              <button key={b.id} onClick={() => setViewing(b)} className="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs hover:bg-[#F2F8F5] px-2 rounded-lg">
+              <button key={b.id} onClick={() => setViewing(b)} className="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs hover:bg-canvas px-2 rounded-lg">
                 <div className="min-w-0">
-                  <p className="font-bold text-[#123D31]">
+                  <p className="font-bold text-ink">
                     {b.number} • {b.customer_name || 'Cash customer'}
                     {b.cancelled && <span className="ml-1 text-rose-600">(cancelled)</span>}
                   </p>
@@ -316,7 +319,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     {b.payment_mode === 'udhaar' ? 'Udhaar' : b.payment_mode === 'upi' ? 'UPI' : 'Cash'}
                   </p>
                 </div>
-                <span className={`font-black shrink-0 ${b.cancelled ? 'text-gray-400 line-through' : 'text-[#0B3D2E]'}`}>{formatPaise(b.total_paise)}</span>
+                <span className={`font-black shrink-0 ${b.cancelled ? 'text-gray-400 line-through' : 'text-brand-900'}`}>{formatPaise(b.total_paise)}</span>
               </button>
             ))}
           </div>
@@ -449,7 +452,7 @@ const BillViewer: React.FC<{
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
       <div className="bg-white w-full max-w-2xl rounded-3xl shadow-2xl max-h-[94vh] flex flex-col overflow-hidden">
         <div className="flex items-center justify-between p-3 border-b border-gray-100">
-          <span className="font-extrabold text-sm text-[#0B3D2E]">
+          <span className="font-extrabold text-sm text-brand-900">
             {bill.number} • {formatPaise(bill.total_paise)}
           </span>
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label="Band karein">
@@ -464,7 +467,7 @@ const BillViewer: React.FC<{
         <div className="p-3 border-t border-gray-100 space-y-2">
           {info && <p className="text-[11px] font-bold text-emerald-800 bg-emerald-50 rounded-lg p-2">{info}</p>}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-            <button onClick={sendWhatsApp} disabled={Boolean(busy) || bill.cancelled} className="py-2.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black flex items-center justify-center gap-1 disabled:opacity-50">
+            <button onClick={sendWhatsApp} disabled={Boolean(busy) || bill.cancelled} className="py-2.5 rounded-xl bg-wa text-brand-900 font-black flex items-center justify-center gap-1 disabled:opacity-50">
               <Send className="w-4 h-4" /> {busy === 'wa' ? 'Ban raha hai...' : 'WhatsApp PDF'}
             </button>
             <button onClick={download} disabled={Boolean(busy)} className="py-2.5 rounded-xl bg-gray-100 font-bold flex items-center justify-center gap-1">

@@ -34,7 +34,7 @@ export const SelfReport: React.FC<SelfProps> = ({ profile, transactions, self })
         <button onClick={() => setMonth(shiftMonth(month, -1))} className="p-2 rounded-lg hover:bg-gray-100" aria-label="Pichla mahina">
           <ChevronLeft className="w-4 h-4" />
         </button>
-        <h3 className="text-sm font-extrabold text-[#0B3D2E]">{monthLabel(month)}</h3>
+        <h3 className="text-sm font-extrabold text-brand-900">{monthLabel(month)}</h3>
         <button onClick={() => setMonth(shiftMonth(month, 1))} disabled={isCurrent} className="p-2 rounded-lg hover:bg-gray-100 disabled:opacity-30" aria-label="Agla mahina">
           <ChevronRight className="w-4 h-4" />
         </button>
@@ -47,7 +47,7 @@ export const SelfReport: React.FC<SelfProps> = ({ profile, transactions, self })
           [s.savings_paise >= 0 ? 'Bachat' : 'Ghata', Math.abs(s.savings_paise), s.savings_paise >= 0 ? 'text-indigo-600' : 'text-amber-700', s.income_paise ? `${Math.round((s.savings_paise * 100) / s.income_paise)}% aamdani ka` : ''],
         ].map(([label, v, tone, sub]) => (
           <div key={label as string} className={`${card} !p-3`}>
-            <p className="text-[11px] text-[#5F7A6E] font-semibold">{label}</p>
+            <p className="text-[11px] text-muted font-semibold">{label}</p>
             <p className={`text-lg font-black ${tone}`}>{formatPaise(v as number)}</p>
             <p className="text-[10px] text-gray-500">{sub}</p>
           </div>
@@ -55,7 +55,7 @@ export const SelfReport: React.FC<SelfProps> = ({ profile, transactions, self })
       </div>
 
       <div className={card}>
-        <h3 className="text-sm font-extrabold text-[#123D31] mb-3">Paisa kahan gaya</h3>
+        <h3 className="text-sm font-extrabold text-ink mb-3">Paisa kahan gaya</h3>
         {s.by_category.length === 0 ? (
           <p className="text-xs text-gray-400 italic">Is mahine koi kharcha nahi likha.</p>
         ) : (
@@ -86,8 +86,8 @@ export const SelfReport: React.FC<SelfProps> = ({ profile, transactions, self })
         )}
       </div>
 
-      <button onClick={excel} disabled={busy} className="w-full py-3 rounded-2xl bg-white border border-emerald-200 text-[#0B3D2E] text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
-        <FileSpreadsheet className="w-4 h-4 text-[#1F7A5C]" /> {busy ? 'Ban rahi hai...' : 'Poora hisaab Excel mein (12 mahine)'}
+      <button onClick={excel} disabled={busy} className="w-full py-3 rounded-2xl bg-white border border-line-strong text-brand-900 text-sm font-bold flex items-center justify-center gap-2 disabled:opacity-50">
+        <FileSpreadsheet className="w-4 h-4 text-brand" /> {busy ? 'Ban rahi hai...' : 'Poora hisaab Excel mein (12 mahine)'}
       </button>
     </div>
   );

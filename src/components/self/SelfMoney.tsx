@@ -7,7 +7,7 @@ export const SelfMoney: React.FC<SelfProps> = ({ transactions, addTransaction, d
   const [kind, setKind] = useState<'expense' | 'income'>('expense');
   return (
     <div className="space-y-4">
-      <div className="inline-flex p-1 rounded-2xl bg-white border border-emerald-100 shadow-xs">
+      <div className="ds-card inline-flex p-1">
         {([
           ['expense', 'Kharcha'],
           ['income', 'Aamdani'],
@@ -15,7 +15,7 @@ export const SelfMoney: React.FC<SelfProps> = ({ transactions, addTransaction, d
           <button
             key={k}
             onClick={() => setKind(k)}
-            className={`px-5 py-2 rounded-xl text-xs font-black ${kind === k ? 'bg-[#0B3D2E] text-white' : 'text-[#5F7A6E]'}`}
+            className={`px-5 py-2 rounded-xl text-xs font-black ${kind === k ? 'bg-brand-900 text-white' : 'text-muted'}`}
           >
             {label}
           </button>

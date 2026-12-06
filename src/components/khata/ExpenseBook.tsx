@@ -97,18 +97,18 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
     setMonth(monthKey(Number.isNaN(d.getTime()) ? now : d));
   };
 
-  const input = 'w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]';
+  const input = 'w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa';
 
   return (
     <div className="space-y-4">
       {book === 'self' && !income && (
-        <p className="text-[11px] text-[#5F7A6E] bg-white border border-emerald-100 rounded-2xl p-3">
+        <p className="text-[11px] text-muted bg-white border border-line rounded-2xl p-3">
           🔒 Yeh aapka <b>apna kharcha</b> hai — dukaan ki bikri, udhaar, reports aur admin totals mein kabhi nahi gina jata.
         </p>
       )}
 
       {/* Add */}
-      <form onSubmit={add} className="bg-white p-4 rounded-3xl border border-emerald-100 shadow-xs space-y-3">
+      <form onSubmit={add} className="ds-card p-4 space-y-3">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
           <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="₹ Rashi" className={`${input} text-base font-black`} aria-label="Rashi" />
           <input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className={input} aria-label="Tareekh" />
@@ -120,27 +120,27 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
               key={c}
               type="button"
               onClick={() => setCategory(c)}
-              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${category === c ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
+              className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${category === c ? 'bg-brand-900 text-white border-brand-900' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
             >
               {c}
             </button>
           ))}
         </div>
         {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
-        <button type="submit" className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center justify-center gap-1.5">
+        <button type="submit" className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center justify-center gap-1.5">
           <Plus className="w-4 h-4" /> {income ? 'Aamdani jodein' : 'Kharcha jodein'}
         </button>
       </form>
 
       {/* Month summary */}
-      <div className="bg-white p-4 rounded-3xl border border-emerald-100 shadow-xs space-y-3">
+      <div className="ds-card p-4 space-y-3">
         <div className="flex items-center justify-between">
           <button onClick={() => shiftMonth(-1)} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label="Pichla mahina">
             <ChevronLeft className="w-4 h-4" />
           </button>
           <div className="text-center">
-            <p className="text-xs font-bold text-[#5F7A6E]">{monthLabel}</p>
-            <p className="text-2xl font-black text-[#0B3D2E]">{formatPaise(total)}</p>
+            <p className="text-xs font-bold text-muted">{monthLabel}</p>
+            <p className="text-2xl font-black text-brand-900">{formatPaise(total)}</p>
             <p className="text-[10px] text-gray-500">
               {inMonth.length} {income ? 'entries' : 'kharche'} • pichle mahine {formatPaise(prevTotal)}
               {prevTotal > 0 && total > 0 ? ` (${total >= prevTotal ? '+' : '−'}${Math.round(Math.abs(total - prevTotal) * 100 / prevTotal)}%)` : ''}
@@ -155,7 +155,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
             {byCategory.map(([cat, amt], i) => (
               <div key={cat} className="text-xs">
                 <div className="flex justify-between">
-                  <span className="font-semibold text-[#123D31]">{cat}</span>
+                  <span className="font-semibold text-ink">{cat}</span>
                   <span className="font-bold">
                     {formatPaise(amt)} <span className="text-gray-400 font-normal">({Math.round((amt * 100) / total)}%)</span>
                   </span>
@@ -170,7 +170,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
       </div>
 
       {/* Entries by day */}
-      <div className="bg-white p-4 rounded-3xl border border-emerald-100 shadow-xs space-y-3">
+      <div className="ds-card p-4 space-y-3">
         {byDay.length === 0 && (
           <p className="text-xs text-gray-400 italic text-center py-6 flex flex-col items-center gap-2">
             <Wallet className="w-6 h-6" /> Is mahine {income ? 'koi aamdani' : 'koi kharcha'} nahi likha.
@@ -178,7 +178,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
         )}
         {byDay.map(([day, list]) => (
           <div key={day}>
-            <div className="flex justify-between text-[11px] font-bold text-[#5F7A6E] mb-1">
+            <div className="flex justify-between text-[11px] font-bold text-muted mb-1">
               <span>{new Date(day).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
               <span>{formatPaise(list.reduce((a, t) => a + t.amount_paise, 0))}</span>
             </div>
@@ -186,7 +186,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
               {list.map((t) => (
                 <div key={t.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-xs">
                   <div className="min-w-0">
-                    <p className="font-bold text-[#123D31] truncate">{t.note}</p>
+                    <p className="font-bold text-ink truncate">{t.note}</p>
                     <p className="text-[10px] text-gray-500">{t.category}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">

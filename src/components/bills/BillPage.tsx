@@ -34,18 +34,18 @@ export const BillPage: React.FC<{ token: string }> = ({ token }) => {
           <AlertTriangle className="w-5 h-5 shrink-0" /> {error}
         </p>
       )}
-      {!data && !error && <p className="text-sm font-bold text-[#1F7A5C] py-10">Bill khul raha hai...</p>}
+      {!data && !error && <p className="text-sm font-bold text-brand py-10">Bill khul raha hai...</p>}
       {data && (
         <>
           <div className="w-full max-w-[560px] flex gap-2">
             <button
               onClick={async () => ref.current && downloadBlob(await elementToPdf(ref.current), `${data.bill.number}.pdf`)}
-              className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold text-sm flex items-center justify-center gap-1.5"
+              className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-sm flex items-center justify-center gap-1.5"
             >
               <Download className="w-4 h-4" /> PDF download
             </button>
             {upi && (
-              <a href={upi} className="flex-1 py-2.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-sm text-center">
+              <a href={upi} className="flex-1 py-2.5 rounded-xl bg-wa text-brand-900 font-black text-sm text-center">
                 UPI se {formatPaise(data.bill.total_paise)} chukayein
               </a>
             )}

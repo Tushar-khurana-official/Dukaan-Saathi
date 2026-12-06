@@ -24,6 +24,22 @@ export interface Store {
   addJoin(j: JoinRequest): Promise<void>;
   listJoins(shopId: string): Promise<JoinRequest[]>;
   deleteJoins(shopId: string, ids: string[]): Promise<void>;
+  /** Removes one request and returns it, or null when another device already took it. */
+  claimJoin(shopId: string, id: string): Promise<JoinRequest | null>;
+  /** Web Push subscriptions of the shop owner's phones and computers. */
+  addPushSub(shopId: string, sub: PushSub): Promise<void>;
+  listPushSubs(shopId: string): Promise<PushSub[]>;
+  deletePushSub(endpoint: string): Promise<void>;
+  /** Requests from the last few minutes, taken or not (for the phone notification text). */
+  recentJoins(shopId: string, sinceIso: string): Promise<JoinRequest[]>;
+  /** Small server settings (e.g. the Web Push keys). setKv keeps an existing value and returns the stored one. */
+  getKv(key: string): Promise<string | null>;
+  setKvOnce(key: string, value: string): Promise<string>;
+}
+
+export interface PushSub {
+  endpoint: string;
+  keys: { p256dh: string; auth: string };
 }
 
 /* ------------------------------ JSON file ------------------------------ */
@@ -32,6 +48,8 @@ interface FileShape {
   shops: Record<string, ShopRecord>;
   data: Record<string, ShopData>;
   joins?: Record<string, JoinRequest[]>;
+  push?: Record<string, PushSub[]>;
+  kv?: Record<string, string>;
 }
 
 class FileStore implements Store {
@@ -115,15 +133,57 @@ class FileStore implements Store {
   async addJoin(j: JoinRequest) {
     await this.write((s) => {
       s.joins ??= {};
-      (s.joins[j.shop_id] ??= []).push(j);
+      const week = new Date(Date.now() - 7 * 864e5).toISOString();
+      s.joins[j.shop_id] = (s.joins[j.shop_id] ?? []).filter((x) => !x.claimed_at || x.claimed_at > week);
+      s.joins[j.shop_id].push(j);
     });
   }
   async listJoins(shopId: string) {
-    return [...(this.load().joins?.[shopId] ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+    return (this.load().joins?.[shopId] ?? []).filter((j) => !j.claimed_at).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async recentJoins(shopId: string, sinceIso: string) {
+    return (this.load().joins?.[shopId] ?? []).filter((j) => j.created_at >= sinceIso).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async getKv(key: string) {
+    return this.load().kv?.[key] ?? null;
+  }
+  async setKvOnce(key: string, value: string) {
+    await this.write((s) => {
+      s.kv ??= {};
+      s.kv[key] ??= value;
+    });
+    return this.load().kv![key];
   }
   async deleteJoins(shopId: string, ids: string[]) {
     await this.write((s) => {
       if (s.joins?.[shopId]) s.joins[shopId] = s.joins[shopId].filter((j) => !ids.includes(j.id));
+    });
+  }
+  async claimJoin(shopId: string, id: string) {
+    let out: JoinRequest | null = null;
+    await this.write((s) => {
+      const j = s.joins?.[shopId]?.find((x) => x.id === id && !x.claimed_at);
+      if (j) {
+        j.claimed_at = new Date().toISOString();
+        out = j;
+      }
+    });
+    return out;
+  }
+  async addPushSub(shopId: string, sub: PushSub) {
+    await this.write((s) => {
+      s.push ??= {};
+      for (const k of Object.keys(s.push)) s.push[k] = s.push[k].filter((x) => x.endpoint !== sub.endpoint);
+      (s.push[shopId] ??= []).push(sub);
+      s.push[shopId] = s.push[shopId].slice(-10);
+    });
+  }
+  async listPushSubs(shopId: string) {
+    return this.load().push?.[shopId] ?? [];
+  }
+  async deletePushSub(endpoint: string) {
+    await this.write((s) => {
+      for (const k of Object.keys(s.push ?? {})) s.push![k] = s.push![k].filter((x) => x.endpoint !== endpoint);
     });
   }
 }
@@ -194,6 +254,17 @@ class PgStore implements Store {
           )`),
       )
       .then(() => this.pool.query('CREATE INDEX IF NOT EXISTS ds_join_requests_shop ON ds_join_requests (shop_id, created_at DESC)'))
+      .then(() => this.pool.query('ALTER TABLE ds_join_requests ADD COLUMN IF NOT EXISTS claimed_at timestamptz'))
+      .then(() => this.pool.query('CREATE TABLE IF NOT EXISTS ds_kv (key text PRIMARY KEY, value text NOT NULL)'))
+      .then(() =>
+        this.pool.query(`
+          CREATE TABLE IF NOT EXISTS ds_push_subs (
+            endpoint text PRIMARY KEY,
+            shop_id text NOT NULL REFERENCES ds_shops(id) ON DELETE CASCADE,
+            body jsonb NOT NULL,
+            created_at timestamptz NOT NULL DEFAULT now()
+          )`),
+      )
       .then(() => undefined);
   }
 
@@ -245,14 +316,47 @@ class PgStore implements Store {
     await this.q(`UPDATE ds_shops SET data = $2${sets.length ? ', ' + sets.join(', ') : ''} WHERE id = $1`, [id, JSON.stringify(data), ...values]);
   }
   async addJoin(j: JoinRequest) {
+    await this.q("DELETE FROM ds_join_requests WHERE shop_id = $1 AND claimed_at < now() - interval '7 days'", [j.shop_id]);
     await this.q('INSERT INTO ds_join_requests (id, shop_id, created_at, body) VALUES ($1, $2, $3, $4)', [j.id, j.shop_id, j.created_at, JSON.stringify(j)]);
   }
   async listJoins(shopId: string) {
-    const rows = await this.q('SELECT body FROM ds_join_requests WHERE shop_id = $1 ORDER BY created_at DESC LIMIT 200', [shopId]);
+    const rows = await this.q('SELECT body FROM ds_join_requests WHERE shop_id = $1 AND claimed_at IS NULL ORDER BY created_at DESC LIMIT 200', [shopId]);
     return rows.map((r) => r.body as JoinRequest);
   }
   async deleteJoins(shopId: string, ids: string[]) {
     if (ids.length) await this.q('DELETE FROM ds_join_requests WHERE shop_id = $1 AND id = ANY($2)', [shopId, ids]);
+  }
+  async claimJoin(shopId: string, id: string) {
+    const rows = await this.q(
+      'UPDATE ds_join_requests SET claimed_at = now() WHERE shop_id = $1 AND id = $2 AND claimed_at IS NULL RETURNING body',
+      [shopId, id],
+    );
+    return (rows[0]?.body as JoinRequest | undefined) ?? null;
+  }
+  async recentJoins(shopId: string, sinceIso: string) {
+    const rows = await this.q('SELECT body FROM ds_join_requests WHERE shop_id = $1 AND created_at >= $2 ORDER BY created_at DESC LIMIT 10', [shopId, sinceIso]);
+    return rows.map((r) => r.body as JoinRequest);
+  }
+  async getKv(key: string) {
+    const rows = await this.q('SELECT value FROM ds_kv WHERE key = $1', [key]);
+    return rows[0] ? String(rows[0].value) : null;
+  }
+  async setKvOnce(key: string, value: string) {
+    await this.q('INSERT INTO ds_kv (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [key, value]);
+    return (await this.getKv(key)) ?? value;
+  }
+  async addPushSub(shopId: string, sub: PushSub) {
+    await this.q(
+      'INSERT INTO ds_push_subs (endpoint, shop_id, body) VALUES ($1, $2, $3) ON CONFLICT (endpoint) DO UPDATE SET shop_id = $2, body = $3',
+      [sub.endpoint, shopId, JSON.stringify(sub)],
+    );
+  }
+  async listPushSubs(shopId: string) {
+    const rows = await this.q('SELECT body FROM ds_push_subs WHERE shop_id = $1 ORDER BY created_at DESC LIMIT 10', [shopId]);
+    return rows.map((r) => r.body as PushSub);
+  }
+  async deletePushSub(endpoint: string) {
+    await this.q('DELETE FROM ds_push_subs WHERE endpoint = $1', [endpoint]);
   }
 }
 

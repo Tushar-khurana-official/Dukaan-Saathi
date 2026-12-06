@@ -32,14 +32,14 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
   const p: SelfProps = { ...props, goTo };
 
   return (
-    <div className="flex-1 flex max-w-7xl w-full mx-auto">
+    <div className="flex-1 flex w-full">
       {/* Desktop sidebar */}
-      <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-emerald-100 p-4 shrink-0 h-[calc(100vh-4rem)] sticky top-16">
-        <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-900 to-indigo-600 text-white">
+      <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-line p-4 shrink-0 h-[calc(100vh-4rem)] sticky top-16">
+        <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-900 to-indigo-600 text-white shadow-[var(--shadow-raised)]">
           <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">Apna hisaab</p>
           <p className="text-xs text-indigo-100 mt-1">Ghar ka kharcha, bachat aur lena-dena. Dukaan ke hisaab se bilkul alag.</p>
         </div>
-        <nav className="space-y-1.5">
+        <nav className="space-y-0.5">
           {TABS.map((t) => {
             const Icon = t.icon;
             const active = tab === t.id;
@@ -47,8 +47,9 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
               <button
                 key={t.id}
                 onClick={() => goTo(t.id)}
-                className={`w-full flex items-center gap-3 px-3.5 py-3 rounded-xl text-sm font-semibold ${
-                  active ? 'bg-indigo-50 text-indigo-900 font-bold' : 'text-[#5F7A6E] hover:bg-[#F2F8F5]'
+                aria-current={active ? 'page' : undefined}
+                className={`relative w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm ${
+                  active ? 'bg-indigo-50 text-indigo-900 font-bold' : 'text-muted font-medium hover:text-ink hover:bg-surface-2'
                 }`}
               >
                 <Icon className={`w-5 h-5 ${active ? 'text-indigo-600' : ''}`} />
@@ -60,7 +61,7 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
         </nav>
       </aside>
 
-      <main className="flex-1 px-3 sm:px-6 py-4 lg:py-6 pb-24 lg:pb-12 min-w-0">
+      <main id="main" className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 pt-4 pb-28 lg:py-8">
         <div className="max-w-4xl mx-auto">
           {tab === 'home' && <SelfHome {...p} />}
           {tab === 'money' && <SelfMoney {...p} />}
@@ -78,7 +79,7 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
             const Icon = t.icon;
             const active = tab === t.id;
             return (
-              <button key={t.id} onClick={() => goTo(t.id)} className={`relative flex-1 flex flex-col items-center py-1 ${active ? 'text-indigo-900 font-bold' : 'text-[#5F7A6E]'}`}>
+              <button key={t.id} onClick={() => goTo(t.id)} className={`relative flex-1 flex flex-col items-center py-1 ${active ? 'text-indigo-900 font-bold' : 'text-muted'}`}>
                 <Icon className={`w-5 h-5 ${active ? 'text-indigo-600' : ''}`} />
                 <span className="text-[10px] mt-0.5">{t.label}</span>
                 {t.id === 'bills' && due > 0 && <span className="absolute top-0 right-3 text-[9px] font-black bg-rose-500 text-white rounded-full px-1">{due}</span>}

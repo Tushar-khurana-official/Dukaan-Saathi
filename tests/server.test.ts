@@ -210,18 +210,18 @@ test('join QR: customer sends details, owner sees them, wrong or renewed key -> 
   // a customer statement token for the same shop is not a join token
   assert.equal((await call('GET', `/api/join/${makeStatementToken(shopId, 'cust_1', key)}`)).status, 404);
 
-  assert.equal((await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '98765 43210' })).status, 400, 'consent required');
+  assert.equal((await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '98123 45670' })).status, 400, 'consent required');
   assert.equal((await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '12345', consent: true })).status, 400, 'bad phone');
-  const ok = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '+91 98765 43210', email: 'ravi@example.test', consent: true, marketing: true, amount: 250 });
+  const ok = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '+91 98123 45670', email: 'ravi@example.test', consent: true, marketing: true, amount: 250 });
   assert.equal(ok.status, 200);
-  const again = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '9876543210', consent: true });
+  const again = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '9812345670', consent: true });
   assert.equal(again.json.already, true);
 
   assert.equal((await call('GET', '/api/shop/joins')).status, 401);
   const list = await call('GET', '/api/shop/joins', undefined, owner.cookie);
   assert.equal(list.json.joins.length, 1);
   const j = list.json.joins[0];
-  assert.equal(j.phone, '9876543210');
+  assert.equal(j.phone, '9812345670');
   assert.equal(j.amount_paise, 25000);
   assert.equal(j.marketing_opt_in, true);
 
@@ -231,10 +231,55 @@ test('join QR: customer sends details, owner sees them, wrong or renewed key -> 
   await call('POST', '/api/shop/joins/done', { ids: [j.id] }, other.cookie);
   assert.equal((await call('GET', '/api/shop/joins', undefined, owner.cookie)).json.joins.length, 1);
 
-  await call('POST', '/api/shop/joins/done', { ids: [j.id] }, owner.cookie);
+  // fake-looking numbers are refused
+  assert.equal((await call('POST', `/api/join/${token}`, { name: 'X', phone: '9999999999', consent: true })).status, 400);
+  assert.equal((await call('POST', `/api/join/${token}`, { name: 'X', phone: '9876543210', consent: true })).status, 400);
+
+  // only one device can take a request; another shop can't
+  assert.equal((await call('POST', `/api/shop/joins/${j.id}/claim`, {}, other.cookie)).status, 409);
+  const claim = await call('POST', `/api/shop/joins/${j.id}/claim`, {}, owner.cookie);
+  assert.equal(claim.json.join.name, 'Ravi');
+  assert.equal((await call('POST', `/api/shop/joins/${j.id}/claim`, {}, owner.cookie)).status, 409);
   assert.equal((await call('GET', '/api/shop/joins', undefined, owner.cookie)).json.joins.length, 0);
+  // still visible for the phone notification text
+  assert.equal((await call('GET', '/api/shop/joins/recent', undefined, owner.cookie)).json.joins[0].name, 'Ravi');
+  assert.equal((await call('GET', '/api/shop/joins/recent', undefined, other.cookie)).json.joins.length, 0);
+
+  // push: only real browser push services are accepted
+  const pushKey = await call('GET', '/api/push/key');
+  assert.match(pushKey.json.key, /^[A-Za-z0-9_-]{80,90}$/);
+  const keys = { p256dh: 'B'.repeat(87), auth: 'a'.repeat(22) };
+  assert.equal((await call('POST', '/api/shop/push/subscribe', { subscription: { endpoint: 'http://169.254.169.254/x', keys } }, owner.cookie)).status, 400);
+  assert.equal((await call('POST', '/api/shop/push/subscribe', { subscription: { endpoint: 'https://fcm.googleapis.com/fcm/send/abc', keys } }, owner.cookie)).status, 200);
 
   // new QR: the old one stops
   await call('PUT', '/api/shop/data', { data: { ...base, profile: { ...base.profile, join_key: 'c'.repeat(36) } } }, owner.cookie);
   assert.equal((await call('GET', `/api/join/${token}`)).status, 404);
+});
+
+test('VAPID JWT is a valid ES256 signature and OTP signatures check number, code and expiry', async () => {
+  const crypto = await import('node:crypto');
+  const { vapidJwt } = await import('../src/server/push');
+  const { otpSignature, otpValid, looksFake } = await import('../src/server/join');
+  const ecdh = crypto.createECDH('prime256v1');
+  ecdh.generateKeys();
+  const keys = { publicKey: ecdh.getPublicKey().toString('base64url'), privateKey: ecdh.getPrivateKey().toString('base64url') };
+  const jwt = vapidJwt('https://fcm.googleapis.com', keys, 'https://example.test');
+  const [h, b, sig] = jwt.split('.');
+  const pub = ecdh.getPublicKey();
+  const key = crypto.createPublicKey({ key: { kty: 'EC', crv: 'P-256', x: pub.subarray(1, 33).toString('base64url'), y: pub.subarray(33).toString('base64url') }, format: 'jwk' });
+  assert.ok(crypto.verify('sha256', Buffer.from(`${h}.${b}`), { key, dsaEncoding: 'ieee-p1363' }, Buffer.from(sig, 'base64url')));
+  assert.equal(JSON.parse(Buffer.from(b, 'base64url').toString()).aud, 'https://fcm.googleapis.com');
+
+  const exp = Date.now() + 60_000;
+  const s = otpSignature('shop_1', '9812345670', '123456', exp);
+  assert.equal(otpValid('shop_1', '9812345670', '123456', exp, s), true);
+  assert.equal(otpValid('shop_1', '9812345670', '123457', exp, s), false);
+  assert.equal(otpValid('shop_1', '9812345671', '123456', exp, s), false);
+  assert.equal(otpValid('shop_2', '9812345670', '123456', exp, s), false);
+  assert.equal(otpValid('shop_1', '9812345670', '123456', exp, s, exp + 1), false);
+  assert.equal(looksFake('9999999999'), true);
+  assert.equal(looksFake('9898989898'), true);
+  assert.equal(looksFake('9000000001'), true);
+  assert.equal(looksFake('9812345670'), false);
 });

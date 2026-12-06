@@ -49,16 +49,16 @@ export const UndoToast: React.FC<UndoToastProps> = ({
 
   return (
     <div className="fixed bottom-20 lg:bottom-6 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md animate-in fade-in slide-in-from-bottom-4 duration-200">
-      <div className="bg-[#0B3D2E] text-white p-3.5 rounded-2xl shadow-xl border border-emerald-700/60 overflow-hidden relative">
+      <div className="bg-brand-900 text-white p-3.5 rounded-2xl shadow-xl border border-emerald-700/60 overflow-hidden relative">
         {/* Progress bar */}
         <div
-          className="absolute bottom-0 left-0 h-1 bg-[#25D366] transition-all ease-linear"
+          className="absolute bottom-0 left-0 h-1 bg-wa transition-all ease-linear"
           style={{ width: `${progress}%` }}
         />
 
         <div className="flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-8 h-8 rounded-full bg-[#25D366]/20 flex items-center justify-center flex-shrink-0 text-[#25D366]">
+            <div className="w-8 h-8 rounded-full bg-wa/20 flex items-center justify-center flex-shrink-0 text-wa">
               <CheckCircle2 className="w-5 h-5" />
             </div>
             <div className="min-w-0">
@@ -82,7 +82,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
           <div className="flex items-center gap-1.5 flex-shrink-0">
             <button
               onClick={onUndo}
-              className="flex items-center gap-1 px-3 py-1.5 bg-[#F5A623] hover:bg-[#e09315] text-[#0B3D2E] text-xs font-bold rounded-lg shadow-xs active:scale-95 transition-all"
+              className="flex items-center gap-1 px-3 py-1.5 bg-amber hover:bg-amber-dark text-brand-900 text-xs font-bold rounded-lg shadow-xs active:scale-95 transition-all"
             >
               <Undo2 className="w-3.5 h-3.5" />
               <span>Undo</span>

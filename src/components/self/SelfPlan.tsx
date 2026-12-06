@@ -18,19 +18,19 @@ export const SelfPlan: React.FC<SelfProps> = ({ transactions, self, actions }) =
     <div className="space-y-4">
       <div className={card}>
         <div className="flex items-center justify-between mb-1">
-          <h3 className="text-sm font-extrabold text-[#123D31]">Mahine ka budget</h3>
-          <span className="text-xs text-[#5F7A6E]">
+          <h3 className="text-sm font-extrabold text-ink">Mahine ka budget</h3>
+          <span className="text-xs text-muted">
             Kul {formatPaise(totalBudget)} • kharch {formatPaise(month.expense_paise)}
           </span>
         </div>
-        <p className="text-[11px] text-[#5F7A6E] mb-3">Category ke saamne rashi likhein. 80% hone par Home par chetavni aayegi. Khali = koi budget nahi.</p>
+        <p className="text-[11px] text-muted mb-3">Category ke saamne rashi likhein. 80% hone par Home par chetavni aayegi. Khali = koi budget nahi.</p>
         <div className="space-y-2">
           {SELF_CATEGORIES.map((cat) => {
             const r = rows.get(cat);
             const used = spent.get(cat) ?? 0;
             return (
               <div key={cat} className="grid grid-cols-12 gap-2 items-center text-xs">
-                <span className="col-span-5 font-semibold text-[#123D31] truncate">{cat}</span>
+                <span className="col-span-5 font-semibold text-ink truncate">{cat}</span>
                 <input
                   inputMode="decimal"
                   defaultValue={self.budgets[cat] ? paiseToUpiAmount(self.budgets[cat]) : ''}
@@ -45,7 +45,7 @@ export const SelfPlan: React.FC<SelfProps> = ({ transactions, self, actions }) =
                     {r && <span className={r.state === 'over' ? 'text-rose-600 font-bold' : r.state === 'near' ? 'text-amber-700 font-bold' : 'text-gray-500'}>{r.pct}%</span>}
                   </div>
                   <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
-                    {r && <div className={`h-full ${r.state === 'over' ? 'bg-rose-500' : r.state === 'near' ? 'bg-amber-500' : 'bg-[#25D366]'}`} style={{ width: `${Math.min(100, r.pct)}%` }} />}
+                    {r && <div className={`h-full ${r.state === 'over' ? 'bg-rose-500' : r.state === 'near' ? 'bg-amber-500' : 'bg-wa'}`} style={{ width: `${Math.min(100, r.pct)}%` }} />}
                   </div>
                 </div>
               </div>
@@ -56,10 +56,10 @@ export const SelfPlan: React.FC<SelfProps> = ({ transactions, self, actions }) =
 
       <div className={card}>
         <div className="flex items-center justify-between mb-3">
-          <h3 className="text-sm font-extrabold text-[#123D31] flex items-center gap-1.5">
-            <Target className="w-4 h-4 text-[#1F7A5C]" /> Bachat goals
+          <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+            <Target className="w-4 h-4 text-brand" /> Bachat goals
           </h3>
-          <button onClick={() => setGoal({ title: '', target: '', deadline: '' })} className="px-3 py-1.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center gap-1">
+          <button onClick={() => setGoal({ title: '', target: '', deadline: '' })} className="px-3 py-1.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
             <Plus className="w-3.5 h-3.5" /> Naya goal
           </button>
         </div>
@@ -72,12 +72,12 @@ export const SelfPlan: React.FC<SelfProps> = ({ transactions, self, actions }) =
               actions.saveGoal({ title: goal.title.trim(), target_paise: t, deadline: goal.deadline || null });
               setGoal(null);
             }}
-            className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3 p-3 rounded-2xl bg-[#F2F8F5] text-xs"
+            className="grid grid-cols-1 sm:grid-cols-4 gap-2 mb-3 p-3 rounded-2xl bg-canvas text-xs"
           >
             <input autoFocus value={goal.title} onChange={(e) => setGoal({ ...goal, title: e.target.value })} placeholder="Kis liye? (Bike, fees...)" className={inputCls} />
             <input inputMode="decimal" value={goal.target} onChange={(e) => setGoal({ ...goal, target: e.target.value })} placeholder="₹ Target" className={inputCls} />
             <input type="date" value={goal.deadline} onChange={(e) => setGoal({ ...goal, deadline: e.target.value })} className={inputCls} aria-label="Kab tak (optional)" />
-            <button type="submit" className="rounded-xl bg-[#0B3D2E] text-white font-bold py-2">Save</button>
+            <button type="submit" className="rounded-xl bg-brand-900 text-white font-bold py-2">Save</button>
           </form>
         )}
         {self.goals.length === 0 && !goal && <p className="text-xs text-gray-400 italic">Koi goal nahi. Kuch bachana hai? Goal banayein.</p>}
@@ -87,7 +87,7 @@ export const SelfPlan: React.FC<SelfProps> = ({ transactions, self, actions }) =
             return (
               <div key={g.id} className="p-3 rounded-2xl bg-gray-50 border border-gray-100 text-xs space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-extrabold text-[#123D31]">{g.title}</span>
+                  <span className="font-extrabold text-ink">{g.title}</span>
                   <button onClick={() => confirm('Goal hatayein?') && actions.deleteGoal(g.id)} className="p-1 text-gray-300 hover:text-rose-600" aria-label="Goal hatayein">
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>

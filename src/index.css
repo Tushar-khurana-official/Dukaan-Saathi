@@ -1,24 +1,173 @@
 @import "tailwindcss";
 
+/*
+ * Dukaan Saathi design tokens.
+ * One palette for the whole app: deep emerald for primary actions, white surfaces, quiet neutral-green
+ * lines, and WhatsApp green only for WhatsApp actions. Change a value here and every screen follows.
+ */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --font-display: 'Manrope', 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* brand */
+  --color-brand-950: #022C22;
+  --color-brand-900: #064E3B; /* primary buttons, hero, headings */
+  --color-brand-800: #065F46;
+  --color-brand: #059669; /* icons, links, active */
+  --color-brand-400: #34D399;
+  --color-brand-100: #D1FAE5;
+  --color-brand-50: #ECFDF5; /* soft fills, active nav */
+
+  /* text and surfaces */
+  --color-ink: #0F2A22; /* body text */
+  --color-muted: #5B6B65; /* secondary text, AA on white */
+  --color-canvas: #F5F7F6; /* app background */
+  --color-surface: #FFFFFF;
+  --color-surface-2: #F8FAF9;
+  --color-line: #E3EAE6;
+  --color-line-strong: #CFDBD4;
+
+  /* accents */
+  --color-wa: #25D366; /* WhatsApp actions only */
+  --color-wa-dark: #1DA851;
+  --color-amber: #F59E0B;
+  --color-amber-dark: #D97706;
+
+  --radius-card: 20px;
+  --shadow-card: 0 1px 2px rgba(15, 42, 34, 0.04), 0 1px 3px rgba(15, 42, 34, 0.04);
+  --shadow-raised: 0 12px 32px -12px rgba(6, 78, 59, 0.18), 0 2px 6px rgba(15, 42, 34, 0.04);
+}
+
+:root {
+  /* plain CSS names for inline styles and arbitrary values */
+  --ds-bg: var(--color-canvas);
+  --ds-ink: var(--color-ink);
+  --ds-muted: var(--color-muted);
+  --ds-brand: var(--color-brand);
+  --ds-brand-ink: var(--color-brand-900);
+  --ds-brand-soft: var(--color-brand-50);
+  --ds-surface-2: var(--color-surface-2);
+  --ds-line: var(--color-line);
+  --ds-line-strong: var(--color-line-strong);
+  color-scheme: light;
+}
+
 @layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    text-rendering: optimizeLegibility;
+  }
   body {
-    font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-family: var(--font-sans);
+    background: var(--color-canvas);
+    color: var(--color-ink);
+    font-feature-settings: 'cv11', 'ss01';
   }
-
   h1, h2, h3, h4, h5, h6, .font-heading {
-    font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+    font-family: var(--font-display);
+    letter-spacing: -0.01em;
   }
-
-  .font-devanagari {
-    font-family: 'Noto Sans Devanagari', 'Inter', sans-serif;
+  .font-devanagari,
+  :lang(hi) {
+    font-family: 'Noto Sans Devanagari', var(--font-sans);
+  }
+  /* Visible keyboard focus everywhere, invisible for mouse/touch. */
+  :where(button, a, input, select, textarea, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--color-brand);
+    outline-offset: 2px;
+    border-radius: 10px;
+  }
+  input, select, textarea {
+    font-size: max(16px, 1em); /* no zoom-on-focus on iPhone */
+  }
+  .text-xs input, .text-xs select, .text-xs textarea, input.text-xs, input.text-sm, select.text-xs, select.text-sm, textarea.text-xs, textarea.text-sm {
+    font-size: 16px;
+  }
+  @media (min-width: 640px) {
+    .text-xs input, .text-xs select, .text-xs textarea, input.text-xs, select.text-xs, textarea.text-xs { font-size: 0.8125rem; }
+    input.text-sm, select.text-sm, textarea.text-sm { font-size: 0.875rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
   }
 }
 
-/* Custom hide scrollbars for chip lists */
-.no-scrollbar::-webkit-scrollbar {
-  display: none;
+@layer components {
+  /* surfaces */
+  .ds-card {
+    background: var(--color-surface);
+    border: 1px solid var(--color-line);
+    border-radius: var(--radius-card);
+    box-shadow: var(--shadow-card);
+  }
+  .ds-card-pad { padding: 1.25rem; }
+  @media (min-width: 640px) { .ds-card-pad { padding: 1.5rem; } }
+
+  /* buttons */
+  .ds-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    padding: 0.625rem 1rem;
+    border-radius: 12px;
+    font-weight: 700;
+    font-size: 0.875rem;
+    line-height: 1.25rem;
+    transition: background-color 150ms, color 150ms, box-shadow 150ms, transform 100ms;
+    white-space: nowrap;
+  }
+  .ds-btn:active { transform: scale(0.98); }
+  .ds-btn:disabled { opacity: 0.5; pointer-events: none; }
+  .ds-btn-primary { background: var(--color-brand-900); color: #fff; box-shadow: 0 1px 2px rgba(6, 78, 59, 0.25); }
+  .ds-btn-primary:hover { background: var(--color-brand-800); }
+  .ds-btn-secondary { background: #fff; color: var(--color-brand-900); border: 1px solid var(--color-line-strong); }
+  .ds-btn-secondary:hover { background: var(--color-surface-2); border-color: var(--color-brand-400); }
+  .ds-btn-ghost { color: var(--color-muted); }
+  .ds-btn-ghost:hover { background: var(--color-surface-2); color: var(--color-ink); }
+  .ds-btn-wa { background: var(--color-wa); color: #053B2A; }
+  .ds-btn-wa:hover { background: var(--color-wa-dark); color: #fff; }
+  .ds-icon-btn {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 2.25rem; height: 2.25rem; border-radius: 10px; color: var(--color-muted);
+    transition: background-color 150ms, color 150ms;
+  }
+  .ds-icon-btn:hover { background: var(--color-surface-2); color: var(--color-ink); }
+
+  /* forms */
+  .ds-input {
+    width: 100%;
+    padding: 0.75rem 0.875rem;
+    border-radius: 12px;
+    border: 1px solid var(--color-line-strong);
+    background: #fff;
+    color: var(--color-ink);
+    transition: border-color 150ms, box-shadow 150ms;
+  }
+  .ds-input::placeholder { color: #94A39C; }
+  .ds-input:focus { outline: none; border-color: var(--color-brand); box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.15); }
+
+  /* small things */
+  .ds-chip {
+    display: inline-flex; align-items: center; gap: 0.25rem;
+    padding: 0.125rem 0.5rem; border-radius: 999px; font-size: 0.6875rem; font-weight: 700;
+  }
+  .ds-eyebrow { font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--color-muted); }
+  .ds-skeleton {
+    background: linear-gradient(90deg, #EEF2F0 0%, #F7F9F8 40%, #EEF2F0 80%);
+    background-size: 200% 100%;
+    animation: ds-shimmer 1.2s ease-in-out infinite;
+  }
+  .ds-slide-down { animation: ds-slide-down 220ms ease-out; }
+  .ds-fade-in { animation: ds-fade-in 200ms ease-out; }
+  .tabular-nums { font-variant-numeric: tabular-nums; }
 }
-.no-scrollbar {
-  -ms-overflow-style: none;
-  scrollbar-width: none;
-}
+
+@keyframes ds-shimmer { to { background-position: -200% 0; } }
+@keyframes ds-slide-down { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: none; } }
+@keyframes ds-fade-in { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: none; } }
+
+/* Hide scrollbars for chip lists */
+.no-scrollbar::-webkit-scrollbar { display: none; }
+.no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+.pb-safe { padding-bottom: env(safe-area-inset-bottom); }

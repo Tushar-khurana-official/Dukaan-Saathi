@@ -12,6 +12,8 @@ import {
   History,
   ShieldCheck,
 } from 'lucide-react';
+import { PageHeader, Notice } from '../ui';
+import { pick } from '../../lib/i18n';
 import { Campaign, Customer, Language, ReminderLog, ReminderTone, ShopProfile, Transaction } from '../../types';
 import { WhatsAppBubble } from '../common/WhatsAppText';
 import { CampaignPanel } from './CampaignPanel';
@@ -169,35 +171,30 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   };
 
   return (
-    <div className="space-y-6 max-w-5xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
-      {/* Top Banner */}
-      <div className="bg-gradient-to-r from-[#0B3D2E] to-[#1F7A5C] text-white p-5 rounded-3xl shadow-sm flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <div className="flex items-center gap-2 mb-1">
-            <BellRing className="w-5 h-5 text-[#25D366]" />
-            <h2 className="text-xl font-black tracking-tight">{t.title}</h2>
-          </div>
-          <p className="text-xs text-emerald-200">
-            {t.subtitle} • WhatsApp khulta hai, bhejna aap dabate hain. Kuch apne-aap nahi jaata.
-            {shopBestDay.label && (
-              <span className="block mt-1 text-[#25D366] font-bold">
-                Aapke grahak aksar {shopBestDay.label} ({shopBestDay.time_of_day}) ko payment karte hain — usi din ya ek din pehle yaad dilayein.
-              </span>
-            )}
-          </p>
-        </div>
-
-        {/* Start Bulk Reminders */}
-        {pendingCustomers.filter((c) => c.daysOverdue >= 7 && canSend(c)).length > 1 && (
-          <button
-            onClick={startBulkQueue}
-            className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#F5A623] hover:bg-[#e09315] text-[#0B3D2E] font-extrabold text-xs shadow-xs active:scale-95 transition-all w-fit"
-          >
-            <Users className="w-4 h-4" />
-            <span>Ek-ek karke reminder ({pendingCustomers.filter((c) => c.daysOverdue >= 7 && canSend(c)).length} grahak)</span>
-          </button>
-        )}
-      </div>
+    <div className="space-y-6 ">
+      <PageHeader
+        icon={BellRing}
+        title={t.title}
+        subtitle={<>{t.subtitle} · {pick(language, 'WhatsApp khulta hai, bhejna aap dabate hain.', 'WhatsApp opens; you tap send.', 'व्हाट्सऐप खुलता है, भेजना आप दबाते हैं।')}</>}
+        actions={
+          pendingCustomers.filter((c) => c.daysOverdue >= 7 && canSend(c)).length > 1 ? (
+            <button onClick={startBulkQueue} className="ds-btn ds-btn-primary">
+              <Users className="w-4 h-4" />
+              {pick(language, 'Ek-ek karke reminder', 'Remind one by one', 'एक-एक करके रिमाइंडर')} ({pendingCustomers.filter((c) => c.daysOverdue >= 7 && canSend(c)).length})
+            </button>
+          ) : undefined
+        }
+      />
+      {shopBestDay.label && (
+        <Notice tone="success" icon={Clock}>
+          {pick(
+            language,
+            `Aapke grahak aksar ${shopBestDay.label} (${shopBestDay.time_of_day}) ko payment karte hain — usi din ya ek din pehle yaad dilayein.`,
+            `Your customers usually pay on ${shopBestDay.label} (${shopBestDay.time_of_day}) — remind them that day or the day before.`,
+            `आपके ग्राहक अक्सर ${shopBestDay.label} को भुगतान करते हैं।`,
+          )}
+        </Notice>
+      )}
 
       {/* Bulk Queue In-Progress Banner */}
       {bulkQueue.length > 0 && (
@@ -213,7 +210,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handleBulkNext}
-              className="px-3.5 py-1.5 rounded-xl bg-[#25D366] text-[#0B3D2E] text-xs font-bold flex items-center gap-1 shadow-xs"
+              className="px-3.5 py-1.5 rounded-xl bg-wa text-brand-900 text-xs font-bold flex items-center gap-1 shadow-xs"
             >
               <span>WhatsApp kholo & agla</span>
               <ChevronRight className="w-4 h-4" />
@@ -236,7 +233,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
           <button
             key={id}
             onClick={() => setView(id)}
-            className={`px-4 py-2 rounded-xl font-bold border ${view === id ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-white text-gray-600 border-emerald-100'}`}
+            className={`px-4 py-2 rounded-xl font-bold border ${view === id ? 'bg-brand-900 text-white border-brand-900' : 'bg-white text-gray-600 border-line'}`}
           >
             {label}
           </button>
@@ -259,8 +256,8 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
       {/* Main 2-Pane View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
         {/* Left Pane: Customer Selector List (5 cols) */}
-        <div className="lg:col-span-5 bg-white p-4 rounded-3xl shadow-xs border border-emerald-100 flex flex-col h-[520px]">
-          <h3 className="text-xs font-bold text-[#123D31] uppercase tracking-wider mb-3 px-1">
+        <div className="ds-card lg:col-span-5 p-4 flex flex-col h-[520px]">
+          <h3 className="text-xs font-bold text-ink uppercase tracking-wider mb-3 px-1">
             Udhaar Baaki Grahak ({pendingCustomers.length})
           </h3>
 
@@ -275,17 +272,17 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                   onClick={() => setSelectedCustomerId(cust.id)}
                   className={`p-3 rounded-2xl border transition-all cursor-pointer flex items-center justify-between ${
                     isSelected
-                      ? 'bg-[#DDF3E7] border-emerald-400 shadow-xs ring-1 ring-emerald-300'
+                      ? 'bg-brand-50 border-emerald-400 shadow-xs ring-1 ring-emerald-300'
                       : 'bg-gray-50/60 border-gray-100 hover:bg-emerald-50/40'
                   }`}
                 >
                   <div className="min-w-0 pr-2">
-                    <h4 className="text-xs font-extrabold text-[#123D31] truncate">{cust.name}</h4>
-                    <p className="text-[10px] text-[#5F7A6E]">
+                    <h4 className="text-xs font-extrabold text-ink truncate">{cust.name}</h4>
+                    <p className="text-[10px] text-muted">
                       {cust.daysOverdue} din pehle • {hasNumber(cust) ? 'Seedha chat khulegi' : 'WhatsApp mein contact chunein'}
                     </p>
                     {bestDays.get(cust.id)?.label && (
-                      <p className={`text-[10px] font-bold ${goodDayToday(cust.id) ? 'text-emerald-700' : 'text-[#5F7A6E]'}`}>
+                      <p className={`text-[10px] font-bold ${goodDayToday(cust.id) ? 'text-emerald-700' : 'text-muted'}`}>
                         {goodDayToday(cust.id) ? '✅ Aaj/kal achha din • ' : ''}Aksar {bestDays.get(cust.id)!.label} ko chukate
                       </p>
                     )}
@@ -314,12 +311,12 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
         </div>
 
         {/* Right Pane: Message Customizer & Live Preview (7 cols) */}
-        <div className="lg:col-span-7 bg-white p-5 rounded-3xl shadow-xs border border-emerald-100 flex flex-col justify-between space-y-4">
+        <div className="ds-card lg:col-span-7 p-5 flex flex-col justify-between space-y-4">
           {activeCustomer ? (
             <>
               {/* Tone Selector */}
               <div>
-                <label className="text-xs font-bold text-[#123D31] block mb-2">
+                <label className="text-xs font-bold text-ink block mb-2">
                   Reminder Ki Boli (Tone Selector):
                 </label>
                 <div className="grid grid-cols-3 gap-2">
@@ -327,7 +324,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                     onClick={() => setTone('polite')}
                     className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border ${
                       tone === 'polite'
-                        ? 'bg-[#0B3D2E] text-white border-[#0B3D2E] shadow-xs'
+                        ? 'bg-brand-900 text-white border-brand-900 shadow-xs'
                         : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
@@ -337,7 +334,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                     onClick={() => setTone('friendly')}
                     className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border ${
                       tone === 'friendly'
-                        ? 'bg-[#1F7A5C] text-white border-[#1F7A5C] shadow-xs'
+                        ? 'bg-brand text-white border-brand shadow-xs'
                         : 'bg-gray-50 text-gray-700 border-gray-200 hover:bg-gray-100'
                     }`}
                   >
@@ -358,14 +355,14 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 
               {/* Message language (per-shop setting) */}
               <div>
-                <label className="text-xs font-bold text-[#123D31] block mb-2">Message ki bhasha:</label>
+                <label className="text-xs font-bold text-ink block mb-2">Message ki bhasha:</label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['hinglish', 'hindi', 'english'] as Language[]).map((l) => (
                     <button
                       key={l}
                       onClick={() => setMsgLanguage(l)}
                       className={`py-1.5 px-3 rounded-xl text-xs font-bold border ${
-                        msgLanguage === l ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-gray-50 text-gray-700 border-gray-200'
+                        msgLanguage === l ? 'bg-brand-900 text-white border-brand-900' : 'bg-gray-50 text-gray-700 border-gray-200'
                       }`}
                     >
                       {l === 'hinglish' ? 'Hinglish' : l === 'hindi' ? 'हिंदी' : 'English'}
@@ -375,13 +372,13 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               </div>
 
               {/* Built-in or own template */}
-              <div className="p-3 rounded-2xl border border-emerald-100 bg-[#F2F8F5] space-y-2">
+              <div className="p-3 rounded-2xl border border-line bg-canvas space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <label className="flex items-center gap-2 text-xs font-bold text-[#123D31]">
+                  <label className="flex items-center gap-2 text-xs font-bold text-ink">
                     <input type="checkbox" checked={useCustom} onChange={(e) => setUseCustom(e.target.checked)} disabled={!templateDraft.trim()} />
                     Apna template use karein
                   </label>
-                  <button onClick={() => setIsEditingTemplate((v) => !v)} className="text-xs font-bold text-[#1F7A5C] hover:underline">
+                  <button onClick={() => setIsEditingTemplate((v) => !v)} className="text-xs font-bold text-brand hover:underline">
                     {isEditingTemplate ? 'Band karein' : 'Template likhein / badlein'}
                   </button>
                 </div>
@@ -391,16 +388,16 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                       value={templateDraft}
                       onChange={(e) => setTemplateDraft(e.target.value)}
                       rows={6}
-                      className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs font-devanagari"
+                      className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-devanagari"
                     />
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="text-[#5F7A6E]">Daalein:</span>
+                      <span className="text-muted">Daalein:</span>
                       {TEMPLATE_PLACEHOLDERS.map((ph) => (
-                        <button key={ph} onClick={() => setTemplateDraft((t) => `${t}${t.endsWith(' ') || !t ? '' : ' '}${ph}`)} className="px-2 py-0.5 rounded-full bg-white border border-emerald-200 font-mono">
+                        <button key={ph} onClick={() => setTemplateDraft((t) => `${t}${t.endsWith(' ') || !t ? '' : ' '}${ph}`)} className="px-2 py-0.5 rounded-full bg-white border border-line-strong font-mono">
                           {ph}
                         </button>
                       ))}
-                      <span className="text-[#5F7A6E]">*bold* ke liye star lagayein</span>
+                      <span className="text-muted">*bold* ke liye star lagayein</span>
                     </div>
                     <button
                       onClick={() => {
@@ -408,7 +405,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                         setIsEditingTemplate(false);
                       }}
                       disabled={!templateDraft.trim()}
-                      className="px-4 py-2 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold disabled:opacity-40"
+                      className="px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-bold disabled:opacity-40"
                     >
                       Save karke use karein
                     </button>
@@ -422,8 +419,8 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               {/* Message Preview Box (WhatsApp Style) */}
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-[#5F7A6E]">WhatsApp message preview</span>
-                  <span className="text-[10px] text-[#5F7A6E] flex items-center gap-1">
+                  <span className="text-xs font-bold text-muted">WhatsApp message preview</span>
+                  <span className="text-[10px] text-muted flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" /> Sirf rashi, dukaan ka naam aur pay link
                   </span>
                 </div>
@@ -439,7 +436,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                   </p>
                 )}
                 {upiOk && !hasNumber(activeCustomer) && (
-                  <p className="text-[11px] text-[#5F7A6E] bg-gray-50 border border-gray-200 rounded-lg p-2">
+                  <p className="text-[11px] text-muted bg-gray-50 border border-gray-200 rounded-lg p-2">
                     Is grahak ka number save nahi hai: WhatsApp khulega aur aap contact khud chunenge. Seedha chat ke liye
                     Khata mein grahak ki sehmati se "+ Number jodein".
                   </p>
@@ -447,16 +444,16 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                 <button
                   onClick={() => handleOpenWhatsApp(activeCustomer)}
                   disabled={!canSend(activeCustomer)}
-                  className="w-full py-3.5 px-4 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
+                  className="w-full py-3.5 px-4 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
-                  <Send className="w-4 h-4 fill-[#0B3D2E]" />
+                  <Send className="w-4 h-4 fill-brand-900" />
                   <span>{hasNumber(activeCustomer) ? t.btnSendWhatsApp : `${t.btnSendWhatsApp} (contact chunein)`}</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-70" />
                 </button>
 
                 <button
                   onClick={() => onOpenUpiQr(activeCustomer.name, activeCustomer.balance)}
-                  className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-[#0B3D2E] font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-200"
+                  className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 border border-line-strong"
                 >
                   <QrCode className="w-4 h-4" />
                   <span>Dukaan Par UPI QR Dikhayein</span>
@@ -475,10 +472,10 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
       )}
 
       {/* Reminder History Log */}
-      <div className="bg-white p-5 rounded-3xl shadow-xs border border-emerald-100">
+      <div className="ds-card p-5">
         <div className="flex items-center gap-2 mb-3">
-          <History className="w-4 h-4 text-[#1F7A5C]" />
-          <h3 className="text-sm font-extrabold text-[#123D31]">{t.reminderHistory}</h3>
+          <History className="w-4 h-4 text-brand" />
+          <h3 className="text-sm font-extrabold text-ink">{t.reminderHistory}</h3>
         </div>
 
         <div className="space-y-2">
@@ -488,7 +485,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between text-xs"
             >
               <div>
-                <span className="font-bold text-[#123D31]">
+                <span className="font-bold text-ink">
                   {customers.find((c) => c.id === log.customer_id)?.name ?? 'Grahak'}
                 </span>
                 <span className="text-gray-400 text-[10px] ml-2">
@@ -499,7 +496,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 
               <div className="text-right">
                 <span className="font-bold text-rose-600 block">{formatPaise(log.amount_paise)}</span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-100">
+                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-line">
                   WhatsApp khola
                 </span>
               </div>

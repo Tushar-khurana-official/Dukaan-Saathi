@@ -53,11 +53,11 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
     <div className="space-y-4">
       <div className="grid grid-cols-2 gap-3">
         <div className={`${card} !p-4`}>
-          <p className="text-xs text-[#5F7A6E] font-semibold">Mujhe lena hai</p>
+          <p className="text-xs text-muted font-semibold">Mujhe lena hai</p>
           <p className="text-xl font-black text-emerald-700">{formatPaise(totals.lena_paise)}</p>
         </div>
         <div className={`${card} !p-4`}>
-          <p className="text-xs text-[#5F7A6E] font-semibold">Mujhe dena hai</p>
+          <p className="text-xs text-muted font-semibold">Mujhe dena hai</p>
           <p className="text-xl font-black text-rose-600">{formatPaise(totals.dena_paise)}</p>
         </div>
       </div>
@@ -68,7 +68,7 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
             <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Naam dhoondhein" className={`${inputCls} pl-9`} />
           </div>
-          <button onClick={() => setAdding(true)} className="px-3 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center gap-1">
+          <button onClick={() => setAdding(true)} className="px-3 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
             <UserPlus className="w-4 h-4" /> Naya
           </button>
         </div>
@@ -83,12 +83,12 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
               setAdding(false);
               setOpenId(c.id);
             }}
-            className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 p-3 rounded-2xl bg-[#F2F8F5]"
+            className="grid grid-cols-1 sm:grid-cols-3 gap-2 mb-3 p-3 rounded-2xl bg-canvas"
           >
             <input autoFocus value={name} onChange={(e) => setName(e.target.value)} placeholder="Naam (jaise Ramesh bhaiya)" className={inputCls} />
             <input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} placeholder="Mobile (optional)" className={inputCls} />
             <div className="flex gap-2">
-              <button type="submit" className="flex-1 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold">Jodein</button>
+              <button type="submit" className="flex-1 rounded-xl bg-brand-900 text-white text-xs font-bold">Jodein</button>
               <button type="button" onClick={() => setAdding(false)} className="px-3 rounded-xl bg-white text-xs font-bold">Cancel</button>
             </div>
           </form>
@@ -97,7 +97,7 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
         <div className="space-y-2">
           {list.map(({ c, bal }) => (
             <button key={c.id} onClick={() => setOpenId(c.id)} className="w-full flex items-center justify-between gap-2 p-3 rounded-2xl bg-gray-50 border border-gray-100 hover:bg-emerald-50/50 text-left text-xs">
-              <span className="font-bold text-[#123D31] truncate">{c.name}</span>
+              <span className="font-bold text-ink truncate">{c.name}</span>
               <span className={`font-black shrink-0 ${bal > 0 ? 'text-emerald-700' : bal < 0 ? 'text-rose-600' : 'text-gray-400'}`}>
                 {bal > 0 ? `Lena ${formatPaise(bal)}` : bal < 0 ? `Dena ${formatPaise(-bal)}` : 'Hisaab barabar'}
               </span>
@@ -109,10 +109,10 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
       {open && (
         <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3">
           <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl max-h-[92vh] flex flex-col overflow-hidden">
-            <div className="bg-[#0B3D2E] text-white p-4 flex items-center justify-between">
+            <div className="bg-brand-900 text-white p-4 flex items-center justify-between">
               <div>
                 <h3 className="font-extrabold">{open.name}</h3>
-                <p className={`text-xs font-bold ${openBal > 0 ? 'text-[#25D366]' : openBal < 0 ? 'text-rose-200' : 'text-emerald-200'}`}>
+                <p className={`text-xs font-bold ${openBal > 0 ? 'text-wa' : openBal < 0 ? 'text-rose-200' : 'text-emerald-200'}`}>
                   {openBal > 0 ? `Inse lena hai ${formatPaise(openBal)}` : openBal < 0 ? `Inko dena hai ${formatPaise(-openBal)}` : 'Hisaab barabar'}
                 </p>
               </div>
@@ -125,22 +125,22 @@ export const LenaDena: React.FC<SelfProps> = ({ transactions, self, actions, add
                 <button onClick={() => setEntry({ type: 'credit', amount: '', note: '' })} className="py-2.5 rounded-xl bg-rose-600 text-white font-bold flex items-center justify-center gap-1">
                   <ArrowUpRight className="w-4 h-4" /> Maine diya
                 </button>
-                <button onClick={() => setEntry({ type: 'payment', amount: '', note: '' })} className="py-2.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-bold flex items-center justify-center gap-1">
+                <button onClick={() => setEntry({ type: 'payment', amount: '', note: '' })} className="py-2.5 rounded-xl bg-wa text-brand-900 font-bold flex items-center justify-center gap-1">
                   <ArrowDownLeft className="w-4 h-4" /> Maine liya / mila
                 </button>
               </div>
               {entry && (
-                <div className="p-3 rounded-2xl bg-[#F2F8F5] space-y-2 text-xs">
+                <div className="p-3 rounded-2xl bg-canvas space-y-2 text-xs">
                   <p className="font-bold">{entry.type === 'credit' ? 'Maine diya (ya wapas lautaya)' : 'Maine liya (ya wapas mila)'}</p>
                   <input autoFocus inputMode="decimal" value={entry.amount} onChange={(e) => setEntry({ ...entry, amount: e.target.value })} placeholder="₹ Rashi" className={`${inputCls} text-base font-black`} />
                   <input value={entry.note} onChange={(e) => setEntry({ ...entry, note: e.target.value })} placeholder="Note (optional)" className={inputCls} />
-                  <button onClick={saveEntry} disabled={!parseRupeeInput(entry.amount)} className="w-full py-2 rounded-xl bg-[#0B3D2E] text-white font-bold disabled:opacity-40 flex items-center justify-center gap-1">
+                  <button onClick={saveEntry} disabled={!parseRupeeInput(entry.amount)} className="w-full py-2 rounded-xl bg-brand-900 text-white font-bold disabled:opacity-40 flex items-center justify-center gap-1">
                     <Plus className="w-4 h-4" /> Save
                   </button>
                 </div>
               )}
               {openBal > 0 && (
-                <button onClick={remind} className="w-full py-2 rounded-xl border border-emerald-200 text-xs font-bold text-[#0B3D2E] flex items-center justify-center gap-1">
+                <button onClick={remind} className="w-full py-2 rounded-xl border border-line-strong text-xs font-bold text-brand-900 flex items-center justify-center gap-1">
                   <Send className="w-4 h-4" /> WhatsApp par yaad dilayein
                 </button>
               )}

@@ -383,17 +383,17 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8.5rem)] lg:h-[calc(100vh-5.5rem)] max-w-4xl mx-auto bg-[#F2F8F5] rounded-3xl overflow-hidden shadow-xs border border-emerald-100 relative">
-      <div className="bg-[#0B3D2E] text-white px-4 py-3 flex items-center justify-between shadow-xs">
+    <div className="flex flex-col h-[calc(100dvh-12rem)] min-h-[460px] lg:h-[calc(100dvh-8rem)] max-w-4xl mx-auto bg-surface-2 rounded-[20px] overflow-hidden shadow-[var(--shadow-card)] border border-line relative">
+      <div className="bg-white text-ink px-4 py-3 flex items-center justify-between border-b border-line">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-[#25D366] text-[#0B3D2E] flex items-center justify-center font-black">
+          <div className="w-10 h-10 rounded-2xl bg-gradient-to-br from-brand-900 to-brand text-white flex items-center justify-center shadow-sm">
             <Sparkles className="w-5 h-5 fill-current" />
           </div>
           <div>
             <h3 className="font-extrabold text-sm tracking-tight">{t.title}</h3>
-            <div className="flex items-center gap-1.5 text-[11px] text-emerald-200">
-              <span className="w-2 h-2 rounded-full bg-[#25D366]" />
-              <span>WhatsApp-style simulation • voice, text & photo</span>
+            <div className="flex items-center gap-1.5 text-[11px] text-muted">
+              <span className="w-2 h-2 rounded-full bg-brand-400" />
+              <span>AI · voice, text & photo</span>
             </div>
           </div>
         </div>
@@ -404,7 +404,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
               setEditingCardId(null);
               setIsHistoryOpen(false);
             }}
-            className="p-2 rounded-full hover:bg-white/10 text-emerald-100"
+            className="ds-icon-btn"
             title="Naya chat"
             aria-label="Naya chat"
           >
@@ -412,13 +412,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
           </button>
           <button
             onClick={() => setIsHistoryOpen((v) => !v)}
-            className={`p-2 rounded-full hover:bg-white/10 text-emerald-100 ${isHistoryOpen ? 'bg-white/15' : ''}`}
+            className={`ds-icon-btn ${isHistoryOpen ? 'bg-brand-50 text-brand-900' : ''}`}
             title="Purane chat"
             aria-label="Purane chat"
           >
             <History className="w-5 h-5" />
           </button>
-          <button onClick={() => fileInputRef.current?.click()} className="p-2 rounded-full hover:bg-white/10 text-emerald-100" title="Shelf photo bhejein">
+          <button onClick={() => fileInputRef.current?.click()} className="ds-icon-btn" title="Shelf photo bhejein">
             <Camera className="w-5 h-5" />
           </button>
         </div>
@@ -427,16 +427,16 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
 
       {isHistoryOpen && (
         <div className="absolute inset-x-0 top-[64px] bottom-0 z-20 flex">
-          <div className="w-full sm:w-80 bg-white border-r border-emerald-100 shadow-xl flex flex-col">
-            <div className="p-3 border-b border-emerald-50 flex items-center justify-between">
-              <span className="text-xs font-extrabold text-[#0B3D2E] uppercase tracking-wider">Purane chat</span>
+          <div className="w-full sm:w-80 bg-white border-r border-line shadow-xl flex flex-col">
+            <div className="p-3 border-b border-line flex items-center justify-between">
+              <span className="text-xs font-extrabold text-brand-900 uppercase tracking-wider">Purane chat</span>
               <button
                 onClick={() => {
                   newChat();
                   setEditingCardId(null);
                   setIsHistoryOpen(false);
                 }}
-                className="text-xs font-bold text-[#1F7A5C] flex items-center gap-1 hover:underline"
+                className="text-xs font-bold text-brand flex items-center gap-1 hover:underline"
               >
                 <SquarePen className="w-3.5 h-3.5" /> Naya chat
               </button>
@@ -448,7 +448,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                   <div
                     key={c.id}
                     className={`group flex items-center gap-2 p-2.5 rounded-xl cursor-pointer ${
-                      c.id === activeId ? 'bg-[#DDF3E7]' : 'hover:bg-gray-50'
+                      c.id === activeId ? 'bg-brand-50' : 'hover:bg-gray-50'
                     }`}
                     onClick={() => {
                       openChat(c.id);
@@ -457,8 +457,8 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                     }}
                   >
                     <div className="min-w-0 flex-1">
-                      <p className="text-xs font-bold text-[#123D31] truncate">{c.title}</p>
-                      <p className="text-[10px] text-[#5F7A6E]">
+                      <p className="text-xs font-bold text-ink truncate">{c.title}</p>
+                      <p className="text-[10px] text-muted">
                         {formatRelativeDate(c.updated_at, language)} • {c.messages.filter((m) => m.sender === 'user').length} message
                       </p>
                     </div>
@@ -494,32 +494,32 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             <div key={msg.id} className={`flex flex-col ${isUser ? 'items-end ml-auto' : 'items-start mr-auto'} max-w-[88%] sm:max-w-[78%]`}>
               <div
                 className={`p-3.5 rounded-2xl shadow-xs text-xs sm:text-sm leading-relaxed ${
-                  isUser ? 'bg-[#DDF3E7] text-[#0B3D2E] rounded-tr-xs border border-emerald-200' : 'bg-white text-[#123D31] rounded-tl-xs border border-emerald-100'
+                  isUser ? 'bg-brand-50 text-brand-900 rounded-tr-xs border border-line-strong' : 'bg-white text-ink rounded-tl-xs border border-line'
                 }`}
               >
                 {msg.audioBlobUrl && (
-                  <div className="flex items-center gap-2 mb-2 p-2 rounded-xl bg-white/60 border border-emerald-200">
-                    <Volume2 className="w-4 h-4 text-[#1F7A5C]" />
+                  <div className="flex items-center gap-2 mb-2 p-2 rounded-xl bg-white/60 border border-line-strong">
+                    <Volume2 className="w-4 h-4 text-brand" />
                     <audio src={msg.audioBlobUrl} controls className="h-7 w-48 max-w-full" />
                   </div>
                 )}
                 {msg.imagePreviewUrl && (
-                  <img src={msg.imagePreviewUrl} alt="Shelf photo" className="w-56 h-40 object-cover rounded-xl mb-2 border border-emerald-200" />
+                  <img src={msg.imagePreviewUrl} alt="Shelf photo" className="w-56 h-40 object-cover rounded-xl mb-2 border border-line-strong" />
                 )}
                 {msg.text && <p className="whitespace-pre-line font-medium font-devanagari">{msg.text}</p>}
 
                 {parsed && draft && !msg.confirmed && !msg.cancelled && (
-                  <div className="mt-3 p-3.5 rounded-2xl bg-[#F2F8F5] border-2 border-[#25D366]/40 text-xs text-[#123D31]">
+                  <div className="mt-3 p-3.5 rounded-2xl bg-canvas border-2 border-wa/40 text-xs text-ink">
                     <div className="flex items-center justify-between mb-2">
-                      <span className="font-extrabold text-[#0B3D2E] uppercase tracking-wider text-[10px] flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-[#25D366]" /> Sahi hai?
+                      <span className="font-extrabold text-brand-900 uppercase tracking-wider text-[10px] flex items-center gap-1">
+                        <Sparkles className="w-3.5 h-3.5 text-wa" /> Sahi hai?
                       </span>
-                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${parsed.confidence >= 0.85 ? 'bg-[#0B3D2E] text-white' : 'bg-amber-200 text-amber-900'}`}>
+                      <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${parsed.confidence >= 0.85 ? 'bg-brand-900 text-white' : 'bg-amber-200 text-amber-900'}`}>
                         {parsed.confidence >= 0.85 ? 'Pakka match' : 'Check karein'}
                       </span>
                     </div>
                     {parsed.transcript && (
-                      <p className="text-[10px] text-[#5F7A6E] italic mb-2">Suna: "{parsed.transcript}"</p>
+                      <p className="text-[10px] text-muted italic mb-2">Suna: "{parsed.transcript}"</p>
                     )}
 
                     {isEditing ? (
@@ -529,7 +529,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                           <select
                             value={draft.type}
                             onChange={(e) => updateDraft(msg.id, { type: e.target.value as TransactionType })}
-                            className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs"
+                            className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs"
                           >
                             <option value="credit">Udhaar diya (+ baaki)</option>
                             <option value="payment">Jama / payment mila (− baaki)</option>
@@ -544,7 +544,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                               <select
                                 value={draft.book ?? 'business'}
                                 onChange={(e) => updateDraft(msg.id, { book: e.target.value as 'business' | 'self', category: undefined })}
-                                className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs"
+                                className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs"
                               >
                                 <option value="business">Dukaan</option>
                                 <option value="self">Self (apna)</option>
@@ -555,7 +555,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                               <select
                                 value={draft.category ?? 'Other'}
                                 onChange={(e) => updateDraft(msg.id, { category: e.target.value })}
-                                className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs"
+                                className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs"
                               >
                                 {(draft.book === 'self' ? SELF_CATEGORIES : BUSINESS_CATEGORIES).map((c) => (
                                   <option key={c} value={c}>{c}</option>
@@ -573,7 +573,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                                 <select
                                   value={draft.customerId}
                                   onChange={(e) => updateDraft(msg.id, { customerId: e.target.value })}
-                                  className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold"
+                                  className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs font-bold"
                                 >
                                   <option value="">— Grahak chuniye —</option>
                                   {suggested.length > 0 && (
@@ -598,7 +598,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                                 value={draft.newCustomerName}
                                 onChange={(e) => updateDraft(msg.id, { newCustomerName: e.target.value })}
                                 placeholder="Naye grahak ka naam"
-                                className="w-full mt-1 p-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold"
+                                className="w-full mt-1 p-1.5 rounded-lg border border-line-strong bg-white text-xs font-bold"
                               />
                             )}
                           </div>
@@ -610,7 +610,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                             inputMode="decimal"
                             value={draft.amountInput}
                             onChange={(e) => updateDraft(msg.id, { amountInput: e.target.value })}
-                            className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs font-bold"
+                            className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs font-bold"
                           />
                         </div>
                         <div>
@@ -619,13 +619,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                             type="text"
                             value={draft.note}
                             onChange={(e) => updateDraft(msg.id, { note: e.target.value })}
-                            className="w-full p-1.5 rounded-lg border border-emerald-200 bg-white text-xs"
+                            className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs"
                           />
                         </div>
                         <button
                           onClick={() => setEditingCardId(null)}
                           disabled={Boolean(problem)}
-                          className="w-full py-1.5 bg-[#0B3D2E] text-white font-bold rounded-lg text-xs disabled:opacity-40"
+                          className="w-full py-1.5 bg-brand-900 text-white font-bold rounded-lg text-xs disabled:opacity-40"
                         >
                           {problem ?? 'Badlav dekhein'}
                         </button>
@@ -635,8 +635,8 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                         <div className="space-y-1.5 my-2">
                           {!noCustomer(draft.type) && (
                             <div className="flex justify-between items-center gap-2">
-                              <span className="text-[#5F7A6E]">Grahak:</span>
-                              <span className="font-extrabold text-[#0B3D2E] text-right">
+                              <span className="text-muted">Grahak:</span>
+                              <span className="font-extrabold text-brand-900 text-right">
                                 {draft.customerId === NEW_CUSTOMER
                                   ? `${draft.newCustomerName} (naya)`
                                   : customerName(draft.customerId) ?? <span className="text-rose-600">Chuna nahi gaya</span>}
@@ -644,20 +644,20 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                             </div>
                           )}
                           <div className="flex justify-between items-center">
-                            <span className="text-[#5F7A6E]">Rashi:</span>
+                            <span className="text-muted">Rashi:</span>
                             <span className={`font-black text-sm ${draft.type === 'credit' ? 'text-rose-600' : 'text-emerald-700'}`}>
                               {parseRupeeInput(draft.amountInput) !== null ? formatPaise(parseRupeeInput(draft.amountInput)) : '—'}
                             </span>
                           </div>
                           <div className="flex justify-between items-center">
-                            <span className="text-[#5F7A6E]">Type:</span>
+                            <span className="text-muted">Type:</span>
                             <span className="font-bold">
                               {draft.type === 'payment' ? 'Jama (payment)' : draft.type === 'sale' ? 'Counter bikri' : draft.type === 'expense' ? `Kharcha • ${draft.book === 'self' ? 'Self' : 'Dukaan'} • ${draft.category ?? 'Other'}` : 'Udhaar (credit)'}
                             </span>
                           </div>
                           {draft.note && (
                             <div className="flex justify-between items-center gap-2">
-                              <span className="text-[#5F7A6E]">Saman:</span>
+                              <span className="text-muted">Saman:</span>
                               <span className="italic text-right">{draft.note}</span>
                             </div>
                           )}
@@ -677,18 +677,18 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                             <AlertTriangle className="w-3.5 h-3.5" /> {problem} — "Badlo" dabayein
                           </p>
                         )}
-                        <div className="flex items-center gap-2 pt-2 border-t border-emerald-200/60">
+                        <div className="flex items-center gap-2 pt-2 border-t border-line-strong/60">
                           <button
                             onClick={() => handleConfirmSave(msg)}
                             disabled={Boolean(problem)}
-                            className="flex-1 py-2 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-extrabold text-xs flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
+                            className="flex-1 py-2 px-3 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-extrabold text-xs flex items-center justify-center gap-1 disabled:opacity-40 disabled:cursor-not-allowed"
                           >
                             <Check className="w-4 h-4 stroke-[3]" />
                             <span>{t.btnConfirm}</span>
                           </button>
                           <button
                             onClick={() => setEditingCardId(msg.id)}
-                            className="py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-[#1F7A5C] font-bold text-xs flex items-center gap-1 border border-emerald-200"
+                            className="py-2 px-3 rounded-xl bg-white hover:bg-emerald-50 text-brand font-bold text-xs flex items-center gap-1 border border-line-strong"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                             <span>{t.btnEdit}</span>
@@ -731,7 +731,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                         if (url) window.open(url, '_blank', 'noopener');
                         setMessages((prev) => prev.map((m) => (m.id === msg.id && m.receipt ? { ...m, receipt: { ...m.receipt, sent: true } } : m)));
                       }}
-                      className="mt-2 px-3 py-1.5 rounded-lg bg-[#25D366] text-[#0B3D2E] text-[11px] font-bold disabled:opacity-50"
+                      className="mt-2 px-3 py-1.5 rounded-lg bg-wa text-brand-900 text-[11px] font-bold disabled:opacity-50"
                     >
                       {r.sent ? 'Receipt WhatsApp mein khola ✓' : '🧾 Receipt bhejein (WhatsApp)'}
                     </button>
@@ -743,7 +743,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                   </div>
                 )}
               </div>
-              <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-[#5F7A6E]">
+              <div className="flex items-center gap-1 mt-1 px-1 text-[10px] text-muted">
                 <span>{formatTime(msg.timestamp)}</span>
                 {isUser && <CheckCheck className="w-3.5 h-3.5 text-emerald-600" />}
               </div>
@@ -752,8 +752,8 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         })}
 
         {isProcessing && (
-          <div className="flex items-center gap-2 p-3 bg-white rounded-2xl w-fit shadow-xs border border-emerald-100 text-xs text-[#1F7A5C] font-semibold animate-pulse">
-            <Sparkles className="w-4 h-4 animate-spin text-[#25D366]" />
+          <div className="ds-card flex items-center gap-2 p-3 w-fit text-xs text-brand font-semibold animate-pulse">
+            <Sparkles className="w-4 h-4 animate-spin text-wa" />
             <span>{t.processing}</span>
           </div>
         )}
@@ -761,12 +761,12 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         <div ref={messagesEndRef} />
       </div>
 
-      <div className="px-3 py-2 bg-white border-t border-emerald-50 flex gap-1.5 overflow-x-auto no-scrollbar">
+      <div className="px-3 py-2 bg-white border-t border-line flex gap-1.5 overflow-x-auto no-scrollbar">
         {t.chips.map((chip, idx) => (
           <button
             key={idx}
             onClick={() => handleSendText(chip)}
-            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-[#DDF3E7] hover:bg-[#c6ebd6] text-[#0B3D2E] text-xs font-semibold border border-emerald-200/80 shrink-0"
+            className="whitespace-nowrap px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-900 text-xs font-semibold border border-line-strong/80 shrink-0"
           >
             {chip}
           </button>
@@ -774,10 +774,10 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       </div>
 
       {isRecording && (
-        <div className="absolute inset-0 bg-[#0B3D2E]/90 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-white">
+        <div className="absolute inset-0 bg-brand-900/90 backdrop-blur-md z-30 flex flex-col items-center justify-center p-6 text-white">
           <div className="relative mb-6">
-            <div className="w-24 h-24 rounded-full bg-[#25D366]/20 animate-ping absolute inset-0" />
-            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-[#25D366] to-[#1F7A5C] flex items-center justify-center shadow-2xl relative z-10">
+            <div className="w-24 h-24 rounded-full bg-wa/20 animate-ping absolute inset-0" />
+            <div className="w-24 h-24 rounded-full bg-gradient-to-tr from-wa to-brand flex items-center justify-center shadow-2xl relative z-10">
               <Mic className="w-12 h-12 animate-pulse" />
             </div>
           </div>
@@ -787,12 +787,12 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
           </p>
           <div className="flex items-center gap-1.5 h-12 mb-6">
             {audioLevels.map((lvl, i) => (
-              <div key={i} className="w-2 bg-[#25D366] rounded-full transition-all duration-75" style={{ height: `${Math.max(12, lvl)}%` }} />
+              <div key={i} className="w-2 bg-wa rounded-full transition-all duration-75" style={{ height: `${Math.max(12, lvl)}%` }} />
             ))}
           </div>
           {speechTranscript && (
             <div className="p-3 rounded-2xl bg-white/10 border border-white/20 text-xs max-w-xs text-center mb-6">
-              <span className="text-[#F5A623] font-bold block mb-1">Maine suna:</span>
+              <span className="text-amber font-bold block mb-1">Maine suna:</span>
               <p className="italic">"{speechTranscript}"</p>
             </div>
           )}
@@ -802,7 +802,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             </button>
             <button
               onClick={handleToggleRecording}
-              className="px-6 py-2.5 rounded-full bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-black text-xs flex items-center gap-2 shadow-lg"
+              className="px-6 py-2.5 rounded-full bg-wa hover:bg-wa-dark text-brand-900 font-black text-xs flex items-center gap-2 shadow-lg"
             >
               <StopCircle className="w-4 h-4" /> Ho gaya
             </button>
@@ -810,7 +810,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         </div>
       )}
 
-      <div className="p-2.5 bg-white border-t border-emerald-100 flex items-center gap-2">
+      <div className="p-2.5 bg-white border-t border-line flex items-center gap-2">
         <button onClick={() => fileInputRef.current?.click()} className="p-2 rounded-xl text-emerald-800 hover:bg-emerald-50" title="Shelf photo">
           <Camera className="w-5 h-5" />
         </button>
@@ -820,23 +820,23 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
           onChange={(e) => setInputText(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && handleSendText()}
           placeholder={t.placeholder}
-          className="flex-1 px-3.5 py-2.5 rounded-2xl bg-[#F2F8F5] border border-emerald-200/80 focus:outline-none focus:ring-2 focus:ring-[#25D366] text-xs sm:text-sm text-[#123D31]"
+          className="flex-1 px-3.5 py-2.5 rounded-2xl bg-canvas border border-line-strong/80 focus:outline-none focus:ring-2 focus:ring-wa text-xs sm:text-sm text-ink"
         />
         {inputText.trim() ? (
           <button
             onClick={() => handleSendText()}
             disabled={isProcessing}
-            className="w-10 h-10 rounded-full bg-[#25D366] text-[#0B3D2E] flex items-center justify-center hover:bg-[#20ba59]"
+            className="w-10 h-10 rounded-full bg-wa text-brand-900 flex items-center justify-center hover:bg-wa-dark"
           >
-            <Send className="w-4 h-4 fill-[#0B3D2E]" />
+            <Send className="w-4 h-4 fill-brand-900" />
           </button>
         ) : (
           <button
             onClick={handleToggleRecording}
-            className="w-10 h-10 rounded-full bg-[#0B3D2E] text-white flex items-center justify-center hover:bg-[#124b39]"
+            className="w-10 h-10 rounded-full bg-brand-900 text-white flex items-center justify-center hover:bg-brand-800"
             title="Bolne ke liye dabayein"
           >
-            <Mic className="w-5 h-5 text-[#25D366]" />
+            <Mic className="w-5 h-5 text-wa" />
           </button>
         )}
       </div>

@@ -32,14 +32,16 @@ export const ExcelExportButton: React.FC<Props> = ({ profile, customers, transac
   return (
     <button
       onClick={run}
+      aria-label="Excel report"
+      title="Excel report"
       disabled={busy}
       className={
         className ??
-        'flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white hover:bg-emerald-50 text-[#0B3D2E] text-xs font-bold border border-emerald-200 disabled:opacity-50'
+        'ds-btn ds-btn-secondary'
       }
     >
-      <FileSpreadsheet className="w-4 h-4 text-[#1F7A5C]" />
-      <span>{busy ? 'Ban rahi hai...' : 'Excel report'}</span>
+      <FileSpreadsheet className="w-4 h-4 text-brand" />
+      <span className={className ? '' : 'hidden sm:inline'}>{busy ? 'Ban rahi hai...' : 'Excel report'}</span>
     </button>
   );
 };

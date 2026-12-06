@@ -33,8 +33,8 @@ export const WhatsAppText: React.FC<{ text: string; className?: string }> = ({ t
 
 /** WhatsApp-style chat bubble with the time. */
 export const WhatsAppBubble: React.FC<{ text: string }> = ({ text }) => (
-  <div className="p-4 rounded-2xl bg-[#E5DDD5]/60 border border-emerald-100 min-h-[140px]">
-    <div className="bg-white p-3.5 rounded-2xl rounded-tl-xs shadow-sm text-xs sm:text-sm text-[#123D31] max-w-[95%] leading-relaxed font-devanagari min-w-0">
+  <div className="p-4 rounded-2xl bg-[#E5DDD5]/60 border border-line min-h-[140px]">
+    <div className="bg-white p-3.5 rounded-2xl rounded-tl-xs shadow-sm text-xs sm:text-sm text-ink max-w-[95%] leading-relaxed font-devanagari min-w-0">
       <WhatsAppText text={text} />
       <span className="text-[10px] text-gray-400 block text-right mt-1">
         {new Date().toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' })}

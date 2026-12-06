@@ -77,4 +77,8 @@ export interface JoinRequest {
   amount_paise: number | null;
   note: string;
   created_at: string;
+  /** The number got the WhatsApp code and the customer typed it back (only when WhatsApp OTP is set up). */
+  whatsapp_verified?: boolean;
+  /** Set when the owner's app took the request into the khata. */
+  claimed_at?: string;
 }

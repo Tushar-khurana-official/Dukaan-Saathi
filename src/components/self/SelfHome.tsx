@@ -33,19 +33,19 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
   const tile = (label: string, value: string, sub: string, tone: string, icon: React.ReactNode, onClick?: () => void) => (
     <button onClick={onClick} className={`${card} text-left !p-4 hover:border-emerald-300 transition-colors`}>
       <div className="flex items-center justify-between mb-1">
-        <span className="text-xs font-semibold text-[#5F7A6E]">{label}</span>
+        <span className="text-xs font-semibold text-muted">{label}</span>
         <span className={`w-8 h-8 rounded-xl flex items-center justify-center ${tone}`}>{icon}</span>
       </div>
-      <div className="text-xl font-black text-[#0B3D2E]">{value}</div>
-      <div className="text-[11px] text-[#5F7A6E]">{sub}</div>
+      <div className="text-xl font-black text-brand-900">{value}</div>
+      <div className="text-[11px] text-muted">{sub}</div>
     </button>
   );
 
   return (
     <div className="space-y-5">
       <div>
-        <h2 className="text-xl font-black text-[#0B3D2E]">Namaste{profile.owner ? `, ${profile.owner}` : ''} 🙏</h2>
-        <p className="text-xs text-[#5F7A6E]">Aapka apna hisaab • {monthLabel(month.month)} • sirf aapko dikhta hai</p>
+        <h2 className="text-xl font-black text-brand-900">Namaste{profile.owner ? `, ${profile.owner}` : ''} 🙏</h2>
+        <p className="text-xs text-muted">Aapka apna hisaab • {monthLabel(month.month)} • sirf aapko dikhta hai</p>
       </div>
 
       <QuickAdd self={self} actions={actions} addTransaction={props.addTransaction} />
@@ -67,10 +67,10 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
       {/* Bills due */}
       <div className={card}>
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-sm font-extrabold text-[#123D31] flex items-center gap-1.5">
-            <CalendarClock className="w-4 h-4 text-[#1F7A5C]" /> Aane wale bills
+          <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+            <CalendarClock className="w-4 h-4 text-brand" /> Aane wale bills
           </h3>
-          <button onClick={() => goTo('bills')} className="text-xs font-bold text-[#1F7A5C] flex items-center">Sab <ChevronRight className="w-3.5 h-3.5" /></button>
+          <button onClick={() => goTo('bills')} className="text-xs font-bold text-brand flex items-center">Sab <ChevronRight className="w-3.5 h-3.5" /></button>
         </div>
         {due.length === 0 ? (
           <p className="text-xs text-gray-400 italic">
@@ -81,14 +81,14 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
             {due.slice(0, 4).map(({ bill, state, days }) => (
               <div key={bill.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-xs">
                 <div className="min-w-0">
-                  <p className="font-bold text-[#123D31] truncate">{bill.title}</p>
-                  <p className={`text-[10px] font-bold ${state === 'overdue' ? 'text-rose-600' : state === 'today' ? 'text-amber-700' : 'text-[#5F7A6E]'}`}>
+                  <p className="font-bold text-ink truncate">{bill.title}</p>
+                  <p className={`text-[10px] font-bold ${state === 'overdue' ? 'text-rose-600' : state === 'today' ? 'text-amber-700' : 'text-muted'}`}>
                     {state === 'overdue' ? `${-days} din pehle due tha` : state === 'today' ? 'Aaj due' : `${days} din mein`} • {formatPaise(bill.amount_paise)}
                   </p>
                 </div>
                 <button
                   onClick={() => confirm(`${bill.title} ${formatPaise(bill.amount_paise)} pay kar diya? Kharche mein likh jayega.`) && actions.payBill(bill.id)}
-                  className="px-3 py-1.5 rounded-lg bg-[#25D366] text-[#0B3D2E] font-bold shrink-0"
+                  className="px-3 py-1.5 rounded-lg bg-wa text-brand-900 font-bold shrink-0"
                 >
                   Pay kiya
                 </button>
@@ -116,8 +116,8 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
         {/* Budget */}
         <div className={card}>
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-extrabold text-[#123D31]">Budget</h3>
-            <button onClick={() => goTo('plan')} className="text-xs font-bold text-[#1F7A5C]">Set karein</button>
+            <h3 className="text-sm font-extrabold text-ink">Budget</h3>
+            <button onClick={() => goTo('plan')} className="text-xs font-bold text-brand">Set karein</button>
           </div>
           {budgets.length === 0 ? (
             <p className="text-xs text-gray-400 italic">Har category ka mahine ka budget rakhein — 80% hone par chetavni milegi.</p>
@@ -132,7 +132,7 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
                     </span>
                   </div>
                   <div className="h-2 rounded-full bg-gray-100 overflow-hidden">
-                    <div className={`h-full rounded-full ${b.state === 'over' ? 'bg-rose-500' : b.state === 'near' ? 'bg-amber-500' : 'bg-[#25D366]'}`} style={{ width: `${Math.min(100, b.pct)}%` }} />
+                    <div className={`h-full rounded-full ${b.state === 'over' ? 'bg-rose-500' : b.state === 'near' ? 'bg-amber-500' : 'bg-wa'}`} style={{ width: `${Math.min(100, b.pct)}%` }} />
                   </div>
                 </div>
               ))}
@@ -143,10 +143,10 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
         {/* Goals */}
         <div className={card}>
           <div className="flex items-center justify-between mb-2">
-            <h3 className="text-sm font-extrabold text-[#123D31] flex items-center gap-1.5">
-              <Target className="w-4 h-4 text-[#1F7A5C]" /> Bachat goals
+            <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+              <Target className="w-4 h-4 text-brand" /> Bachat goals
             </h3>
-            <button onClick={() => goTo('plan')} className="text-xs font-bold text-[#1F7A5C]">Dekhein</button>
+            <button onClick={() => goTo('plan')} className="text-xs font-bold text-brand">Dekhein</button>
           </div>
           {self.goals.length === 0 ? (
             <p className="text-xs text-gray-400 italic">Jaise "Bike ₹60,000" ya "Bachchon ki fees" — har mahine kitna bachana hai, app batayega.</p>
@@ -173,7 +173,7 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
 
       {/* Trend */}
       <div className={card}>
-        <h3 className="text-sm font-extrabold text-[#123D31] mb-2">Pichle 6 mahine</h3>
+        <h3 className="text-sm font-extrabold text-ink mb-2">Pichle 6 mahine</h3>
         {hasTrend ? (
           <div className="h-56 text-xs">
             <ResponsiveContainer width="100%" height="100%">

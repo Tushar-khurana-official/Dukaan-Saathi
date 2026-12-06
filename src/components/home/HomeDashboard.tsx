@@ -212,13 +212,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     todos.push({
       text: latestScan ? L('Shelf photo 3 din se purani hai', 'Shelf photo is older than 3 days', 'शेल्फ फ़ोटो 3 दिन से पुरानी है') : L('Abhi tak koi shelf photo nahi', 'No shelf photo yet', 'अभी तक कोई शेल्फ फ़ोटो नहीं'),
       sub: L('Photo lein, AI kam stock bata dega', 'Take photos and AI will spot low stock', 'फ़ोटो लें, एआई कम स्टॉक बताएगा'),
-      tone: 'bg-emerald-50 border-emerald-100 text-emerald-900',
+      tone: 'bg-emerald-50 border-line text-emerald-900',
       icon: <Camera className="w-4 h-4" />,
       go: () => onNavigate('stock'),
     });
 
   const actions = [
-    { label: L('Bolkar entry', 'Voice entry', 'बोलकर एंट्री'), icon: <Mic className="w-5 h-5" />, tone: 'bg-gradient-to-tr from-[#0B3D2E] to-[#25D366] text-white', go: onOpenQuickVoice },
+    { label: L('Bolkar entry', 'Voice entry', 'बोलकर एंट्री'), icon: <Mic className="w-5 h-5" />, tone: 'bg-gradient-to-tr from-brand-900 to-wa text-white', go: onOpenQuickVoice },
     { label: L('Naya bill', 'New bill', 'नया बिल'), icon: <ReceiptText className="w-5 h-5" />, tone: 'bg-indigo-50 text-indigo-600', go: () => onNavigate('bills') },
     { label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: <BellRing className="w-5 h-5" />, tone: 'bg-rose-50 text-rose-600', go: () => onNavigate('reminders') },
     { label: L('Shelf photo', 'Shelf photo', 'शेल्फ फ़ोटो'), icon: <Camera className="w-5 h-5" />, tone: 'bg-amber-50 text-amber-600', go: () => onNavigate('stock') },
@@ -231,9 +231,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     hour < 12 ? L('Suprabhat', 'Good morning', 'सुप्रभात') : hour < 17 ? L('Namaste', 'Good afternoon', 'नमस्ते') : L('Namaste', 'Good evening', 'नमस्ते');
 
   return (
-    <div className="space-y-5 max-w-6xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
+    <div className="space-y-5">
       {/* Greeting + period */}
-      <section className="rounded-3xl bg-gradient-to-br from-[#0B3D2E] via-[#124234] to-[#1F7A5C] text-white p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand text-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="text-xs text-emerald-200">
@@ -254,13 +254,13 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   key={p}
                   onClick={() => setPeriod(p)}
                   aria-pressed={period === p}
-                  className={`px-3 py-1.5 rounded-lg ${period === p ? 'bg-white text-[#0B3D2E]' : 'text-emerald-100 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg ${period === p ? 'bg-white text-brand-900' : 'text-emerald-100 hover:text-white'}`}
                 >
                   {periodLabel[p]}
                 </button>
               ))}
             </div>
-            <button onClick={shareSummary} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-xs">
+            <button onClick={shareSummary} className="flex items-center gap-1.5 px-3 py-2 rounded-xl bg-wa text-brand-900 font-black text-xs">
               <Share2 className="w-3.5 h-3.5" /> {L('Hisaab share', 'Share', 'हिसाब भेजें')}
             </button>
           </div>
@@ -273,17 +273,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <button
             key={k.key}
             onClick={k.go}
-            className={`text-left bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs hover:border-emerald-300 hover:shadow-md transition-all ${k.wide ? 'col-span-2 md:col-span-1' : ''}`}
+            className={`text-left bg-white p-4 rounded-2xl border border-line shadow-xs hover:border-emerald-300 hover:shadow-md transition-all ${k.wide ? 'col-span-2 md:col-span-1' : ''}`}
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-[#5F7A6E]">
+              <span className="text-xs font-bold text-muted">
                 {k.label}
                 {k.key !== 'due' && k.key !== 'stock' && <span className="font-semibold text-gray-400"> • {periodLabel[period]}</span>}
               </span>
               <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.tone}`}>{k.icon}</span>
             </div>
-            <div className="text-2xl font-black text-[#0B3D2E] tracking-tight mt-1.5">{k.value}</div>
-            <p className="text-[11px] text-[#5F7A6E] mt-0.5 truncate">{k.sub}</p>
+            <div className="text-2xl font-black text-brand-900 tracking-tight mt-1.5">{k.value}</div>
+            <p className="text-[11px] text-muted mt-0.5 truncate">{k.sub}</p>
           </button>
         ))}
       </section>
@@ -291,17 +291,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Quick actions */}
       <section className={`grid gap-2.5 ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>
         {actions.map((a) => (
-          <button key={a.label} onClick={a.go} className="flex flex-col sm:flex-row items-center gap-2 p-2.5 sm:p-3 rounded-2xl bg-white border border-emerald-100 shadow-xs hover:border-emerald-300">
+          <button key={a.label} onClick={a.go} className="ds-card flex flex-col sm:flex-row items-center gap-2 p-2.5 sm:p-3 hover:border-emerald-300">
             <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${a.tone}`}>{a.icon}</span>
-            <span className="text-[11px] sm:text-xs font-bold text-[#123D31] text-center sm:text-left leading-tight">{a.label}</span>
+            <span className="text-[11px] sm:text-xs font-bold text-ink text-center sm:text-left leading-tight">{a.label}</span>
           </button>
         ))}
       </section>
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* To-do */}
-        <section className="lg:col-span-2 bg-white p-5 rounded-3xl border border-emerald-100 shadow-xs">
-          <h3 className="text-sm font-extrabold text-[#123D31] mb-3">{L('Aaj kya karein', 'To do today', 'आज क्या करें')}</h3>
+        <section className="ds-card lg:col-span-2 p-5">
+          <h3 className="text-sm font-extrabold text-ink mb-3">{L('Aaj kya karein', 'To do today', 'आज क्या करें')}</h3>
           {todos.length === 0 ? (
             <p className="text-xs text-gray-400 italic">{L('Sab theek hai. 👍', 'All good. 👍', 'सब ठीक है। 👍')}</p>
           ) : (
@@ -321,9 +321,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </section>
 
         {/* 7-day chart */}
-        <section className="lg:col-span-3 bg-white p-5 rounded-3xl border border-emerald-100 shadow-xs">
-          <h3 className="text-sm font-extrabold text-[#123D31]">{L('Pichle 7 din', 'Last 7 days', 'पिछले 7 दिन')}</h3>
-          <p className="text-[11px] text-[#5F7A6E] mb-3">{L('Bikri, udhaar aur vasooli', 'Sales, credit and collections', 'बिक्री, उधार और वसूली')}</p>
+        <section className="ds-card lg:col-span-3 p-5">
+          <h3 className="text-sm font-extrabold text-ink">{L('Pichle 7 din', 'Last 7 days', 'पिछले 7 दिन')}</h3>
+          <p className="text-[11px] text-muted mb-3">{L('Bikri, udhaar aur vasooli', 'Sales, credit and collections', 'बिक्री, उधार और वसूली')}</p>
           <div className="h-56 w-full text-xs">
             <ResponsiveContainer width="100%" height="100%">
               <BarChart data={chartData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
@@ -335,9 +335,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   contentStyle={{ backgroundColor: '#0B3D2E', color: '#fff', borderRadius: '12px', fontSize: '11px' }}
                 />
                 <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="sales" name={L('Bikri', 'Sales', 'बिक्री')} fill="#4F46E5" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="credit" name={L('Udhaar', 'Credit', 'उधार')} fill="#E4572E" radius={[4, 4, 0, 0]} />
-                <Bar dataKey="payment" name={L('Vasooli', 'Collected', 'वसूली')} fill="#25D366" radius={[4, 4, 0, 0]} />
+                <Bar dataKey="sales" name={L('Bikri', 'Sales', 'बिक्री')} fill="#059669" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="credit" name={L('Udhaar', 'Credit', 'उधार')} fill="#F43F5E" radius={[6, 6, 0, 0]} />
+                <Bar dataKey="payment" name={L('Vasooli', 'Collected', 'वसूली')} fill="#0EA5E9" radius={[6, 6, 0, 0]} />
               </BarChart>
             </ResponsiveContainer>
           </div>
@@ -346,23 +346,23 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       {/* Top dues */}
       {topDebtors.length > 0 && (
-        <section className="bg-white p-5 rounded-3xl border border-emerald-100 shadow-xs">
+        <section className="ds-card p-5">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-extrabold text-[#123D31] flex items-center gap-1.5">
+            <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
               <Users className="w-4 h-4 text-rose-500" /> {L('Sabse zyada baaki', 'Highest dues', 'सबसे ज़्यादा बाकी')}
             </h3>
-            <button onClick={() => onNavigate('khata')} className="text-xs font-bold text-[#1F7A5C]">
+            <button onClick={() => onNavigate('khata')} className="text-xs font-bold text-brand">
               {L('Sab dekhein', 'See all', 'सब देखें')} →
             </button>
           </div>
-          <div className="divide-y divide-emerald-50">
+          <div className="divide-y divide-line">
             {topDebtors.slice(0, 5).map((d, i) => {
               const pct = Math.min(100, Math.round((d.balance * 100) / (topDebtors[0]?.balance || 1)));
               return (
                 <div key={d.id} className="py-2.5 flex items-center gap-3 text-xs">
                   <span className="w-6 text-gray-400 font-bold">{i + 1}</span>
                   <span className="flex-1 min-w-0">
-                    <span className="block font-bold text-[#123D31] truncate">{d.name}</span>
+                    <span className="block font-bold text-ink truncate">{d.name}</span>
                     <span className="block h-1.5 rounded-full bg-gray-100 mt-1 overflow-hidden">
                       <span className="block h-full bg-gradient-to-r from-amber-400 to-rose-500" style={{ width: `${pct}%` }} />
                     </span>

@@ -19,10 +19,10 @@ export const PayPage: React.FC<{ token: string }> = ({ token }) => {
   }, [upi]);
 
   return (
-    <div className="min-h-screen bg-[#F2F8F5] flex items-center justify-center p-4 text-[#123D31]">
-      <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-emerald-100 overflow-hidden text-center">
-        <div className="bg-[#0B3D2E] text-white p-5">
-          <div className="w-12 h-12 rounded-2xl bg-[#25D366] text-[#0B3D2E] mx-auto flex items-center justify-center mb-2">
+    <div className="min-h-screen bg-canvas flex items-center justify-center p-4 text-ink">
+      <div className="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-line overflow-hidden text-center">
+        <div className="bg-brand-900 text-white p-5">
+          <div className="w-12 h-12 rounded-2xl bg-wa text-brand-900 mx-auto flex items-center justify-center mb-2">
             <Store className="w-6 h-6" />
           </div>
           <h1 className="font-extrabold text-lg">{data?.pn ?? 'Payment'}</h1>
@@ -34,10 +34,10 @@ export const PayPage: React.FC<{ token: string }> = ({ token }) => {
         ) : (
           <div className="p-5 space-y-4">
             <div>
-              <p className="text-xs text-[#5F7A6E]">Chukane ki rashi</p>
-              <p className="text-4xl font-black text-[#0B3D2E]">{formatPaise(data.am)}</p>
+              <p className="text-xs text-muted">Chukane ki rashi</p>
+              <p className="text-4xl font-black text-brand-900">{formatPaise(data.am)}</p>
             </div>
-            <a href={upi!} className="block w-full py-3.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black">
+            <a href={upi!} className="block w-full py-3.5 rounded-xl bg-wa text-brand-900 font-black">
               UPI app se pay karein
             </a>
             {qr && <img src={qr} alt="UPI QR" className="w-48 h-48 mx-auto" />}

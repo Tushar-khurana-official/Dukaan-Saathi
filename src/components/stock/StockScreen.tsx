@@ -1,6 +1,7 @@
 import React, { useState, useRef } from 'react';
 import {
   Camera,
+  ShoppingCart,
   Upload,
   Sparkles,
   AlertTriangle,
@@ -20,6 +21,7 @@ import {
   Edit2,
   X,
 } from 'lucide-react';
+import { PageHeader, Segmented } from '../ui';
 import {
   DetectedProduct,
   Language,
@@ -329,14 +331,19 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   };
 
   return (
-    <div className="space-y-5 max-w-5xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
+    <div className="space-y-5 ">
+      <PageHeader
+        icon={Package}
+        title={L('Stock aur catalog', 'Stock & catalog', 'स्टॉक और कैटलॉग')}
+        subtitle={L(`${catalog.length} saman · shelf photo se AI stock check`, `${catalog.length} products · AI stock check from shelf photos`, `${catalog.length} सामान · शेल्फ़ फ़ोटो से AI स्टॉक चेक`)}
+      />
       {/* Stock at a glance */}
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         {([
-          ['out', 'Khatam', counts.out, 'text-rose-600 border-rose-100'],
-          ['low', 'Kam stock', counts.low, 'text-amber-700 border-amber-200'],
-          ['ok', 'Stock OK', counts.ok, 'text-emerald-700 border-emerald-100'],
-          ['unknown', 'Check nahi hua', counts.unknown, 'text-gray-600 border-gray-200'],
+          ['out', L('Khatam', 'Out of stock', 'ख़त्म'), counts.out, 'text-rose-600'],
+          ['low', L('Kam stock', 'Low stock', 'कम स्टॉक'), counts.low, 'text-amber-700'],
+          ['ok', L('Stock OK', 'In stock', 'स्टॉक ठीक'), counts.ok, 'text-emerald-700'],
+          ['unknown', L('Check nahi hua', 'Not checked', 'चेक नहीं हुआ'), counts.unknown, 'text-gray-700'],
         ] as const).map(([k, label, n, tone]) => (
           <button
             key={k}
@@ -344,18 +351,18 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               setCatFilter(k);
               setActiveTab('catalog');
             }}
-            className={`bg-white p-3 rounded-2xl border shadow-xs text-left ${tone}`}
+            className={`ds-card p-4 text-left hover:shadow-[var(--shadow-raised)] transition-shadow ${tone}`}
           >
-            <span className="text-[10px] font-semibold text-[#5F7A6E] block">{label}</span>
-            <span className="text-xl font-black">{n}</span>
-            <span className="text-[10px] text-gray-400 block">item</span>
+            <span className="text-[13px] font-semibold text-muted block">{label}</span>
+            <span className="font-display text-2xl sm:text-[28px] font-extrabold tabular-nums leading-tight">{n}</span>
+            <span className="text-xs text-muted block">{L('saman', 'items', 'सामान')}</span>
           </button>
         ))}
       </div>
       {pendingLow > 0 && (
-        <div className="p-3 rounded-2xl bg-[#0B3D2E] text-white flex items-center justify-between gap-3 text-xs">
+        <div className="p-3 rounded-2xl bg-brand-900 text-white flex items-center justify-between gap-3 text-xs">
           <span className="flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#25D366] shrink-0" />
+            <Sparkles className="w-4 h-4 text-wa shrink-0" />
             <span>
               <b>{pendingLow} item</b> kam/khatam hain aur abhi order list mein nahi.
             </span>
@@ -365,7 +372,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               onPopulateReorderFromLowStock();
               setActiveTab('reorder');
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black shrink-0"
+            className="px-3 py-1.5 rounded-xl bg-wa text-brand-900 font-black shrink-0"
           >
             Order list banao
           </button>
@@ -374,14 +381,14 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
       {/* What changed since the previous photo */}
       {latestChanges.some((c) => c.trend === 'worse' || c.trend === 'better') && (
-        <div className="p-3.5 rounded-2xl bg-white border border-emerald-100 text-xs shadow-xs">
-          <p className="font-extrabold text-[#0B3D2E] mb-1.5">Pichli photo se badlav</p>
+        <div className="ds-card p-3.5 text-xs">
+          <p className="font-extrabold text-brand-900 mb-1.5">Pichli photo se badlav</p>
           <ul className="space-y-1">
             {latestChanges
               .filter((c) => c.trend === 'worse' || c.trend === 'better')
               .map((c) => (
                 <li key={c.name} className="flex items-center justify-between gap-2">
-                  <span className="font-semibold text-[#123D31]">{c.name}</span>
+                  <span className="font-semibold text-ink">{c.name}</span>
                   <span className={`font-bold ${c.trend === 'worse' ? 'text-rose-600' : 'text-emerald-700'}`}>
                     {c.previous ? STATUS_LABEL[c.previous] : '?'} → {STATUS_LABEL[c.current]}
                   </span>
@@ -391,54 +398,18 @@ export const StockScreen: React.FC<StockScreenProps> = ({
         </div>
       )}
 
-      {/* Navigation Sub-Tabs */}
-      <div className="flex items-center gap-2 border-b border-emerald-100 pb-2 overflow-x-auto text-xs font-bold">
-        <button
-          onClick={() => setActiveTab('scan')}
-          className={`px-4 py-2 rounded-xl transition-all ${
-            activeTab === 'scan'
-              ? 'bg-[#0B3D2E] text-white shadow-xs'
-              : 'bg-white text-gray-600 hover:bg-emerald-50'
-          }`}
-        >
-          📷 Shelf Scanner
-        </button>
-        <button
-          onClick={() => setActiveTab('reorder')}
-          className={`px-4 py-2 rounded-xl transition-all relative ${
-            activeTab === 'reorder'
-              ? 'bg-[#0B3D2E] text-white shadow-xs'
-              : 'bg-white text-gray-600 hover:bg-emerald-50'
-          }`}
-        >
-          <span>🛒 Reorder List</span>
-          {reorderList.length > 0 && (
-            <span className="ml-1.5 px-1.5 py-0.5 rounded-full bg-[#25D366] text-[#0B3D2E] text-[10px]">
-              {reorderList.length}
-            </span>
-          )}
-        </button>
-        <button
-          onClick={() => setActiveTab('catalog')}
-          className={`px-4 py-2 rounded-xl transition-all ${
-            activeTab === 'catalog'
-              ? 'bg-[#0B3D2E] text-white shadow-xs'
-              : 'bg-white text-gray-600 hover:bg-emerald-50'
-          }`}
-        >
-          📦 Catalog ({catalog.length} SKUs)
-        </button>
-        <button
-          onClick={() => setActiveTab('history')}
-          className={`px-4 py-2 rounded-xl transition-all ${
-            activeTab === 'history'
-              ? 'bg-[#0B3D2E] text-white shadow-xs'
-              : 'bg-white text-gray-600 hover:bg-emerald-50'
-          }`}
-        >
-          🕒 Scan History ({scans.length})
-        </button>
-      </div>
+      {/* Sub-tabs */}
+      <Segmented
+        value={activeTab}
+        onChange={setActiveTab}
+        className="w-full sm:w-auto"
+        options={[
+          { value: 'scan', label: L('Shelf scanner', 'Shelf scanner', 'शेल्फ़ स्कैनर'), icon: Camera },
+          { value: 'reorder', label: L(`Reorder list${reorderList.length ? ` (${reorderList.length})` : ''}`, `Reorder list${reorderList.length ? ` (${reorderList.length})` : ''}`, `रीऑर्डर लिस्ट${reorderList.length ? ` (${reorderList.length})` : ''}`), icon: ShoppingCart },
+          { value: 'catalog', label: L(`Catalog (${catalog.length})`, `Catalog (${catalog.length})`, `कैटलॉग (${catalog.length})`), icon: Package },
+          { value: 'history', label: L(`Scan history (${scans.length})`, `Scan history (${scans.length})`, `स्कैन इतिहास (${scans.length})`), icon: History },
+        ]}
+      />
 
       {/* TAB 1: SHELF SCANNER */}
       {activeTab === 'scan' && (
@@ -447,30 +418,30 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             <Info className="w-4 h-4 shrink-0" /> {t.disclaimer} Jo pata hai woh Catalog mein seedha "Khatam / Kam / OK" daba ke bhi likh sakte hain.
           </p>
           {/* Which rack: photos of the same rack are compared with each other */}
-          <div className="bg-white p-3 rounded-2xl border border-emerald-100 flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-            <label className="font-bold text-[#123D31] shrink-0">Kaunsa rack / section?</label>
+          <div className="bg-white p-3 rounded-2xl border border-line flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
+            <label className="font-bold text-ink shrink-0">Kaunsa rack / section?</label>
             <input
               list="shelf-sections"
               value={section}
               onChange={(e) => setSection(e.target.value)}
               placeholder="jaise: Masala rack, Tel-ghee, Counter ke peeche"
-              className="flex-1 p-2 rounded-lg border border-emerald-200"
+              className="flex-1 p-2 rounded-lg border border-line-strong"
             />
             <datalist id="shelf-sections">
               {sections.map((x) => (
                 <option key={x} value={x} />
               ))}
             </datalist>
-            <span className="text-[10px] text-[#5F7A6E]">Isi rack ki pichli photo se tulna hogi.</span>
+            <span className="text-[10px] text-muted">Isi rack ki pichli photo se tulna hogi.</span>
           </div>
 
           {/* Action Row: Camera / Upload */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <button
               onClick={() => cameraInputRef.current?.click()}
-              className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-[#0B3D2E] to-[#1F7A5C] text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md active:scale-98 transition-all"
+              className="py-3.5 px-4 rounded-2xl bg-gradient-to-r from-brand-900 to-brand text-white font-extrabold text-sm flex items-center justify-center gap-2.5 shadow-md active:scale-98 transition-all"
             >
-              <Camera className="w-5 h-5 text-[#25D366]" />
+              <Camera className="w-5 h-5 text-wa" />
               <span>{photos.length ? L('Aur photo lein', 'Take another photo', 'और फ़ोटो लें') : t.btnCapture}</span>
             </button>
             <input
@@ -487,9 +458,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
             <button
               onClick={() => fileInputRef.current?.click()}
-              className="py-3.5 px-4 rounded-2xl bg-white hover:bg-emerald-50 text-[#0B3D2E] font-bold text-sm flex items-center justify-center gap-2.5 border border-emerald-200 shadow-xs active:scale-98 transition-all"
+              className="py-3.5 px-4 rounded-2xl bg-white hover:bg-emerald-50 text-brand-900 font-bold text-sm flex items-center justify-center gap-2.5 border border-line-strong shadow-xs active:scale-98 transition-all"
             >
-              <Upload className="w-5 h-5 text-[#1F7A5C]" />
+              <Upload className="w-5 h-5 text-brand" />
               <span>{L('Photos chunein (ek se zyada)', 'Choose photos (many)', 'फ़ोटो चुनें (एक से ज़्यादा)')}</span>
             </button>
             <input
@@ -506,9 +477,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           </div>
 
           {photos.length > 0 && (
-            <div className="bg-white p-3 rounded-2xl border border-emerald-100 space-y-3">
+            <div className="bg-white p-3 rounded-2xl border border-line space-y-3">
               <div className="flex items-center justify-between gap-2">
-                <p className="text-xs font-bold text-[#123D31]">
+                <p className="text-xs font-bold text-ink">
                   {L(`${photos.length} photo`, `${photos.length} photos`, `${photos.length} फ़ोटो`)} • {L('ek rack ki alag-alag photo bhi chalegi', 'different racks are fine', 'अलग-अलग रैक भी चलेंगे')}
                 </p>
                 <button onClick={() => { setPhotos([]); setViewPhotoId(null); }} className="text-[11px] font-bold text-rose-600">
@@ -517,7 +488,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               </div>
               <div className="flex gap-2 overflow-x-auto no-scrollbar">
                 {photos.map((ph, i) => (
-                  <div key={ph.id} className={`relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 ${viewPhotoId === ph.id ? 'border-[#25D366]' : 'border-transparent'}`}>
+                  <div key={ph.id} className={`relative shrink-0 w-20 h-20 rounded-xl overflow-hidden border-2 ${viewPhotoId === ph.id ? 'border-wa' : 'border-transparent'}`}>
                     <button onClick={() => { setViewPhotoId(ph.id); setCurrentScanImage(ph.preview); }} className="w-full h-full" aria-label={`Photo ${i + 1}`}>
                       <img src={ph.thumbnail} alt="" className="w-full h-full object-cover" />
                     </button>
@@ -536,7 +507,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 <button
                   onClick={analysePhotos}
                   disabled={isScanning}
-                  className="w-full py-3 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
+                  className="w-full py-3 rounded-xl bg-wa text-brand-900 font-black text-sm flex items-center justify-center gap-2 disabled:opacity-60"
                 >
                   <Sparkles className="w-4 h-4" />
                   {isScanning
@@ -548,8 +519,8 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           )}
 
           {/* Camera Tips card */}
-          <div className="p-3 bg-emerald-50/70 border border-emerald-100 rounded-xl text-xs text-emerald-950 flex items-center gap-2">
-            <Sparkles className="w-4 h-4 text-[#25D366] shrink-0" />
+          <div className="p-3 bg-emerald-50/70 border border-line rounded-xl text-xs text-emerald-950 flex items-center gap-2">
+            <Sparkles className="w-4 h-4 text-wa shrink-0" />
             <p>{t.cameraTips}</p>
           </div>
 
@@ -569,7 +540,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
           {/* Scanner Visual Container */}
           {(viewPhoto?.preview ?? currentScanImage) && (
-            <div className="bg-white p-4 rounded-3xl shadow-xs border border-emerald-100">
+            <div className="ds-card p-4">
               <div className="relative rounded-2xl overflow-hidden bg-black max-h-[380px] flex items-center justify-center">
                 <img
                   src={viewPhoto?.preview ?? currentScanImage ?? ''}
@@ -579,8 +550,8 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
                 {/* Scanning active animation line */}
                 {isScanning && (
-                  <div className="absolute inset-0 bg-[#0B3D2E]/40 backdrop-blur-xs flex flex-col items-center justify-center text-white">
-                    <div className="w-12 h-12 rounded-full border-4 border-[#25D366] border-t-transparent animate-spin mb-3" />
+                  <div className="absolute inset-0 bg-brand-900/40 backdrop-blur-xs flex flex-col items-center justify-center text-white">
+                    <div className="w-12 h-12 rounded-full border-4 border-wa border-t-transparent animate-spin mb-3" />
                     <p className="text-sm font-bold">{t.scanning}</p>
                     <p className="text-xs text-emerald-200">Detecting shelf gaps & low inventory</p>
                   </div>
@@ -621,9 +592,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
               {/* Scan Notes */}
               {scanNotes && (
-                <div className="mt-3.5 p-3 rounded-2xl bg-[#F2F8F5] border border-emerald-100 text-xs">
-                  <span className="font-bold text-[#0B3D2E] block mb-0.5">AI Inspection Summary:</span>
-                  <p className="text-[#123D31] font-devanagari">{scanNotes}</p>
+                <div className="mt-3.5 p-3 rounded-2xl bg-canvas border border-line text-xs">
+                  <span className="font-bold text-brand-900 block mb-0.5">AI Inspection Summary:</span>
+                  <p className="text-ink font-devanagari">{scanNotes}</p>
                 </div>
               )}
             </div>
@@ -638,7 +609,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   [...grouped.out, ...grouped.low].forEach((it) => handleAddDetectedToReorder(it));
                   setActiveTab('reorder');
                 }}
-                className="w-full py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center justify-center gap-1.5"
+                className="w-full py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center justify-center gap-1.5"
               >
                 <Plus className="w-4 h-4" /> Sab khatam/kam items ({grouped.out.length + grouped.low.length}) reorder list mein daalein
               </button>
@@ -667,7 +638,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-[#123D31]">{item.name}</span>
+                            <span className="font-extrabold text-ink">{item.name}</span>
                             <span className="text-[10px] font-bold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-md">
                               {Math.round(item.confidence * 100)}% match
                             </span>
@@ -698,7 +669,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               <div className="bg-amber-50/70 p-4 rounded-2xl border border-amber-200">
                 <div className="flex items-center justify-between mb-3">
                   <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-[#F5A623]" />
+                    <span className="w-2.5 h-2.5 rounded-full bg-amber" />
                     <h4 className="text-xs font-black text-amber-900 uppercase tracking-wider">
                       {t.statusLow} ({grouped.low.length} Items)
                     </h4>
@@ -717,7 +688,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       >
                         <div>
                           <div className="flex items-center gap-2">
-                            <span className="font-extrabold text-[#123D31]">{item.name}</span>
+                            <span className="font-extrabold text-ink">{item.name}</span>
                             <span className="text-[10px] font-bold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md">
                               {Math.round(item.confidence * 100)}% match
                             </span>
@@ -732,7 +703,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
                         <button
                           onClick={() => handleAddDetectedToReorder(item)}
-                          className="px-3 py-1.5 rounded-xl bg-[#F5A623] hover:bg-[#e09315] text-[#0B3D2E] font-bold text-xs shrink-0 shadow-xs"
+                          className="px-3 py-1.5 rounded-xl bg-amber hover:bg-amber-dark text-brand-900 font-bold text-xs shrink-0 shadow-xs"
                         >
                           + Reorder
                         </button>
@@ -757,7 +728,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   {newProducts.map((d) => (
                     <li key={d.name} className="px-3 py-2 flex items-center justify-between gap-2 text-xs">
                       <span className="min-w-0">
-                        <b className="text-[#123D31]">{d.name}</b>
+                        <b className="text-ink">{d.name}</b>
                         <span className={`ml-2 text-[10px] font-black ${d.status === 'out' ? 'text-rose-600' : d.status === 'low' ? 'text-amber-700' : 'text-emerald-700'}`}>{STATUS_LABEL[d.status]}</span>
                       </span>
                       <button onClick={() => addToCatalog(d)} className="px-2.5 py-1 rounded-lg border border-sky-200 text-sky-800 font-bold shrink-0">
@@ -771,9 +742,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
             {/* OK Stock Group */}
             {grouped.ok.length > 0 && (
-              <div className="bg-emerald-50/50 p-4 rounded-2xl border border-emerald-100">
+              <div className="bg-emerald-50/50 p-4 rounded-2xl border border-line">
                 <div className="flex items-center gap-2 mb-3">
-                  <CheckCircle2 className="w-4 h-4 text-[#1F7A5C]" />
+                  <CheckCircle2 className="w-4 h-4 text-brand" />
                   <h4 className="text-xs font-black text-emerald-950 uppercase tracking-wider">
                     {t.statusOk} ({grouped.ok.length} Items)
                   </h4>
@@ -782,9 +753,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   {grouped.ok.map((item, idx) => (
                     <div
                       key={idx}
-                      className="p-2.5 rounded-xl bg-white border border-emerald-100 text-xs flex justify-between items-center"
+                      className="p-2.5 rounded-xl bg-white border border-line text-xs flex justify-between items-center"
                     >
-                      <span className="font-bold text-[#123D31] truncate">{item.name}</span>
+                      <span className="font-bold text-ink truncate">{item.name}</span>
                       <span className="text-[10px] text-emerald-700 font-semibold bg-emerald-50 px-2 py-0.5 rounded">
                         Full Stock
                       </span>
@@ -799,11 +770,11 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
       {/* TAB 2: REORDER LIST BUILDER */}
       {activeTab === 'reorder' && (
-        <div className="bg-white p-5 rounded-3xl shadow-xs border border-emerald-100 space-y-4">
+        <div className="ds-card p-5 space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
-              <h3 className="text-base font-extrabold text-[#0B3D2E]">{t.reorderList}</h3>
-              <p className="text-xs text-[#5F7A6E]">
+              <h3 className="text-base font-extrabold text-brand-900">{t.reorderList}</h3>
+              <p className="text-xs text-muted">
                 Supplier-wise order: WhatsApp par bhejo → saman aane par "Saman aa gaya" dabao
               </p>
             </div>
@@ -811,7 +782,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             <div className="flex items-center gap-2">
               <button
                 onClick={onPopulateReorderFromLowStock}
-                className="px-3 py-1.5 rounded-xl bg-[#DDF3E7] hover:bg-[#c6ebd6] text-[#0B3D2E] text-xs font-bold transition-all"
+                className="px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-900 text-xs font-bold transition-all"
               >
                 + Sab kam/khatam items jodo
               </button>
@@ -838,13 +809,13 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 return (
                   <div
                     key={supplier}
-                    className="p-4 rounded-2xl bg-[#F2F8F5] border border-emerald-100 space-y-3"
+                    className="p-4 rounded-2xl bg-canvas border border-line space-y-3"
                   >
                     <div className="flex items-center justify-between">
                       <div>
-                        <h4 className="text-sm font-extrabold text-[#0B3D2E]">{supplier}</h4>
+                        <h4 className="text-sm font-extrabold text-brand-900">{supplier}</h4>
                         {supplierPhone ? (
-                          <p className="text-[11px] text-[#5F7A6E]">Mobile: +91 {supplierPhone}</p>
+                          <p className="text-[11px] text-muted">Mobile: +91 {supplierPhone}</p>
                         ) : (
                           <div className="flex items-center gap-1 mt-1">
                             <input
@@ -854,7 +825,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                               onChange={(e) => setPhoneDraft((d) => ({ ...d, [supplier]: e.target.value }))}
                               placeholder="Supplier ka WhatsApp no."
                               aria-label={`${supplier} ka number`}
-                              className="w-40 px-2 py-1 rounded-lg border border-emerald-200 text-[11px]"
+                              className="w-40 px-2 py-1 rounded-lg border border-line-strong text-[11px]"
                             />
                             <button
                               onClick={() => {
@@ -862,7 +833,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                                 if (!/^[6-9]\d{9}$/.test(d)) return alert('10 digit ka mobile number daaliye');
                                 onSetSupplierPhone(supplier, d);
                               }}
-                              className="px-2 py-1 rounded-lg bg-[#0B3D2E] text-white text-[11px] font-bold"
+                              className="px-2 py-1 rounded-lg bg-brand-900 text-white text-[11px] font-bold"
                             >
                               Save
                             </button>
@@ -873,7 +844,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                           if (!known.length) return null;
                           const total = known.reduce((s, i) => s + (costOf(i.product_id) ?? 0) * i.quantity, 0);
                           return (
-                            <p className="text-[11px] font-bold text-[#0B3D2E] mt-0.5">
+                            <p className="text-[11px] font-bold text-brand-900 mt-0.5">
                               Andaazan kharcha: {formatPaise(total)}
                               {known.length < supplierItems.length ? ` (${known.length}/${supplierItems.length} item ka rate pata)` : ''}
                             </p>
@@ -896,7 +867,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                             }}
                             disabled={!supplierPhone}
                             title={supplierPhone ? '' : 'Catalog mein supplier ka number daaliye'}
-                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-bold text-xs shadow-xs disabled:opacity-40"
+                            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-bold text-xs shadow-xs disabled:opacity-40"
                           >
                             <Share2 className="w-3.5 h-3.5" />
                             <span>{supplierItems.some((i) => i.status === 'ordered') ? 'Phir bhejo' : 'WhatsApp order'}</span>
@@ -905,7 +876,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                             onClick={() => {
                               if (confirm(`${supplier} ka saman aa gaya? Yeh items "Stock OK" ho jayenge aur order history mein chale jayenge.`)) onMarkSupplierReceived(supplier);
                             }}
-                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-[#0B3D2E] font-bold text-xs"
+                            className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-brand-900 font-bold text-xs"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" /> Saman aa gaya
                           </button>
@@ -917,15 +888,15 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       {supplierItems.map((item) => (
                         <div
                           key={item.product_id}
-                          className="p-2.5 rounded-xl bg-white border border-emerald-100 flex items-center justify-between text-xs"
+                          className="p-2.5 rounded-xl bg-white border border-line flex items-center justify-between text-xs"
                         >
-                          <span className="font-bold text-[#123D31] truncate max-w-[200px]">
+                          <span className="font-bold text-ink truncate max-w-[200px]">
                             {item.product_name}
                           </span>
 
                           <div className="flex items-center gap-3">
                             {/* Quantity Stepper */}
-                            <div className="flex items-center border border-emerald-200 rounded-lg overflow-hidden bg-gray-50">
+                            <div className="flex items-center border border-line-strong rounded-lg overflow-hidden bg-gray-50">
                               <button
                                 onClick={() =>
                                   onUpdateReorderQty(item.product_id, item.quantity - 1)
@@ -934,7 +905,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                               >
                                 <Minus className="w-3 h-3" />
                               </button>
-                              <span className="px-2.5 text-xs font-bold text-[#0B3D2E]">
+                              <span className="px-2.5 text-xs font-bold text-brand-900">
                                 {item.quantity} {item.unit}
                               </span>
                               <button
@@ -973,8 +944,8 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           ) : (
             <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-100 space-y-2">
               <Package className="w-8 h-8 text-gray-400 mx-auto" />
-              <p className="text-sm font-bold text-[#123D31]">Reorder list khali hai</p>
-              <p className="text-xs text-[#5F7A6E]">
+              <p className="text-sm font-bold text-ink">Reorder list khali hai</p>
+              <p className="text-xs text-muted">
                 Scanner se ya catalog se low stock items add karein.
               </p>
             </div>
@@ -982,13 +953,13 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
           {/* Past orders */}
           {orders.length > 0 && (
-            <div className="pt-3 border-t border-emerald-50">
-              <h4 className="text-xs font-bold text-[#123D31] uppercase tracking-wider mb-2">Pichle orders ({orders.length})</h4>
+            <div className="pt-3 border-t border-line">
+              <h4 className="text-xs font-bold text-ink uppercase tracking-wider mb-2">Pichle orders ({orders.length})</h4>
               <div className="space-y-2">
                 {orders.slice(0, 15).map((o) => (
                   <div key={o.id} className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between gap-2 text-xs">
                     <div className="min-w-0">
-                      <p className="font-bold text-[#123D31]">{o.supplier_name}</p>
+                      <p className="font-bold text-ink">{o.supplier_name}</p>
                       <p className="text-[10px] text-gray-500 truncate">
                         {o.items.length} item • {o.items.slice(0, 3).map((i) => i.product_name.split(' (')[0]).join(', ')}
                       </p>
@@ -997,7 +968,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                         {o.received_at ? ` • Aaya ${new Date(o.received_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}` : ''}
                       </p>
                     </div>
-                    <button onClick={() => onRepeatOrder(o.id)} className="px-3 py-1.5 rounded-lg bg-white border border-emerald-200 font-bold text-[#1F7A5C] shrink-0">
+                    <button onClick={() => onRepeatOrder(o.id)} className="px-3 py-1.5 rounded-lg bg-white border border-line-strong font-bold text-brand shrink-0">
                       Dobara order
                     </button>
                   </div>
@@ -1010,18 +981,18 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
       {/* TAB 3: PRODUCT CATALOG (25 SKUs) */}
       {activeTab === 'catalog' && (
-        <div className="bg-white p-5 rounded-3xl shadow-xs border border-emerald-100 space-y-4">
+        <div className="ds-card p-5 space-y-4">
           <div className="flex items-center justify-between">
             <div>
-              <h3 className="text-base font-extrabold text-[#0B3D2E]">{t.catalogTab}</h3>
-              <p className="text-xs text-[#5F7A6E]">
+              <h3 className="text-base font-extrabold text-brand-900">{t.catalogTab}</h3>
+              <p className="text-xs text-muted">
                 {L('Status photo se ya aapke button dabane se. "Order" = kitna mangwana, ginti nahi.', 'Status comes from photos or your taps. "Order" = how much to buy, not a count.', 'स्थिति फ़ोटो से या आपके बटन से। "ऑर्डर" = कितना मँगाना, गिनती नहीं।')}
               </p>
             </div>
 
             <button
               onClick={() => setIsAddSkuOpen(true)}
-              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#0B3D2E] text-white font-bold text-xs"
+              className="flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-brand-900 text-white font-bold text-xs"
             >
               <Plus className="w-4 h-4" />
               <span>{L('Naya item', 'New item', 'नया आइटम')}</span>
@@ -1033,7 +1004,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               value={catQuery}
               onChange={(e) => setCatQuery(e.target.value)}
               placeholder={L('Item, category ya supplier dhoondhein', 'Search item, category or supplier', 'आइटम, कैटेगरी या सप्लायर खोजें')}
-              className="flex-1 px-3 py-2 rounded-xl border border-emerald-200 text-xs"
+              className="flex-1 px-3 py-2 rounded-xl border border-line-strong text-xs"
             />
             <div className="flex gap-1.5 overflow-x-auto no-scrollbar text-[11px] font-bold">
               {([
@@ -1046,7 +1017,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 <button
                   key={k}
                   onClick={() => setCatFilter(k)}
-                  className={`px-3 py-1.5 rounded-xl whitespace-nowrap ${catFilter === k ? 'bg-[#0B3D2E] text-white' : 'bg-gray-100 text-gray-700'}`}
+                  className={`px-3 py-1.5 rounded-xl whitespace-nowrap ${catFilter === k ? 'bg-brand-900 text-white' : 'bg-gray-100 text-gray-700'}`}
                 >
                   {label}
                 </button>
@@ -1056,15 +1027,15 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           {shownCatalog.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Is filter mein koi item nahi.</p>}
 
           {shownCatalog.length > 0 && (
-            <ul className="rounded-2xl border border-emerald-100 divide-y divide-emerald-50 overflow-hidden">
+            <ul className="rounded-2xl border border-line divide-y divide-line overflow-hidden">
               {shownCatalog.map((prod) => {
                 const m = marginPct(prod);
                 const rate = prod.price_paise ?? prod.mrp_paise;
                 return (
-                  <li key={prod.id} className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,1.3fr)_auto] gap-x-4 gap-y-2 items-center px-4 py-3 hover:bg-[#F7FBF9]">
+                  <li key={prod.id} className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,1.3fr)_auto] gap-x-4 gap-y-2 items-center px-4 py-3 hover:bg-surface-2">
                     <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-[#123D31] truncate">{prod.name}</p>
-                      <p className="text-[11px] text-[#5F7A6E] truncate">
+                      <p className="text-sm font-extrabold text-ink truncate">{prod.name}</p>
+                      <p className="text-[11px] text-muted truncate">
                         {prod.category}
                         {prod.status_updated_at
                           ? ` • ${L('check', 'checked', 'जाँचा')} ${new Date(prod.status_updated_at).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' })}`
@@ -1075,7 +1046,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       {([
                         ['out', L('Khatam', 'Out', 'खत्म'), 'bg-rose-600 text-white', 'text-rose-700 border-rose-200'],
                         ['low', L('Kam', 'Low', 'कम'), 'bg-amber-500 text-white', 'text-amber-800 border-amber-200'],
-                        ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-emerald-200'],
+                        ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-line-strong'],
                       ] as const).map(([st, label, on, off]) => (
                         <button
                           key={st}
@@ -1110,11 +1081,11 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                           })
                         }
                         disabled={inList.has(prod.id)}
-                        className="px-3 py-1.5 rounded-lg bg-[#DDF3E7] text-[#0B3D2E] text-[11px] font-black disabled:bg-gray-100 disabled:text-gray-400"
+                        className="px-3 py-1.5 rounded-lg bg-brand-50 text-brand-900 text-[11px] font-black disabled:bg-gray-100 disabled:text-gray-400"
                       >
                         {inList.has(prod.id) ? `✓ ${L('List mein', 'In list', 'लिस्ट में')}` : `+ ${L('Order', 'Order', 'ऑर्डर')}`}
                       </button>
-                      <button onClick={() => setEditingProduct(prod)} className="px-3 py-1.5 rounded-lg border border-emerald-200 text-[11px] font-bold text-[#1F7A5C] flex items-center gap-1">
+                      <button onClick={() => setEditingProduct(prod)} className="px-3 py-1.5 rounded-lg border border-line-strong text-[11px] font-bold text-brand flex items-center gap-1">
                         <Edit2 className="w-3 h-3" /> {L('Badlo', 'Edit', 'बदलें')}
                       </button>
                     </div>
@@ -1139,8 +1110,8 @@ export const StockScreen: React.FC<StockScreenProps> = ({
 
       {/* TAB 4: SCAN HISTORY */}
       {activeTab === 'history' && (
-        <div className="bg-white p-5 rounded-3xl shadow-xs border border-emerald-100 space-y-4">
-          <h3 className="text-base font-extrabold text-[#0B3D2E]">{t.historyTab}</h3>
+        <div className="ds-card p-5 space-y-4">
+          <h3 className="text-base font-extrabold text-brand-900">{t.historyTab}</h3>
 
           <div className="space-y-3">
             {scans.map((scan) => (
@@ -1155,18 +1126,18 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                     className="w-16 h-16 rounded-xl object-cover shrink-0 border border-gray-200"
                   />
                   <div>
-                    <span className="text-xs font-extrabold text-[#123D31] block">
+                    <span className="text-xs font-extrabold text-ink block">
                       Scan: {new Date(scan.created_at).toLocaleString()}
                     </span>
-                    <p className="text-[11px] text-[#5F7A6E] mt-0.5 line-clamp-2">
+                    <p className="text-[11px] text-muted mt-0.5 line-clamp-2">
                       {scan.overall_notes}
                     </p>
                   </div>
                 </div>
 
                 <div className="text-right shrink-0">
-                  <span className="text-xs font-bold text-[#0B3D2E] block">
-                    {scan.section ? <span className="font-bold text-[#1F7A5C]">{scan.section} • </span> : null}
+                  <span className="text-xs font-bold text-brand-900 block">
+                    {scan.section ? <span className="font-bold text-brand">{scan.section} • </span> : null}
                     {scan.detected_items.length} items check kiye •{' '}
                     {scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} khatam/kam
                   </span>
@@ -1178,7 +1149,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       setScanNotes(scan.overall_notes);
                       setActiveTab('scan');
                     }}
-                    className="text-xs font-bold text-[#1F7A5C] hover:underline"
+                    className="text-xs font-bold text-brand hover:underline"
                   >
                     View Details
                   </button>
@@ -1194,10 +1165,10 @@ export const StockScreen: React.FC<StockScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveNewSku}
-            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-emerald-100 p-5 space-y-3.5"
+            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#0B3D2E]">Naya Product SKU Add Karein</h3>
+              <h3 className="font-extrabold text-sm text-brand-900">Naya Product SKU Add Karein</h3>
               <button
                 type="button"
                 onClick={() => setIsAddSkuOpen(false)}
@@ -1215,7 +1186,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 value={newSkuName}
                 onChange={(e) => setNewSkuName(e.target.value)}
                 placeholder="e.g. Haldiram Bhujia 1kg"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs font-bold"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-bold"
               />
             </div>
 
@@ -1226,7 +1197,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 value={newSkuAliases}
                 onChange={(e) => setNewSkuAliases(e.target.value)}
                 placeholder="e.g. bhujia, namkeen"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
               />
             </div>
 
@@ -1237,7 +1208,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   type="number"
                   value={newSkuMin}
                   onChange={(e) => setNewSkuMin(Number(e.target.value) || 5)}
-                  className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
                 />
               </div>
               <div>
@@ -1247,7 +1218,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   value={newSkuUnit}
                   onChange={(e) => setNewSkuUnit(e.target.value)}
                   placeholder="pkts / kg / pouches"
-                  className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs"
+                  className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
                 />
               </div>
             </div>
@@ -1259,14 +1230,14 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 value={newSkuSupplier}
                 onChange={(e) => setNewSkuSupplier(e.target.value)}
                 placeholder="Supplier name"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
               />
             </div>
 
             <div className="flex gap-2 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold text-xs"
+                className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
                 Save SKU
               </button>

@@ -9,11 +9,11 @@ import { Store } from 'lucide-react';
 const SUPPORT = (import.meta.env.VITE_SUPPORT_EMAIL as string | undefined) || '';
 const UPDATED = '4 December 2026';
 
-const H: React.FC<{ children: React.ReactNode }> = ({ children }) => <h2 className="text-base font-extrabold text-[#0B3D2E] mt-6 mb-2">{children}</h2>;
+const H: React.FC<{ children: React.ReactNode }> = ({ children }) => <h2 className="text-base font-extrabold text-brand-900 mt-6 mb-2">{children}</h2>;
 
 function Contact() {
   return SUPPORT ? (
-    <a href={`mailto:${SUPPORT}`} className="font-bold text-[#1F7A5C] underline">{SUPPORT}</a>
+    <a href={`mailto:${SUPPORT}`} className="font-bold text-brand underline">{SUPPORT}</a>
   ) : (
     <span>app ke Settings page par diye gaye support contact par</span>
   );
@@ -87,12 +87,12 @@ const Terms = () => (
 );
 
 export const LegalPage: React.FC<{ kind: 'privacy' | 'terms' }> = ({ kind }) => (
-  <div className="min-h-screen bg-[#F2F8F5] text-[#123D31] p-4">
-    <div className="max-w-2xl mx-auto bg-white rounded-3xl border border-emerald-100 shadow-xs p-6 text-sm leading-relaxed">
-      <a href="/" className="inline-flex items-center gap-2 text-[#0B3D2E] font-extrabold mb-4">
-        <Store className="w-5 h-5 text-[#1F7A5C]" /> Dukaan Saathi
+  <div className="min-h-screen bg-canvas text-ink p-4">
+    <div className="ds-card max-w-2xl mx-auto p-6 text-sm leading-relaxed">
+      <a href="/" className="inline-flex items-center gap-2 text-brand-900 font-extrabold mb-4">
+        <Store className="w-5 h-5 text-brand" /> Dukaan Saathi
       </a>
-      <h1 className="text-2xl font-black text-[#0B3D2E]">{kind === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}</h1>
+      <h1 className="text-2xl font-black text-brand-900">{kind === 'privacy' ? 'Privacy Policy' : 'Terms of Use'}</h1>
       <p className="text-xs text-gray-500 mb-4">Last updated: {UPDATED}</p>
       {kind === 'privacy' ? <Privacy /> : <Terms />}
       <p className="text-xs text-gray-500 mt-8 border-t border-gray-100 pt-3">
