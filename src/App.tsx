@@ -28,7 +28,8 @@ import { hasUnsynced } from './lib/storage';
 import type { PublicShop } from './services/account';
 import { useJoins } from './hooks/useJoins';
 import { ShopJoinQr } from './components/join/ShopJoinQr';
-import { JoinRequests } from './components/join/JoinRequests';
+import { JoinActivity } from './components/join/JoinRequests';
+import type { JoinRequest } from './hooks/useJoins';
 import type { ImportedContact } from './lib/campaign';
 
 interface AppProps {
@@ -143,9 +144,60 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   const [isDemoGuideOpen, setIsDemoGuideOpen] = useState(false);
 
   // Customers who scanned the shop's QR / NFC tag.
-  const joinApi = useJoins(mode === 'shop');
+  // As soon as a customer submits the QR form, the khata entry is written here (no owner step).
+  const customersRef = React.useRef(customers);
+  customersRef.current = customers;
+  const takeJoin = (j: JoinRequest) => {
+    const existing = customersRef.current.find((c) => c.phone && c.phone === j.phone);
+    const customer =
+      existing ??
+      addCustomer({
+        name: j.name,
+        phone: j.phone,
+        note: j.note,
+        consent_given_at: j.created_at,
+        email: j.email || undefined,
+        source: 'qr',
+        marketing_opt_in: j.marketing_opt_in,
+        receipts_opt_in: true,
+      });
+    if (!existing) customersRef.current = [customer, ...customersRef.current];
+    if (j.amount_paise && j.amount_paise > 0) {
+      addTransaction({
+        customer_id: customer.id,
+        type: 'credit',
+        amount_paise: j.amount_paise,
+        note: j.note ? `QR: ${j.note}` : 'QR se khata (grahak ne likha)',
+        source: 'manual',
+      });
+    }
+    return { customerId: customer.id, existing: Boolean(existing) };
+  };
+  const joinApi = useJoins(mode === 'shop', takeJoin);
   const [joinQrOpen, setJoinQrOpen] = useState(false);
   const [joinsOpen, setJoinsOpen] = useState(false);
+  const [khataFocus, setKhataFocus] = useState<{ id: string; nonce: number } | null>(null);
+  const openCustomer = (id: string) => {
+    setSpace('business');
+    setCurrentTab('khata');
+    setKhataFocus({ id, nonce: Date.now() });
+    setJoinsOpen(false);
+  };
+  React.useEffect(() => {
+    // Tapping the phone notification opens the khata.
+    const onSw = (e: MessageEvent) => {
+      if (e.data?.type === 'ds-join' && e.data.open === 'khata') {
+        setSpace('business');
+        setCurrentTab('khata');
+      }
+    };
+    navigator.serviceWorker?.addEventListener('message', onSw);
+    if (new URLSearchParams(window.location.search).get('tab') === 'khata') {
+      setCurrentTab('khata');
+      window.history.replaceState(null, '', '/');
+    }
+    return () => navigator.serviceWorker?.removeEventListener('message', onSw);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Contacts picked from the phone or a VCF/CSV file become customers (owner confirmed consent).
   const importContacts = (list: ImportedContact[], marketing: boolean) => {
@@ -279,7 +331,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
                 setExternalVoiceTrigger(true);
               }}
               onOpenAddCustomer={() => setCurrentTab('khata')}
-              joinCount={joinApi.joins.length}
+              joinCount={joinApi.unseen}
               onOpenJoins={() => setJoinsOpen(true)}
               onOpenShopQr={() => setJoinQrOpen(true)}
             />
@@ -304,6 +356,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
           {currentTab === 'khata' && (
             <KhataScreen
+              focus={khataFocus}
+              onOpenShopQr={() => setJoinQrOpen(true)}
               profile={profile}
               language={profile.language}
               customers={customers}
@@ -450,35 +504,43 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
       {joinQrOpen && <ShopJoinQr profile={profile} mode={mode} onUpdateProfile={setProfile} onClose={() => setJoinQrOpen(false)} />}
       {joinsOpen && (
-        <JoinRequests
-          joins={joinApi.joins}
-          customers={customers}
-          onAddCustomer={addCustomer}
-          onAddTransaction={addTransaction}
-          onDone={joinApi.done}
+        <JoinActivity
+          events={joinApi.events}
+          enabled={mode === 'shop'}
+          onOpenCustomer={openCustomer}
           onOpenQr={() => {
             setJoinsOpen(false);
             setJoinQrOpen(true);
           }}
-          onClose={() => setJoinsOpen(false)}
+          onClose={() => {
+            setJoinsOpen(false);
+            joinApi.markSeen();
+          }}
         />
       )}
       {joinApi.fresh && !joinsOpen && (
-        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-sm bg-[#0B3D2E] text-white rounded-2xl shadow-2xl p-3 flex items-center gap-3 text-xs" role="status">
-          <span className="text-2xl">🔔</span>
-          <span className="flex-1">
-            <b>{joinApi.fresh.name}</b> ne QR se khata khola
-            {joinApi.fresh.amount_paise ? ` (₹${joinApi.fresh.amount_paise / 100})` : ''}
+        <div
+          className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-md bg-[var(--ds-ink)] text-white rounded-2xl shadow-2xl p-3.5 flex items-start gap-3 text-sm ds-slide-down"
+          role="status"
+          aria-live="polite"
+        >
+          <span className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg shrink-0">📒</span>
+          <span className="flex-1 min-w-0">
+            <b className="block">{joinApi.fresh.existing ? `${joinApi.fresh.name} ne QR scan kiya` : `Naya khata: ${joinApi.fresh.name}`}</b>
+            <span className="text-xs text-emerald-100/80">
+              📞 {joinApi.fresh.phone}
+              {joinApi.fresh.amount_paise ? ` • ₹${(joinApi.fresh.amount_paise / 100).toLocaleString('en-IN')} udhaar likha` : ' • rashi nahi likhi'}
+            </span>
           </span>
           <button
             onClick={() => {
+              const id = joinApi.fresh!.customer_id;
               joinApi.clearFresh();
-              setSpace('business');
-              setJoinsOpen(true);
+              openCustomer(id);
             }}
-            className="px-3 py-1.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black"
+            className="px-3 py-1.5 rounded-xl bg-emerald-400 text-[var(--ds-ink)] font-black text-xs shrink-0"
           >
-            Rashi likho
+            Dekho
           </button>
           <button onClick={joinApi.clearFresh} aria-label="Close" className="text-white/60 px-1">✕</button>
         </div>

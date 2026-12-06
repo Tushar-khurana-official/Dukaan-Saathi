@@ -4,11 +4,11 @@
  */
 import React, { useEffect, useState } from 'react';
 import QRCode from 'qrcode';
-import { X, Printer, Download, RefreshCw, Nfc, Copy, Share2, Bell } from 'lucide-react';
+import { X, Printer, Download, RefreshCw, Nfc, Copy, Share2 } from 'lucide-react';
 import type { ShopProfile } from '../../types';
 import { makeStatementToken, newStatementKey } from '../../lib/statement';
 import { useL } from '../../lib/i18n';
-import { askNotificationPermission } from '../../hooks/useJoins';
+import { PushToggle } from './PushToggle';
 import { createWhatsAppShareUrl } from '../../lib/reminders';
 
 export function joinUrl(origin: string, shopId: string, key: string) {
@@ -26,7 +26,6 @@ export const ShopJoinQr: React.FC<{
   const L = useL();
   const [qr, setQr] = useState('');
   const [nfcMsg, setNfcMsg] = useState<string | null>(null);
-  const [notif, setNotif] = useState<string>(typeof Notification === 'undefined' ? 'unsupported' : Notification.permission);
   const key = profile.join_key;
   const url = key ? joinUrl(window.location.origin, profile.id, key) : '';
   const nfcOk = typeof window !== 'undefined' && 'NDEFReader' in window;
@@ -90,7 +89,7 @@ p{margin:6px 0;font-size:18px}.big{font-size:24px;font-weight:800}.small{font-si
               {[
                 ['📷', L('Grahak scan kare', 'Customer scans', 'ग्राहक स्कैन करे')],
                 ['✍️', L('Naam, number bhare', 'Fills name, number', 'नाम, नंबर भरे')],
-                ['🔔', L('Aap bas rashi likhein', 'You add the amount', 'आप बस राशि लिखें')],
+                ['🔔', L('Khata apne aap banega', 'Account is created instantly', 'खाता अपने आप बनेगा')],
               ].map(([i, t]) => (
                 <li key={t} className="p-2 rounded-2xl bg-[#F2F8F5] border border-emerald-100">
                   <div className="text-xl">{i}</div>
@@ -143,14 +142,7 @@ p{margin:6px 0;font-size:18px}.big{font-size:24px;font-weight:800}.small{font-si
               {nfcMsg && <p className="font-bold text-indigo-950">{nfcMsg}</p>}
             </div>
 
-            {notif !== 'granted' && notif !== 'unsupported' && (
-              <button
-                onClick={async () => setNotif(await askNotificationPermission())}
-                className="w-full py-2.5 rounded-xl bg-amber-100 text-amber-900 font-bold flex items-center justify-center gap-1.5"
-              >
-                <Bell className="w-4 h-4" /> {L('Naye grahak par notification chalu karein', 'Turn on notifications for new customers', 'नए ग्राहक पर नोटिफ़िकेशन चालू करें')}
-              </button>
-            )}
+            <PushToggle />
 
             <button onClick={renew} className="w-full py-2 text-[11px] font-bold text-rose-600 flex items-center justify-center gap-1">
               <RefreshCw className="w-3.5 h-3.5" /> {L('Naya QR banao (purane band)', 'Make a new QR (old ones stop)', 'नया QR (पुराने बंद)')}

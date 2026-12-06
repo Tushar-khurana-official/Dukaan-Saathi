@@ -38,6 +38,9 @@ import { translations } from '../../utils/translations';
 import { pick } from '../../lib/i18n';
 
 interface KhataScreenProps {
+  /** Open this customer (e.g. from a "new QR khata" notification). The nonce re-opens the same one. */
+  focus?: { id: string; nonce: number } | null;
+  onOpenShopQr?: () => void;
   profile: ShopProfile;
   language: Language;
   customers: Customer[];
@@ -67,6 +70,8 @@ const CONSENT_TEXT =
   'Grahak ne apna mobile number save karne ki sehmati di hai. Number sirf udhaar ke hisaab aur payment reminder ke liye use hoga.';
 
 export const KhataScreen: React.FC<KhataScreenProps> = ({
+  focus,
+  onOpenShopQr,
   profile,
   language,
   customers,
@@ -118,6 +123,15 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const duplicateOf = (name: string, exceptId?: string) =>
     customers.find((c) => c.id !== exceptId && c.name.trim().toLowerCase() === name.trim().toLowerCase());
   const [formError, setFormError] = useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!focus) return;
+    const c = customers.find((x) => x.id === focus.id);
+    if (c) {
+      setBizTab('grahak');
+      setSelectedCustomer(c);
+    }
+  }, [focus?.nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Record consent for an existing customer
   const [consentPhone, setConsentPhone] = useState('');
