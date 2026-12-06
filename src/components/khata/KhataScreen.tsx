@@ -1,5 +1,6 @@
 import React, { useState, useMemo } from 'react';
 import {
+  ChevronRight,
   Search,
   Filter,
   UserPlus,
@@ -34,6 +35,7 @@ import { formatPaise, parseRupeeInput } from '../../lib/money';
 import { buildReceiptMessage, buildReminderMessage, createWhatsAppShareUrl, createWhatsAppUrl } from '../../lib/reminders';
 import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
 import { translations } from '../../utils/translations';
+import { pick } from '../../lib/i18n';
 
 interface KhataScreenProps {
   profile: ShopProfile;
@@ -85,6 +87,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   bills,
 }) => {
   const t = translations[language].khata;
+  const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'overdue' | 'highest' | 'settled'>('all');
@@ -311,40 +314,24 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     return getOverdueSeverity(selectedInfo?.lastTxDate, selectedBalance);
   }, [selectedInfo, selectedBalance]);
 
+  // The Apna (personal) space is switched from the header; here: customer khata | shop expenses.
   const bookSwitch = (
-    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-      <div className="inline-flex p-1 rounded-2xl bg-white border border-emerald-100 shadow-xs w-fit">
-        {([
-          ['business', 'Business', Store],
-          ['self', 'Self (apna)', User],
-        ] as const).map(([id, label, Icon]) => (
-          <button
-            key={id}
-            onClick={() => (id === 'self' && onOpenSelf ? onOpenSelf() : setBook(id))}
-            className={`px-4 py-2 rounded-xl text-xs font-black flex items-center gap-1.5 transition-all ${
-              book === id ? 'bg-[#0B3D2E] text-white shadow-xs' : 'text-[#5F7A6E] hover:text-[#0B3D2E]'
-            }`}
-          >
-            <Icon className="w-4 h-4" /> {label}
-          </button>
-        ))}
-      </div>
-      {book === 'business' && (
-        <div className="flex gap-1.5 text-xs">
-          {([
-            ['grahak', 'Grahak khata'],
-            ['kharcha', 'Dukaan kharcha'],
-          ] as const).map(([id, label]) => (
-            <button
-              key={id}
-              onClick={() => setBizTab(id)}
-              className={`px-3 py-1.5 rounded-xl font-bold border ${bizTab === id ? 'bg-[#DDF3E7] text-[#0B3D2E] border-emerald-300' : 'bg-white text-gray-600 border-emerald-100'}`}
-            >
-              {label}
-            </button>
-          ))}
-        </div>
-      )}
+    <div className="inline-flex p-1 rounded-2xl bg-white border border-emerald-100 shadow-xs w-fit text-xs">
+      {([
+        ['grahak', L('Grahak khata', 'Customer ledger', 'ग्राहक खाता'), User],
+        ['kharcha', L('Dukaan kharcha', 'Shop expenses', 'दुकान खर्चा'), Store],
+      ] as const).map(([id, label, Icon]) => (
+        <button
+          key={id}
+          onClick={() => {
+            setBook('business');
+            setBizTab(id);
+          }}
+          className={`px-4 py-2 rounded-xl font-black flex items-center gap-1.5 ${bizTab === id ? 'bg-[#0B3D2E] text-white shadow-xs' : 'text-[#5F7A6E] hover:text-[#0B3D2E]'}`}
+        >
+          <Icon className="w-4 h-4" /> {label}
+        </button>
+      ))}
     </div>
   );
 
@@ -369,9 +356,9 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       {/* Search & Header */}
       <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
         <div>
-          <h2 className="text-xl font-black text-[#0B3D2E] tracking-tight">{t.title}</h2>
+          <h2 className="text-xl font-black text-[#0B3D2E] tracking-tight">{L('Grahak Khata', 'Customer Ledger', 'ग्राहक खाता')}</h2>
           <p className="text-xs text-[#5F7A6E]">
-            {customers.length} Grahak registered • Udhaar aur vasooli ledger
+            {L(`${customers.length} grahak • udhaar aur vasooli`, `${customers.length} customers • credit and payments`, `${customers.length} ग्राहक • उधार और वसूली`)}
           </p>
         </div>
 
@@ -391,168 +378,142 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       {customers.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
           <button onClick={() => setFilterType('highest')} className="bg-white p-3 rounded-2xl border border-rose-100 text-left shadow-xs">
-            <span className="text-[10px] font-semibold text-[#5F7A6E] block">Kul baaki</span>
-            <span className="text-base sm:text-lg font-black text-rose-600">{formatPaise(summary.due)}</span>
-            <span className="text-[10px] text-gray-500 block">{summary.dueCount} grahak se</span>
+            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('Kul baaki', 'Total due', 'कुल बाकी')}</span>
+            <span className="text-base sm:text-xl font-black text-rose-600">{formatPaise(summary.due)}</span>
+            <span className="text-[10px] text-gray-500 block">{L(`${summary.dueCount} grahak se`, `from ${summary.dueCount} customers`, `${summary.dueCount} ग्राहकों से`)}</span>
           </button>
           <button onClick={() => setFilterType('overdue')} className="bg-white p-3 rounded-2xl border border-amber-200 text-left shadow-xs">
-            <span className="text-[10px] font-semibold text-[#5F7A6E] block">30+ din purana</span>
-            <span className="text-base sm:text-lg font-black text-amber-700">{formatPaise(summary.old)}</span>
-            <span className="text-[10px] text-gray-500 block">{summary.oldCount} grahak • pehle inse maangein</span>
+            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('30+ din purana', 'Older than 30 days', '30+ दिन पुराना')}</span>
+            <span className="text-base sm:text-xl font-black text-amber-700">{formatPaise(summary.old)}</span>
+            <span className="text-[10px] text-gray-500 block">{L(`${summary.oldCount} grahak • pehle inse maangein`, `${summary.oldCount} customers • ask these first`, `${summary.oldCount} ग्राहक • पहले इनसे माँगें`)}</span>
           </button>
           <button onClick={() => setFilterType('settled')} className="bg-white p-3 rounded-2xl border border-emerald-100 text-left shadow-xs">
-            <span className="text-[10px] font-semibold text-[#5F7A6E] block">Advance jama</span>
-            <span className="text-base sm:text-lg font-black text-emerald-700">{formatPaise(summary.advance)}</span>
-            <span className="text-[10px] text-gray-500 block">grahakon ka aapke paas</span>
+            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('Advance jama', 'Advance held', 'एडवांस जमा')}</span>
+            <span className="text-base sm:text-xl font-black text-emerald-700">{formatPaise(summary.advance)}</span>
+            <span className="text-[10px] text-gray-500 block">{L('grahakon ka aapke paas', 'customers paid ahead', 'ग्राहकों का आपके पास')}</span>
           </button>
         </div>
       )}
 
-      {/* Search Input Bar */}
-      <div className="relative">
-        <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-        <input
-          type="text"
-          value={searchQuery}
-          onChange={(e) => setSearchQuery(e.target.value)}
-          placeholder={t.searchPlaceholder}
-          className="w-full pl-10 pr-4 py-2.5 rounded-2xl bg-white border border-emerald-100 text-xs sm:text-sm text-[#123D31] focus:outline-none focus:ring-2 focus:ring-[#25D366] shadow-xs"
-        />
-        {searchQuery && (
-          <button
-            onClick={() => setSearchQuery('')}
-            className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600"
-          >
-            <X className="w-4 h-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Filter Tabs */}
-      <div className="flex items-center gap-1.5 overflow-x-auto pb-1 no-scrollbar text-xs">
-        <button
-          onClick={() => setFilterType('all')}
-          className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-            filterType === 'all'
-              ? 'bg-[#0B3D2E] text-white shadow-xs'
-              : 'bg-white text-gray-600 border border-emerald-100 hover:bg-emerald-50'
-          }`}
-        >
-          {t.filterAll} ({customers.length})
-        </button>
-        <button
-          onClick={() => setFilterType('overdue')}
-          className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-            filterType === 'overdue'
-              ? 'bg-rose-600 text-white shadow-xs'
-              : 'bg-white text-rose-700 border border-rose-200 hover:bg-rose-50'
-          }`}
-        >
-          {t.filterOverdue}
-        </button>
-        <button
-          onClick={() => setFilterType('highest')}
-          className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-            filterType === 'highest'
-              ? 'bg-[#F5A623] text-[#0B3D2E] shadow-xs'
-              : 'bg-white text-amber-800 border border-amber-200 hover:bg-amber-50'
-          }`}
-        >
-          {t.filterHighest}
-        </button>
-        <button
-          onClick={() => setFilterType('settled')}
-          className={`px-3 py-1.5 rounded-xl font-bold whitespace-nowrap transition-all ${
-            filterType === 'settled'
-              ? 'bg-[#1F7A5C] text-white shadow-xs'
-              : 'bg-white text-emerald-800 border border-emerald-100 hover:bg-emerald-50'
-          }`}
-        >
-          {t.filterSettled}
-        </button>
-      </div>
-
-      {/* Customers List Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-        {filteredCustomers.map((cust) => {
-          const info = customerBalances.get(cust.id);
-          const balance = info?.balance || 0;
-          const h = health.get(cust.id);
-          const days = h?.oldestDueDays ?? null;
-          const severity =
-            balance <= 0
-              ? { color: 'green', label: balance < 0 ? 'Advance' : 'Chukta' }
-              : days !== null && days > 30
-                ? { color: 'red', label: `${days} din se baaki` }
-                : days !== null && days > 15
-                  ? { color: 'amber', label: `${days} din se baaki` }
-                  : { color: 'green', label: days ? `${days} din se baaki` : 'Naya udhaar' };
-
-          return (
-            <div
-              key={cust.id}
-              onClick={() => setSelectedCustomer(cust)}
-              className="bg-white p-4 rounded-2xl shadow-xs border border-emerald-100 hover:border-emerald-300 hover:shadow-md transition-all cursor-pointer flex flex-col justify-between"
+      {/* Search + filters */}
+      <div className="flex flex-col md:flex-row gap-2 md:items-center">
+        <div className="relative flex-1">
+          <Search className="w-4 h-4 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            placeholder={L('Naam, mobile ya pata search karein...', 'Search name, phone or address...', 'नाम, मोबाइल या पता खोजें...')}
+            className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-emerald-100 text-sm text-[#123D31] focus:outline-none focus:ring-2 focus:ring-[#25D366] shadow-xs"
+          />
+          {searchQuery && (
+            <button onClick={() => setSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label="Clear">
+              <X className="w-4 h-4" />
+            </button>
+          )}
+        </div>
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
+          {([
+            ['all', `${L('Sab', 'All', 'सभी')} (${customers.length})`, 'bg-[#0B3D2E] text-white'],
+            ['overdue', L('30+ din', 'Overdue 30d+', '30+ दिन'), 'bg-rose-600 text-white'],
+            ['highest', L('Sabse zyada baaki', 'Highest due', 'सबसे ज़्यादा बाकी'), 'bg-[#F5A623] text-[#0B3D2E]'],
+            ['settled', L('Chukta', 'Settled', 'चुकता'), 'bg-[#1F7A5C] text-white'],
+          ] as const).map(([k, label, on]) => (
+            <button
+              key={k}
+              onClick={() => setFilterType(k)}
+              className={`px-3 py-2 rounded-xl font-bold whitespace-nowrap border ${filterType === k ? `${on} border-transparent` : 'bg-white text-gray-600 border-emerald-100 hover:bg-emerald-50'}`}
             >
-              <div className="flex items-start justify-between gap-2 mb-3">
-                <div className="flex items-center gap-3 min-w-0">
-                  <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-white text-sm shadow-xs ${
-                      cust.avatar_color || 'bg-emerald-700'
-                    }`}
-                  >
-                    {cust.name.substring(0, 2).toUpperCase()}
-                  </div>
-                  <div className="min-w-0">
-                    <h4 className="text-sm font-extrabold text-[#123D31] truncate">{cust.name}</h4>
-                    <p className="text-[11px] text-[#5F7A6E] truncate">
-                      {cust.note || 'Regular grahak'}
-                    </p>
-                  </div>
-                </div>
-
-                {/* Overdue severity badge */}
-                <span
-                  className={`text-[10px] font-bold px-2 py-0.5 rounded-full shrink-0 ${
-                    severity.color === 'red'
-                      ? 'bg-rose-100 text-rose-700 border border-rose-200'
-                      : severity.color === 'amber'
-                      ? 'bg-amber-100 text-amber-800 border border-amber-200'
-                      : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
-                  }`}
-                >
-                  {severity.label}
-                </span>
-              </div>
-
-              <div className="flex items-end justify-between pt-2 border-t border-emerald-50 text-xs">
-                <div>
-                  <span className="text-[10px] text-[#5F7A6E] block">Baaki Rashi:</span>
-                  <span
-                    className={`text-base font-black ${
-                      balance > 0 ? 'text-rose-600' : 'text-emerald-700'
-                    }`}
-                  >
-                    {formatPaise(balance)}
-                  </span>
-                </div>
-
-                <span className="text-[10px] text-gray-400 text-right">
-                  {h && h.badge !== 'Naya' && (
-                    <span className={`block font-bold ${h.score >= 60 ? 'text-emerald-700' : 'text-rose-600'}`}>Bharosa {h.score}</span>
-                  )}
-                  {info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : 'Koi entry nahi'}
-                </span>
-              </div>
-            </div>
-          );
-        })}
+              {label}
+            </button>
+          ))}
+        </div>
       </div>
+
+      {/* Customers: one per row */}
+      {filteredCustomers.length > 0 && (
+        <div className="bg-white rounded-3xl border border-emerald-100 shadow-xs overflow-hidden">
+          <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-3 px-4 py-2.5 bg-[#F2F8F5] text-[11px] font-bold text-[#5F7A6E] uppercase tracking-wide">
+            <span>{L('Grahak', 'Customer', 'ग्राहक')}</span>
+            <span>{L('Haal', 'Status', 'स्थिति')}</span>
+            <span className="text-right">{L('Baaki', 'Due', 'बाकी')}</span>
+            <span className="w-[214px] text-right">{L('Jaldi entry', 'Quick entry', 'जल्दी एंट्री')}</span>
+          </div>
+          <ul className="divide-y divide-emerald-50">
+            {filteredCustomers.map((cust) => {
+              const info = customerBalances.get(cust.id);
+              const balance = info?.balance || 0;
+              const h = health.get(cust.id);
+              const days = h?.oldestDueDays ?? null;
+              const chip =
+                balance < 0
+                  ? { cls: 'bg-emerald-50 text-emerald-800', label: L('Advance', 'Advance', 'एडवांस') }
+                  : balance === 0
+                    ? { cls: 'bg-emerald-50 text-emerald-800', label: L('Chukta', 'Settled', 'चुकता') }
+                    : days !== null && days > 30
+                      ? { cls: 'bg-rose-50 text-rose-700', label: L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) }
+                      : days !== null && days > 15
+                        ? { cls: 'bg-amber-50 text-amber-800', label: L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) }
+                        : { cls: 'bg-sky-50 text-sky-800', label: days ? L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) : L('Naya udhaar', 'New credit', 'नया उधार') };
+              const quick = (type: 'credit' | 'payment') => (e: React.MouseEvent) => {
+                e.stopPropagation();
+                setSelectedCustomer(cust);
+                setTxType(type);
+                setTxAmount('');
+                setTxNote('');
+                setIsAddTxOpen(true);
+              };
+              return (
+                <li
+                  key={cust.id}
+                  onClick={() => setSelectedCustomer(cust)}
+                  className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center px-4 py-3 hover:bg-[#F7FBF9] cursor-pointer"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white text-xs shrink-0 ${cust.avatar_color || 'bg-emerald-700'}`}>
+                      {cust.name.substring(0, 2).toUpperCase()}
+                    </div>
+                    <div className="min-w-0">
+                      <p className="text-sm font-extrabold text-[#123D31] truncate">{cust.name}</p>
+                      <p className="text-[11px] text-[#5F7A6E] truncate">
+                        {cust.note && cust.note !== 'General customer' ? cust.note : L('Grahak', 'Customer', 'ग्राहक')}
+                        {cust.phone ? ` • ${cust.phone}` : ''}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right md:hidden">
+                    <p className={`text-base font-black ${balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatPaise(balance)}</p>
+                  </div>
+                  <div className="flex items-center gap-2 flex-wrap min-w-0">
+                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${chip.cls}`}>{chip.label}</span>
+                    {h && h.badge !== 'Naya' && (
+                      <span className={`text-[10px] font-bold ${h.score >= 60 ? 'text-emerald-700' : 'text-rose-600'}`}>
+                        {L('Bharosa', 'Trust', 'भरोसा')} {h.score}
+                      </span>
+                    )}
+                    <span className="text-[10px] text-gray-400">{info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : L('Koi entry nahi', 'No entries', 'कोई एंट्री नहीं')}</span>
+                  </div>
+                  <p className={`hidden md:block text-right text-base font-black ${balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatPaise(balance)}</p>
+                  <div className="flex items-center gap-1.5 justify-end">
+                    <button onClick={quick('credit')} className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 text-[11px] font-black hover:bg-rose-100">
+                      + {L('Udhaar', 'Credit', 'उधार')}
+                    </button>
+                    <button onClick={quick('payment')} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 text-[11px] font-black hover:bg-emerald-100">
+                      + {L('Jama', 'Paid', 'जमा')}
+                    </button>
+                    <ChevronRight className="w-4 h-4 text-gray-300 hidden sm:block" />
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      )}
 
       {filteredCustomers.length === 0 && (
         <div className="p-8 bg-white rounded-3xl text-center border border-emerald-100 space-y-2">
-          <p className="text-sm font-bold text-[#123D31]">Koi grahak nahi mila</p>
-          <p className="text-xs text-[#5F7A6E]">Filter badal kar ya naam search karke dekhein.</p>
+          <p className="text-sm font-bold text-[#123D31]">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
+          <p className="text-xs text-[#5F7A6E]">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
         </div>
       )}
 

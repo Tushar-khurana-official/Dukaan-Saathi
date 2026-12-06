@@ -1,3 +1,4 @@
+import { LangProvider } from './lib/i18n';
 import React, { useState } from 'react';
 import { Header } from './components/common/Header';
 import { Navigation, NavTab } from './components/common/Navigation';
@@ -25,6 +26,10 @@ import { SelfApp } from './components/self/SelfApp';
 import { dueBills } from './lib/selfFinance';
 import { hasUnsynced } from './lib/storage';
 import type { PublicShop } from './services/account';
+import { useJoins } from './hooks/useJoins';
+import { ShopJoinQr } from './components/join/ShopJoinQr';
+import { JoinRequests } from './components/join/JoinRequests';
+import type { ImportedContact } from './lib/campaign';
 
 interface AppProps {
   /** 'shop' = logged in, data synced to the server; 'demo' = sample data in this browser only. */
@@ -136,6 +141,25 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     window.scrollTo({ top: 0 });
   };
   const [isDemoGuideOpen, setIsDemoGuideOpen] = useState(false);
+
+  // Customers who scanned the shop's QR / NFC tag.
+  const joinApi = useJoins(mode === 'shop');
+  const [joinQrOpen, setJoinQrOpen] = useState(false);
+  const [joinsOpen, setJoinsOpen] = useState(false);
+
+  // Contacts picked from the phone or a VCF/CSV file become customers (owner confirmed consent).
+  const importContacts = (list: ImportedContact[], marketing: boolean) => {
+    const have = new Set(customers.map((c) => c.phone).filter(Boolean));
+    const now = new Date().toISOString();
+    let n = 0;
+    for (const c of list) {
+      if (have.has(c.phone)) continue;
+      have.add(c.phone);
+      addCustomer({ name: c.name, phone: c.phone, note: '', consent_given_at: now, source: 'contacts', marketing_opt_in: marketing, receipts_opt_in: true });
+      n++;
+    }
+    return n;
+  };
   const [externalVoiceTrigger, setExternalVoiceTrigger] = useState(false);
 
   // UPI QR Modal state
@@ -189,6 +213,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   }, [lastAction, customers]);
 
   return (
+    <LangProvider lang={profile.language}>
     <div className="min-h-screen bg-[#F2F8F5] text-[#123D31] flex flex-col font-sans selection:bg-[#25D366]/30">
       {/* Top Header */}
       <Header
@@ -254,6 +279,9 @@ export default function App({ mode, shop, onLogout }: AppProps) {
                 setExternalVoiceTrigger(true);
               }}
               onOpenAddCustomer={() => setCurrentTab('khata')}
+              joinCount={joinApi.joins.length}
+              onOpenJoins={() => setJoinsOpen(true)}
+              onOpenShopQr={() => setJoinQrOpen(true)}
             />
           )}
 
@@ -347,6 +375,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               transactions={transactions}
               campaigns={campaigns}
               onSaveCampaign={saveCampaign}
+              onImportContacts={importContacts}
               onMarkCampaignSent={markCampaignSent}
               onDeleteCampaign={deleteCampaign}
               onUpdateProfile={setProfile}
@@ -418,6 +447,43 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         shopName={profile.name}
         upiId={profile.upi_id}
       />
+
+      {joinQrOpen && <ShopJoinQr profile={profile} mode={mode} onUpdateProfile={setProfile} onClose={() => setJoinQrOpen(false)} />}
+      {joinsOpen && (
+        <JoinRequests
+          joins={joinApi.joins}
+          customers={customers}
+          onAddCustomer={addCustomer}
+          onAddTransaction={addTransaction}
+          onDone={joinApi.done}
+          onOpenQr={() => {
+            setJoinsOpen(false);
+            setJoinQrOpen(true);
+          }}
+          onClose={() => setJoinsOpen(false)}
+        />
+      )}
+      {joinApi.fresh && !joinsOpen && (
+        <div className="fixed top-3 left-1/2 -translate-x-1/2 z-50 w-[calc(100%-24px)] max-w-sm bg-[#0B3D2E] text-white rounded-2xl shadow-2xl p-3 flex items-center gap-3 text-xs" role="status">
+          <span className="text-2xl">🔔</span>
+          <span className="flex-1">
+            <b>{joinApi.fresh.name}</b> ne QR se khata khola
+            {joinApi.fresh.amount_paise ? ` (₹${joinApi.fresh.amount_paise / 100})` : ''}
+          </span>
+          <button
+            onClick={() => {
+              joinApi.clearFresh();
+              setSpace('business');
+              setJoinsOpen(true);
+            }}
+            className="px-3 py-1.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black"
+          >
+            Rashi likho
+          </button>
+          <button onClick={joinApi.clearFresh} aria-label="Close" className="text-white/60 px-1">✕</button>
+        </div>
+      )}
     </div>
+    </LangProvider>
   );
 }

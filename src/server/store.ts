@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { ShopData, ShopRecord } from './types';
+import type { JoinRequest, ShopData, ShopRecord } from './types';
 
 export interface Store {
   kind: 'postgres' | 'file';
@@ -20,6 +20,10 @@ export interface Store {
   deleteShop(id: string): Promise<void>;
   getData(id: string): Promise<ShopData | null>;
   saveData(id: string, data: ShopData, patch: Partial<ShopRecord>): Promise<void>;
+  /** Customers who scanned the shop's QR / NFC and asked for a khata. Kept apart from the synced blob. */
+  addJoin(j: JoinRequest): Promise<void>;
+  listJoins(shopId: string): Promise<JoinRequest[]>;
+  deleteJoins(shopId: string, ids: string[]): Promise<void>;
 }
 
 /* ------------------------------ JSON file ------------------------------ */
@@ -27,6 +31,7 @@ export interface Store {
 interface FileShape {
   shops: Record<string, ShopRecord>;
   data: Record<string, ShopData>;
+  joins?: Record<string, JoinRequest[]>;
 }
 
 class FileStore implements Store {
@@ -94,6 +99,7 @@ class FileStore implements Store {
     await this.write((s) => {
       delete s.shops[id];
       delete s.data[id];
+      if (s.joins) delete s.joins[id];
     });
   }
   async getData(id: string) {
@@ -104,6 +110,20 @@ class FileStore implements Store {
       if (!s.shops[id]) return;
       s.data[id] = data;
       s.shops[id] = { ...s.shops[id], ...patch, id };
+    });
+  }
+  async addJoin(j: JoinRequest) {
+    await this.write((s) => {
+      s.joins ??= {};
+      (s.joins[j.shop_id] ??= []).push(j);
+    });
+  }
+  async listJoins(shopId: string) {
+    return [...(this.load().joins?.[shopId] ?? [])].sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async deleteJoins(shopId: string, ids: string[]) {
+    await this.write((s) => {
+      if (s.joins?.[shopId]) s.joins[shopId] = s.joins[shopId].filter((j) => !ids.includes(j.id));
     });
   }
 }
@@ -164,6 +184,16 @@ class PgStore implements Store {
           stats jsonb,
           data jsonb
         )`)
+      .then(() =>
+        this.pool.query(`
+          CREATE TABLE IF NOT EXISTS ds_join_requests (
+            id text PRIMARY KEY,
+            shop_id text NOT NULL REFERENCES ds_shops(id) ON DELETE CASCADE,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            body jsonb NOT NULL
+          )`),
+      )
+      .then(() => this.pool.query('CREATE INDEX IF NOT EXISTS ds_join_requests_shop ON ds_join_requests (shop_id, created_at DESC)'))
       .then(() => undefined);
   }
 
@@ -213,6 +243,16 @@ class PgStore implements Store {
   async saveData(id: string, data: ShopData, patch: Partial<ShopRecord>) {
     const { sets, values } = this.patchSql(patch, 3);
     await this.q(`UPDATE ds_shops SET data = $2${sets.length ? ', ' + sets.join(', ') : ''} WHERE id = $1`, [id, JSON.stringify(data), ...values]);
+  }
+  async addJoin(j: JoinRequest) {
+    await this.q('INSERT INTO ds_join_requests (id, shop_id, created_at, body) VALUES ($1, $2, $3, $4)', [j.id, j.shop_id, j.created_at, JSON.stringify(j)]);
+  }
+  async listJoins(shopId: string) {
+    const rows = await this.q('SELECT body FROM ds_join_requests WHERE shop_id = $1 ORDER BY created_at DESC LIMIT 200', [shopId]);
+    return rows.map((r) => r.body as JoinRequest);
+  }
+  async deleteJoins(shopId: string, ids: string[]) {
+    if (ids.length) await this.q('DELETE FROM ds_join_requests WHERE shop_id = $1 AND id = ANY($2)', [shopId, ids]);
   }
 }
 

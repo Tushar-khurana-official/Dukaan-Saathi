@@ -195,3 +195,46 @@ test('bill link: shows one bill without ids or phone; cancelled or wrong key -> 
   await call('PUT', '/api/shop/data', { data: { ...data, bills: [{ ...bill, cancelled: true }] } }, v.cookie);
   assert.equal((await call('GET', `/api/bill/${makeStatementToken(shopId, 'bill-1', key)}`)).status, 404);
 });
+
+test('join QR: customer sends details, owner sees them, wrong or renewed key -> 404, owner clears them', async () => {
+  const { makeStatementToken } = await import('../src/lib/statement');
+  const owner = await call('POST', '/api/auth/signup', { email: 'join@example.test', password: 'vendor-pass-9', shopName: 'Join Shop', ownerName: 'J' });
+  const shopId = owner.json.shop.id as string;
+  const key = 'a'.repeat(36);
+  const base = { profile: { ...initialShopProfile, id: shopId, name: 'Join Shop', join_key: key }, customers: [], transactions: [], reminders: [], catalog: [], scans: [], reorder: [] };
+  assert.equal((await call('PUT', '/api/shop/data', { data: base }, owner.cookie)).status, 200);
+  const token = makeStatementToken(shopId, 'join', key);
+
+  assert.equal((await call('GET', `/api/join/${token}`)).json.shop.name, 'Join Shop');
+  assert.equal((await call('GET', `/api/join/${makeStatementToken(shopId, 'join', 'b'.repeat(36))}`)).status, 404);
+  // a customer statement token for the same shop is not a join token
+  assert.equal((await call('GET', `/api/join/${makeStatementToken(shopId, 'cust_1', key)}`)).status, 404);
+
+  assert.equal((await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '98765 43210' })).status, 400, 'consent required');
+  assert.equal((await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '12345', consent: true })).status, 400, 'bad phone');
+  const ok = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '+91 98765 43210', email: 'ravi@example.test', consent: true, marketing: true, amount: 250 });
+  assert.equal(ok.status, 200);
+  const again = await call('POST', `/api/join/${token}`, { name: 'Ravi', phone: '9876543210', consent: true });
+  assert.equal(again.json.already, true);
+
+  assert.equal((await call('GET', '/api/shop/joins')).status, 401);
+  const list = await call('GET', '/api/shop/joins', undefined, owner.cookie);
+  assert.equal(list.json.joins.length, 1);
+  const j = list.json.joins[0];
+  assert.equal(j.phone, '9876543210');
+  assert.equal(j.amount_paise, 25000);
+  assert.equal(j.marketing_opt_in, true);
+
+  // another shop can't see them
+  const other = await call('POST', '/api/auth/signup', { email: 'join2@example.test', password: 'vendor-pass-8', shopName: 'Other', ownerName: 'O' });
+  assert.equal((await call('GET', '/api/shop/joins', undefined, other.cookie)).json.joins.length, 0);
+  await call('POST', '/api/shop/joins/done', { ids: [j.id] }, other.cookie);
+  assert.equal((await call('GET', '/api/shop/joins', undefined, owner.cookie)).json.joins.length, 1);
+
+  await call('POST', '/api/shop/joins/done', { ids: [j.id] }, owner.cookie);
+  assert.equal((await call('GET', '/api/shop/joins', undefined, owner.cookie)).json.joins.length, 0);
+
+  // new QR: the old one stops
+  await call('PUT', '/api/shop/data', { data: { ...base, profile: { ...base.profile, join_key: 'c'.repeat(36) } } }, owner.cookie);
+  assert.equal((await call('GET', `/api/join/${token}`)).status, 404);
+});
