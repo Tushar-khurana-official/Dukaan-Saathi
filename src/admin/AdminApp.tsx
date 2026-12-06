@@ -43,7 +43,7 @@ function since(iso: string | null | undefined): string {
   return `${days} din pehle`;
 }
 
-const inputCls = 'w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]';
+const inputCls = 'w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-wa';
 
 export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   const [overview, setOverview] = useState<AdminOverview | null>(null);
@@ -115,22 +115,22 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   };
 
   const tile = (label: string, value: React.ReactNode, icon: React.ReactNode, sub?: string) => (
-    <div className="bg-white p-4 rounded-2xl border border-emerald-100 shadow-xs">
+    <div className="bg-white p-4 rounded-2xl border border-line shadow-xs">
       <div className="flex items-center justify-between mb-1.5">
-        <span className="text-xs font-semibold text-[#5F7A6E]">{label}</span>
-        <span className="w-8 h-8 rounded-xl bg-emerald-50 text-[#1F7A5C] flex items-center justify-center">{icon}</span>
+        <span className="text-xs font-semibold text-muted">{label}</span>
+        <span className="w-8 h-8 rounded-xl bg-emerald-50 text-brand flex items-center justify-center">{icon}</span>
       </div>
-      <div className="text-xl font-black text-[#0B3D2E]">{value}</div>
-      {sub && <p className="text-[11px] text-[#5F7A6E] mt-0.5">{sub}</p>}
+      <div className="text-xl font-black text-brand-900">{value}</div>
+      {sub && <p className="text-[11px] text-muted mt-0.5">{sub}</p>}
     </div>
   );
 
   return (
-    <div className="min-h-screen bg-[#F2F8F5] text-[#123D31]">
-      <header className="sticky top-0 z-30 bg-[#0B3D2E] text-white shadow-md">
+    <div className="min-h-screen bg-canvas text-ink">
+      <header className="sticky top-0 z-30 bg-brand-900 text-white shadow-md">
         <div className="max-w-7xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-xl bg-[#25D366] text-[#0B3D2E] flex items-center justify-center">
+            <div className="w-10 h-10 rounded-xl bg-wa text-brand-900 flex items-center justify-center">
               <ShieldCheck className="w-5 h-5" />
             </div>
             <div>
@@ -184,12 +184,12 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         )}
 
         {usage && (
-          <section className="bg-white p-5 rounded-3xl border border-emerald-100 shadow-xs">
+          <section className="bg-white p-5 rounded-3xl border border-line shadow-xs">
             <h2 className="text-sm font-extrabold mb-1">AI kharcha (Gemini, {usage.model})</h2>
-            <p className="text-[11px] text-[#5F7A6E] mb-3">Sirf is server instance ke start se. Cost dikhane ke liye price env vars set karein.</p>
+            <p className="text-[11px] text-muted mb-3">Sirf is server instance ke start se. Cost dikhane ke liye price env vars set karein.</p>
             <div className="overflow-x-auto">
               <table className="w-full text-xs">
-                <thead className="text-left text-[#5F7A6E]">
+                <thead className="text-left text-muted">
                   <tr>
                     <th className="py-1.5 pr-3">Type</th>
                     <th className="py-1.5 pr-3">Gemini calls</th>
@@ -216,15 +216,15 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           </section>
         )}
 
-        <section className="bg-white p-5 rounded-3xl border border-emerald-100 shadow-xs space-y-4">
+        <section className="bg-white p-5 rounded-3xl border border-line shadow-xs space-y-4">
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div>
               <h2 className="text-base font-extrabold">Vendors ({filtered.length})</h2>
-              <p className="text-[11px] text-[#5F7A6E]">
+              <p className="text-[11px] text-muted">
                 Sirf dukaan-level totals. Grahakon ke naam, number aur alag-alag balance admin ko nahi dikhte (DPDP).
               </p>
             </div>
-            <button onClick={() => setEditing('new')} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold w-fit">
+            <button onClick={() => setEditing('new')} className="flex items-center gap-1.5 px-4 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold w-fit">
               <Plus className="w-4 h-4" /> Naya vendor
             </button>
           </div>
@@ -243,7 +243,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
 
           <div className="overflow-x-auto">
             <table className="w-full text-xs min-w-[900px]">
-              <thead className="text-left text-[#5F7A6E] border-b border-gray-100">
+              <thead className="text-left text-muted border-b border-gray-100">
                 <tr>
                   <th className="py-2 pr-3">Dukaan</th>
                   <th className="py-2 pr-3">Login</th>
@@ -261,8 +261,8 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                 {filtered.map((s) => (
                   <tr key={s.id} className="border-b border-gray-50 align-top">
                     <td className="py-2.5 pr-3">
-                      <p className="font-extrabold text-[#123D31]">{s.name}</p>
-                      <p className="text-[#5F7A6E]">{s.owner || '—'}{s.phone ? ` • ${s.phone}` : ''}</p>
+                      <p className="font-extrabold text-ink">{s.name}</p>
+                      <p className="text-muted">{s.owner || '—'}{s.phone ? ` • ${s.phone}` : ''}</p>
                       {s.admin_notes && <p className="text-[10px] text-amber-800 mt-0.5">📝 {s.admin_notes}</p>}
                     </td>
                     <td className="py-2.5 pr-3 font-mono">{s.email}</td>
@@ -279,10 +279,10 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     <td className="py-2.5 pr-3">{since(s.stats?.last_activity_at ?? s.last_sync_at)}</td>
                     <td className="py-2.5">
                       <div className="flex justify-end gap-1">
-                        <button onClick={() => setEditing(s)} className="p-1.5 rounded-lg hover:bg-emerald-50 text-[#1F7A5C]" title="Edit">
+                        <button onClick={() => setEditing(s)} className="p-1.5 rounded-lg hover:bg-emerald-50 text-brand" title="Edit">
                           <Pencil className="w-4 h-4" />
                         </button>
-                        <button onClick={() => setResetting(s)} className="p-1.5 rounded-lg hover:bg-emerald-50 text-[#1F7A5C]" title="Password reset">
+                        <button onClick={() => setResetting(s)} className="p-1.5 rounded-lg hover:bg-emerald-50 text-brand" title="Password reset">
                           <KeyRound className="w-4 h-4" />
                         </button>
                         <button onClick={() => toggleStatus(s)} className="p-1.5 rounded-lg hover:bg-amber-50 text-amber-700" title={s.status === 'active' ? 'Suspend' : 'Activate'}>
@@ -330,7 +330,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         />
       )}
       {toast && (
-        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-[#0B3D2E] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg z-50">{toast}</div>
+        <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-brand-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg z-50">{toast}</div>
       )}
     </div>
   );
@@ -340,7 +340,7 @@ const Modal: React.FC<{ title: string; onClose: () => void; children: React.Reac
   <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
     <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl p-5 space-y-3 max-h-[92vh] overflow-y-auto">
       <div className="flex items-center justify-between">
-        <h3 className="font-extrabold text-sm text-[#0B3D2E]">{title}</h3>
+        <h3 className="font-extrabold text-sm text-brand-900">{title}</h3>
         <button onClick={onClose} className="text-gray-400 hover:text-gray-600">
           <X className="w-4 h-4" />
         </button>
@@ -422,7 +422,7 @@ const VendorModal: React.FC<{ shop: PublicShop | null; onClose: () => void; onSa
           </label>
         )}
         {error && <p className="font-bold text-rose-600">{error}</p>}
-        <button type="submit" disabled={busy} className="w-full py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold disabled:opacity-50">
+        <button type="submit" disabled={busy} className="w-full py-2.5 rounded-xl bg-brand-900 text-white font-bold disabled:opacity-50">
           {busy ? 'Save ho raha hai...' : 'Save'}
         </button>
       </form>
@@ -445,10 +445,10 @@ const ResetPasswordModal: React.FC<{ shop: PublicShop; onClose: () => void; onDo
   return (
     <Modal title={`Password reset: ${shop.name}`} onClose={onClose}>
       <form onSubmit={submit} className="space-y-2.5 text-xs">
-        <p className="text-[#5F7A6E]">Naya password vendor ko khud batayein (WhatsApp/call). Purana password kaam nahi karega.</p>
+        <p className="text-muted">Naya password vendor ko khud batayein (WhatsApp/call). Purana password kaam nahi karega.</p>
         <input type="text" required minLength={8} value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Naya password (8+)" className={inputCls} />
         {error && <p className="font-bold text-rose-600">{error}</p>}
-        <button type="submit" className="w-full py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold">Password set karein</button>
+        <button type="submit" className="w-full py-2.5 rounded-xl bg-brand-900 text-white font-bold">Password set karein</button>
       </form>
     </Modal>
   );

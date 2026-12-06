@@ -1,5 +1,5 @@
-import React from 'react';
-import { Sparkles, Globe, PlayCircle, Store, Settings, MessageCircle, LogOut, Cloud, CloudOff, Loader2, Store as StoreIcon, User as UserIcon } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { PlayCircle, Store, Settings, MessageCircle, LogOut, Cloud, CloudOff, Loader2, User as UserIcon, Bell, Languages, Check } from 'lucide-react';
 import type { SyncStatus } from '../../hooks/useShopSync';
 import { Language, ShopProfile } from '../../types';
 import { pick } from '../../lib/i18n';
@@ -20,8 +20,17 @@ interface HeaderProps {
   /** Mobile only: the bottom bar has no room for Chat and Settings. */
   onOpenSettings?: () => void;
   onOpenChat?: () => void;
+  /** New QR khatas not looked at yet. */
+  notifCount?: number;
+  onOpenNotifications?: () => void;
   isAiDemoMode?: boolean;
 }
+
+const LANGS: Array<{ id: Language; label: string; short: string }> = [
+  { id: 'hinglish', label: 'Hinglish', short: 'Hi-En' },
+  { id: 'hindi', label: 'हिंदी', short: 'हिं' },
+  { id: 'english', label: 'English', short: 'EN' },
+];
 
 export const Header: React.FC<HeaderProps> = ({
   space,
@@ -37,84 +46,80 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenDemoGuide,
   onOpenSettings,
   onOpenChat,
-  isAiDemoMode = false,
+  notifCount = 0,
+  onOpenNotifications,
 }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
+  const [langOpen, setLangOpen] = useState(false);
+  const langRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!langOpen) return;
+    const close = (e: MouseEvent | KeyboardEvent) => {
+      if (e instanceof KeyboardEvent ? e.key === 'Escape' : !langRef.current?.contains(e.target as Node)) setLangOpen(false);
+    };
+    document.addEventListener('mousedown', close);
+    document.addEventListener('keydown', close);
+    return () => {
+      document.removeEventListener('mousedown', close);
+      document.removeEventListener('keydown', close);
+    };
+  }, [langOpen]);
+
+  const sync =
+    mode === 'demo'
+      ? { cls: 'bg-amber-50 text-amber-800 ring-amber-200', icon: null, text: 'Demo' }
+      : syncStatus === 'error'
+        ? { cls: 'bg-rose-50 text-rose-700 ring-rose-200', icon: <CloudOff className="w-3 h-3" />, text: L('Save nahi hua', 'Not saved', 'सेव नहीं हुआ') }
+        : syncStatus === 'offline'
+          ? { cls: 'bg-amber-50 text-amber-800 ring-amber-200', icon: <CloudOff className="w-3 h-3" />, text: L('Offline • phone par saved', 'Offline • saved on phone', 'ऑफ़लाइन') }
+          : syncStatus === 'saving' || syncStatus === 'pending'
+            ? { cls: 'bg-surface-2 text-muted ring-line', icon: <Loader2 className="w-3 h-3 animate-spin" />, text: L('Save ho raha hai', 'Saving', 'सेव हो रहा है') }
+            : { cls: 'bg-brand-50 text-brand-800 ring-brand-100', icon: <Cloud className="w-3 h-3" />, text: L('Saved', 'Saved', 'सेव') };
+
   return (
-    <header className="sticky top-0 z-30 bg-[#0B3D2E] text-white shadow-md border-b border-emerald-900/50">
-      <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-3">
-        {/* Brand & Shop Name */}
-        <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-[#25D366] to-[#1F7A5C] flex items-center justify-center shadow-inner flex-shrink-0">
+    <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-line">
+      <div className="h-16 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2">
+        {/* Brand & shop */}
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-gradient-to-br from-brand-800 to-brand items-center justify-center shadow-sm shrink-0" aria-hidden="true">
             <Store className="w-5 h-5 text-white" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5">
-              <h1 className="text-base font-bold tracking-tight text-white truncate">
-                {profile.name || 'Dukaan Saathi'}
-              </h1>
-              {mode === 'demo' ? (
-                <span className="text-[10px] uppercase font-bold tracking-wider px-1.5 py-0.5 rounded bg-[#F5A623]/20 text-[#F5A623] border border-[#F5A623]/40 flex-shrink-0">
-                  Demo
-                </span>
-              ) : (
-                <span
-                  title={accountEmail}
-                  className={`text-[10px] font-bold px-1.5 py-0.5 rounded flex items-center gap-1 flex-shrink-0 border ${
-                    syncStatus === 'error'
-                      ? 'bg-rose-500/20 text-rose-200 border-rose-400/40'
-                      : syncStatus === 'offline'
-                        ? 'bg-amber-400/20 text-amber-200 border-amber-300/40'
-                      : 'bg-[#25D366]/20 text-[#25D366] border-[#25D366]/30'
-                  }`}
-                >
-                  {syncStatus === 'offline' ? (
-                    <CloudOff className="w-3 h-3" />
-                  ) : syncStatus === 'saving' || syncStatus === 'pending' ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : syncStatus === 'error' ? (
-                    <CloudOff className="w-3 h-3" />
-                  ) : (
-                    <Cloud className="w-3 h-3" />
-                  )}
-                  <span className="hidden sm:inline">
-                    {syncStatus === 'error'
-                      ? L('Save nahi hua', 'Not saved', 'सेव नहीं हुआ')
-                      : syncStatus === 'offline'
-                        ? L('Offline • phone par saved', 'Offline • saved on phone', 'ऑफ़लाइन • फ़ोन में सेव')
-                        : syncStatus === 'saved'
-                          ? L('Saved', 'Saved', 'सेव हो गया')
-                          : L('Saving', 'Saving', 'सेव हो रहा है')}
-                  </span>
-                </span>
-              )}
+            <div className="flex items-center gap-2">
+              <h1 className="text-[15px] sm:text-base font-extrabold tracking-tight text-ink truncate max-w-[9rem] sm:max-w-xs">{profile.name || 'Dukaan Saathi'}</h1>
+              <span title={accountEmail} className={`ds-chip ring-1 ring-inset shrink-0 ${sync.icon ? 'px-1 sm:px-2' : ''} ${sync.cls}`}>
+                {sync.icon}
+                <span className={sync.icon ? 'hidden sm:inline' : ''}>{sync.text}</span>
+              </span>
             </div>
-            <p className="text-xs text-emerald-200/80 truncate">
-              {profile.owner ? `${profile.owner} • ` : ''}
-              {space === 'self'
-                ? L('Apna hisaab', 'Personal money', 'अपना हिसाब')
-                : L('Bolo. Photo kheencho. Paisa pao.', 'Speak. Snap. Get paid.', 'बोलो। फ़ोटो खींचो। पैसा पाओ।')}
+            <p className="hidden sm:block text-xs text-muted truncate">
+              {profile.owner ? `${profile.owner} · ` : ''}
+              {space === 'self' ? L('Apna hisaab', 'Personal money', 'अपना हिसाब') : L('Bolo. Photo kheencho. Paisa pao.', 'Speak. Snap. Get paid.', 'बोलो। फ़ोटो खींचो। पैसा पाओ।')}
             </p>
           </div>
         </div>
 
-        {/* Action Controls */}
-        <div className="flex items-center gap-2 flex-shrink-0">
-          {/* Apna | Dukaan: switch between the owner's own money and the shop */}
-          <div className="flex items-center bg-emerald-950/70 p-0.5 rounded-xl border border-emerald-800 text-xs font-black">
+        {/* Actions */}
+        <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+          {/* Apna | Dukaan */}
+          <div className="flex items-center bg-surface-2 p-1 rounded-xl border border-line text-xs font-bold" role="group" aria-label={L('Jagah chunein', 'Choose space', 'जगह चुनें')}>
             {([
               ['self', L('Apna', 'Personal', 'अपना'), UserIcon],
-              ['business', L('Dukaan', 'Shop', 'दुकान'), StoreIcon],
+              ['business', L('Dukaan', 'Shop', 'दुकान'), Store],
             ] as const).map(([id, label, Icon]) => (
               <button
                 key={id}
                 onClick={() => onSpaceChange(id)}
-                className={`relative flex items-center gap-1 px-2.5 py-1.5 rounded-lg transition-colors ${
-                  space === id ? (id === 'self' ? 'bg-indigo-500 text-white' : 'bg-[#25D366] text-[#0B3D2E]') : 'text-emerald-200 hover:text-white'
+                className={`relative flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-colors ${
+                  space === id
+                    ? id === 'self'
+                      ? 'bg-indigo-600 text-white shadow-sm'
+                      : 'bg-brand-900 text-white shadow-sm'
+                    : 'text-muted hover:text-ink'
                 }`}
                 aria-pressed={space === id}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 hidden sm:block" />
                 <span>{label}</span>
                 {id === 'self' && selfDueCount > 0 && space !== 'self' && (
                   <span className="absolute -top-1.5 -right-1.5 text-[9px] bg-rose-500 text-white rounded-full px-1 leading-4">{selfDueCount}</span>
@@ -122,73 +127,67 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             ))}
           </div>
+
+          {mode === 'demo' && (
+            <button onClick={onOpenDemoGuide} className="ds-btn px-2.5 py-1.5 text-xs bg-amber text-brand-900 hover:bg-amber-dark" title="Demo guide">
+              <PlayCircle className="w-4 h-4" />
+              <span className="hidden sm:inline">Demo Guide</span>
+            </button>
+          )}
+
+          {onOpenNotifications && (
+            <button onClick={onOpenNotifications} className="ds-icon-btn relative" aria-label={L(`Naye khate: ${notifCount}`, `New accounts: ${notifCount}`, `नए खाते: ${notifCount}`)} title={L('QR se naye khate', 'New QR accounts', 'QR से नए खाते')}>
+              <Bell className="w-5 h-5" />
+              {notifCount > 0 && <span className="absolute top-0.5 right-0.5 min-w-4 h-4 px-1 rounded-full bg-rose-500 text-white text-[10px] font-black leading-4 text-center ring-2 ring-white">{notifCount > 9 ? '9+' : notifCount}</span>}
+            </button>
+          )}
+
+          {/* Language menu */}
+          <div className="relative" ref={langRef}>
+            <button
+              onClick={() => setLangOpen((v) => !v)}
+              className="ds-icon-btn w-auto px-2 gap-1 text-xs font-bold text-ink"
+              aria-haspopup="menu"
+              aria-expanded={langOpen}
+              aria-label={L('Bhasha', 'Language', 'भाषा')}
+            >
+              <Languages className="w-4 h-4 text-muted" />
+              <span className="hidden sm:inline">{LANGS.find((l) => l.id === language)?.short}</span>
+            </button>
+            {langOpen && (
+              <div role="menu" className="absolute right-0 mt-2 w-40 ds-card p-1.5 shadow-[var(--shadow-raised)] ds-fade-in z-40">
+                {LANGS.map((l) => (
+                  <button
+                    key={l.id}
+                    role="menuitemradio"
+                    aria-checked={language === l.id}
+                    onClick={() => {
+                      onLanguageChange(l.id);
+                      setLangOpen(false);
+                    }}
+                    className={`w-full flex items-center justify-between px-3 py-2 rounded-lg text-sm ${language === l.id ? 'bg-brand-50 text-brand-900 font-bold' : 'text-ink hover:bg-surface-2'}`}
+                  >
+                    {l.label}
+                    {language === l.id && <Check className="w-4 h-4 text-brand" />}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
           {onOpenChat && (
-            <button onClick={onOpenChat} className="lg:hidden p-1.5 rounded-lg hover:bg-white/10" title="Saathi chat" aria-label="Saathi chat">
+            <button onClick={onOpenChat} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title="Saathi chat" aria-label="Saathi chat">
               <MessageCircle className="w-5 h-5" />
             </button>
           )}
           {onOpenSettings && (
-            <button onClick={onOpenSettings} className="lg:hidden p-1.5 rounded-lg hover:bg-white/10" title="Settings" aria-label="Settings">
+            <button onClick={onOpenSettings} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title="Settings" aria-label="Settings">
               <Settings className="w-5 h-5" />
             </button>
           )}
-          <button onClick={onLogout} className="p-1.5 rounded-lg hover:bg-white/10" title={mode === 'demo' ? 'Demo band karein' : 'Logout'} aria-label="Logout">
+          <button onClick={onLogout} className="ds-icon-btn hidden sm:inline-flex" title={mode === 'demo' ? L('Demo band karein', 'Exit demo', 'डेमो बंद करें') : 'Logout'} aria-label="Logout">
             <LogOut className="w-5 h-5" />
           </button>
-          {/* Demo Guide: only in demo mode */}
-          {mode === 'demo' && (
-          <button
-            onClick={onOpenDemoGuide}
-            className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-[#F5A623] hover:bg-[#e09315] text-[#0B3D2E] font-semibold text-xs transition-transform active:scale-95 shadow-sm"
-            title="Start 2-minute competition walkthrough"
-          >
-            <PlayCircle className="w-4 h-4 fill-[#0B3D2E] text-[#F5A623]" />
-            <span className="hidden sm:inline">Demo Guide</span>
-            <span className="sm:hidden">Demo</span>
-          </button>
-          )}
-
-          {/* Language: one cycling button on phones, full toggle on bigger screens */}
-          <button
-            onClick={() => onLanguageChange(language === 'hinglish' ? 'hindi' : language === 'hindi' ? 'english' : 'hinglish')}
-            className="sm:hidden px-2 py-1.5 rounded-lg bg-emerald-950/70 border border-emerald-800 text-xs font-bold"
-            aria-label="Bhasha badlein"
-          >
-            {language === 'hinglish' ? 'Hi-En' : language === 'hindi' ? 'हिं' : 'EN'}
-          </button>
-          <div className="hidden sm:flex items-center bg-emerald-950/70 p-0.5 rounded-lg border border-emerald-800 text-xs">
-            <Globe className="w-3.5 h-3.5 text-emerald-400 ml-1.5 mr-0.5" />
-            <button
-              onClick={() => onLanguageChange('hinglish')}
-              className={`px-2 py-1 rounded-md transition-colors ${
-                language === 'hinglish'
-                  ? 'bg-[#25D366] text-[#0B3D2E] font-bold shadow-xs'
-                  : 'text-emerald-200 hover:text-white'
-              }`}
-            >
-              Hinglish
-            </button>
-            <button
-              onClick={() => onLanguageChange('hindi')}
-              className={`px-2 py-1 rounded-md transition-colors ${
-                language === 'hindi'
-                  ? 'bg-[#25D366] text-[#0B3D2E] font-bold shadow-xs'
-                  : 'text-emerald-200 hover:text-white'
-              }`}
-            >
-              हिंदी
-            </button>
-            <button
-              onClick={() => onLanguageChange('english')}
-              className={`px-2 py-1 rounded-md transition-colors ${
-                language === 'english'
-                  ? 'bg-[#25D366] text-[#0B3D2E] font-bold shadow-xs'
-                  : 'text-emerald-200 hover:text-white'
-              }`}
-            >
-              EN
-            </button>
-          </div>
         </div>
       </div>
     </header>

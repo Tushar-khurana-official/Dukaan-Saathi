@@ -42,10 +42,10 @@ export const StatementPage: React.FC<{ token: string }> = ({ token }) => {
   }, [upi]);
 
   return (
-    <div className="min-h-screen bg-[#F2F8F5] text-[#123D31] flex justify-center p-4">
+    <div className="min-h-screen bg-canvas text-ink flex justify-center p-4">
       <div className="w-full max-w-md space-y-4">
-        <header className="bg-[#0B3D2E] text-white rounded-3xl p-5 flex items-center gap-3">
-          <div className="w-11 h-11 rounded-2xl bg-[#25D366] text-[#0B3D2E] flex items-center justify-center shrink-0">
+        <header className="bg-brand-900 text-white rounded-3xl p-5 flex items-center gap-3">
+          <div className="w-11 h-11 rounded-2xl bg-wa text-brand-900 flex items-center justify-center shrink-0">
             <Store className="w-6 h-6" />
           </div>
           <div className="min-w-0">
@@ -59,12 +59,12 @@ export const StatementPage: React.FC<{ token: string }> = ({ token }) => {
             <AlertTriangle className="w-5 h-5 shrink-0" /> {error}
           </p>
         )}
-        {!data && !error && <p className="text-center text-sm font-bold text-[#1F7A5C] py-10">Khata khul raha hai...</p>}
+        {!data && !error && <p className="text-center text-sm font-bold text-brand py-10">Khata khul raha hai...</p>}
 
         {data && (
           <>
-            <section className="bg-white rounded-3xl p-5 border border-emerald-100 text-center">
-              <p className="text-xs text-[#5F7A6E]">Namaste {data.customer.name} ji, aapka kul baaki</p>
+            <section className="bg-white rounded-3xl p-5 border border-line text-center">
+              <p className="text-xs text-muted">Namaste {data.customer.name} ji, aapka kul baaki</p>
               <p className={`text-4xl font-black mt-1 ${data.balance_paise > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>
                 {formatPaise(Math.max(0, data.balance_paise))}
               </p>
@@ -76,7 +76,7 @@ export const StatementPage: React.FC<{ token: string }> = ({ token }) => {
                 <div className="mt-4 space-y-3">
                   <a
                     href={upi}
-                    className="block w-full py-3 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-sm"
+                    className="block w-full py-3 rounded-xl bg-wa text-brand-900 font-black text-sm"
                   >
                     UPI se {formatPaise(data.balance_paise)} chukayein
                   </a>
@@ -88,7 +88,7 @@ export const StatementPage: React.FC<{ token: string }> = ({ token }) => {
               )}
             </section>
 
-            <section className="bg-white rounded-3xl p-5 border border-emerald-100">
+            <section className="bg-white rounded-3xl p-5 border border-line">
               <h2 className="text-xs font-bold uppercase tracking-wider mb-3">
                 Saari entries ({data.total_entries})
               </h2>

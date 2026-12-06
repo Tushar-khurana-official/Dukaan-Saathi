@@ -11,6 +11,7 @@ import {
   ArrowUpRight,
   Send,
   QrCode,
+  BookOpen,
   Edit,
   Trash2,
   X,
@@ -25,6 +26,7 @@ import {
   Store,
   User,
 } from 'lucide-react';
+import { PageHeader } from '../ui';
 import { Bill, Book, Customer, Language, ReminderLog, ShopProfile, Transaction } from '../../types';
 import { ExpenseBook } from './ExpenseBook';
 import { ExcelExportButton } from '../common/ExcelExportButton';
@@ -330,7 +332,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
   // The Apna (personal) space is switched from the header; here: customer khata | shop expenses.
   const bookSwitch = (
-    <div className="inline-flex p-1 rounded-2xl bg-white border border-emerald-100 shadow-xs w-fit text-xs">
+    <div className="ds-card inline-flex p-1 w-fit text-xs">
       {([
         ['grahak', L('Grahak khata', 'Customer ledger', 'ग्राहक खाता'), User],
         ['kharcha', L('Dukaan kharcha', 'Shop expenses', 'दुकान खर्चा'), Store],
@@ -341,7 +343,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             setBook('business');
             setBizTab(id);
           }}
-          className={`px-4 py-2 rounded-xl font-black flex items-center gap-1.5 ${bizTab === id ? 'bg-[#0B3D2E] text-white shadow-xs' : 'text-[#5F7A6E] hover:text-[#0B3D2E]'}`}
+          className={`px-4 py-2 rounded-xl font-black flex items-center gap-1.5 ${bizTab === id ? 'bg-brand-900 text-white shadow-xs' : 'text-muted hover:text-brand-900'}`}
         >
           <Icon className="w-4 h-4" /> {label}
         </button>
@@ -351,7 +353,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
   if (book === 'self' || bizTab === 'kharcha') {
     return (
-      <div className="space-y-4 max-w-3xl mx-auto pb-24 lg:pb-12">
+      <div className="space-y-4 max-w-3xl mx-auto">
         {bookSwitch}
         <ExpenseBook
           key={book}
@@ -365,44 +367,43 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   }
 
   return (
-    <div className="space-y-4 max-w-5xl mx-auto pb-24 lg:pb-12 animate-in fade-in duration-150">
+    <div className="space-y-4 ">
       {bookSwitch}
-      {/* Search & Header */}
-      <div className="flex flex-col sm:flex-row gap-3 sm:items-center justify-between">
-        <div>
-          <h2 className="text-xl font-black text-[#0B3D2E] tracking-tight">{L('Grahak Khata', 'Customer Ledger', 'ग्राहक खाता')}</h2>
-          <p className="text-xs text-[#5F7A6E]">
-            {L(`${customers.length} grahak • udhaar aur vasooli`, `${customers.length} customers • credit and payments`, `${customers.length} ग्राहक • उधार और वसूली`)}
-          </p>
-        </div>
-
-        <div className="flex gap-2 w-full sm:w-auto">
-          <ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} />
-          <button
-            onClick={() => setIsAddCustomerOpen(true)}
-            className="flex-1 sm:flex-none flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#0B3D2E] hover:bg-[#124b39] text-white text-xs font-bold shadow-xs active:scale-95 transition-all"
-          >
-            <UserPlus className="w-4 h-4" />
-            <span>{t.addCustomerBtn}</span>
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        icon={BookOpen}
+        title={L('Grahak khata', 'Customer ledger', 'ग्राहक खाता')}
+        subtitle={L(`${customers.length} grahak · udhaar aur vasooli`, `${customers.length} customers · credit and payments`, `${customers.length} ग्राहक · उधार और वसूली`)}
+        actions={
+          <>
+            {onOpenShopQr && (
+              <button onClick={onOpenShopQr} className="ds-btn ds-btn-secondary" title={L('Grahak QR scan karke khud khata kholein', 'Customers scan to open their own account', 'ग्राहक QR स्कैन करके खाता खोलें')}>
+                <QrCode className="w-4 h-4" /> <span className="hidden sm:inline">{L('Khata QR', 'Join QR', 'खाता QR')}</span>
+              </button>
+            )}
+            <ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} />
+            <button onClick={() => setIsAddCustomerOpen(true)} className="ds-btn ds-btn-primary">
+              <UserPlus className="w-4 h-4" />
+              <span>{t.addCustomerBtn}</span>
+            </button>
+          </>
+        }
+      />
 
       {/* Money at a glance */}
       {customers.length > 0 && (
         <div className="grid grid-cols-3 gap-2.5">
           <button onClick={() => setFilterType('highest')} className="bg-white p-3 rounded-2xl border border-rose-100 text-left shadow-xs">
-            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('Kul baaki', 'Total due', 'कुल बाकी')}</span>
+            <span className="text-[10px] sm:text-xs font-semibold text-muted block">{L('Kul baaki', 'Total due', 'कुल बाकी')}</span>
             <span className="text-base sm:text-xl font-black text-rose-600">{formatPaise(summary.due)}</span>
             <span className="text-[10px] text-gray-500 block">{L(`${summary.dueCount} grahak se`, `from ${summary.dueCount} customers`, `${summary.dueCount} ग्राहकों से`)}</span>
           </button>
           <button onClick={() => setFilterType('overdue')} className="bg-white p-3 rounded-2xl border border-amber-200 text-left shadow-xs">
-            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('30+ din purana', 'Older than 30 days', '30+ दिन पुराना')}</span>
+            <span className="text-[10px] sm:text-xs font-semibold text-muted block">{L('30+ din purana', 'Older than 30 days', '30+ दिन पुराना')}</span>
             <span className="text-base sm:text-xl font-black text-amber-700">{formatPaise(summary.old)}</span>
             <span className="text-[10px] text-gray-500 block">{L(`${summary.oldCount} grahak • pehle inse maangein`, `${summary.oldCount} customers • ask these first`, `${summary.oldCount} ग्राहक • पहले इनसे माँगें`)}</span>
           </button>
-          <button onClick={() => setFilterType('settled')} className="bg-white p-3 rounded-2xl border border-emerald-100 text-left shadow-xs">
-            <span className="text-[10px] sm:text-xs font-semibold text-[#5F7A6E] block">{L('Advance jama', 'Advance held', 'एडवांस जमा')}</span>
+          <button onClick={() => setFilterType('settled')} className="ds-card p-3 text-left">
+            <span className="text-[10px] sm:text-xs font-semibold text-muted block">{L('Advance jama', 'Advance held', 'एडवांस जमा')}</span>
             <span className="text-base sm:text-xl font-black text-emerald-700">{formatPaise(summary.advance)}</span>
             <span className="text-[10px] text-gray-500 block">{L('grahakon ka aapke paas', 'customers paid ahead', 'ग्राहकों का आपके पास')}</span>
           </button>
@@ -418,7 +419,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder={L('Naam, mobile ya pata search karein...', 'Search name, phone or address...', 'नाम, मोबाइल या पता खोजें...')}
-            className="w-full pl-10 pr-9 py-2.5 rounded-2xl bg-white border border-emerald-100 text-sm text-[#123D31] focus:outline-none focus:ring-2 focus:ring-[#25D366] shadow-xs"
+            className="ds-card w-full pl-10 pr-9 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-wa"
           />
           {searchQuery && (
             <button onClick={() => setSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label="Clear">
@@ -428,15 +429,15 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         </div>
         <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar text-xs">
           {([
-            ['all', `${L('Sab', 'All', 'सभी')} (${customers.length})`, 'bg-[#0B3D2E] text-white'],
+            ['all', `${L('Sab', 'All', 'सभी')} (${customers.length})`, 'bg-brand-900 text-white'],
             ['overdue', L('30+ din', 'Overdue 30d+', '30+ दिन'), 'bg-rose-600 text-white'],
-            ['highest', L('Sabse zyada baaki', 'Highest due', 'सबसे ज़्यादा बाकी'), 'bg-[#F5A623] text-[#0B3D2E]'],
-            ['settled', L('Chukta', 'Settled', 'चुकता'), 'bg-[#1F7A5C] text-white'],
+            ['highest', L('Sabse zyada baaki', 'Highest due', 'सबसे ज़्यादा बाकी'), 'bg-amber text-brand-900'],
+            ['settled', L('Chukta', 'Settled', 'चुकता'), 'bg-brand text-white'],
           ] as const).map(([k, label, on]) => (
             <button
               key={k}
               onClick={() => setFilterType(k)}
-              className={`px-3 py-2 rounded-xl font-bold whitespace-nowrap border ${filterType === k ? `${on} border-transparent` : 'bg-white text-gray-600 border-emerald-100 hover:bg-emerald-50'}`}
+              className={`px-3 py-2 rounded-xl font-bold whitespace-nowrap border ${filterType === k ? `${on} border-transparent` : 'bg-white text-gray-600 border-line hover:bg-emerald-50'}`}
             >
               {label}
             </button>
@@ -446,14 +447,14 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
       {/* Customers: one per row */}
       {filteredCustomers.length > 0 && (
-        <div className="bg-white rounded-3xl border border-emerald-100 shadow-xs overflow-hidden">
-          <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-3 px-4 py-2.5 bg-[#F2F8F5] text-[11px] font-bold text-[#5F7A6E] uppercase tracking-wide">
+        <div className="ds-card overflow-hidden">
+          <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-3 px-4 py-2.5 bg-canvas text-[11px] font-bold text-muted uppercase tracking-wide">
             <span>{L('Grahak', 'Customer', 'ग्राहक')}</span>
             <span>{L('Haal', 'Status', 'स्थिति')}</span>
             <span className="text-right">{L('Baaki', 'Due', 'बाकी')}</span>
             <span className="w-[214px] text-right">{L('Jaldi entry', 'Quick entry', 'जल्दी एंट्री')}</span>
           </div>
-          <ul className="divide-y divide-emerald-50">
+          <ul className="divide-y divide-line">
             {filteredCustomers.map((cust) => {
               const info = customerBalances.get(cust.id);
               const balance = info?.balance || 0;
@@ -481,15 +482,15 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 <li
                   key={cust.id}
                   onClick={() => setSelectedCustomer(cust)}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center px-4 py-3 hover:bg-[#F7FBF9] cursor-pointer"
+                  className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center px-4 py-3 hover:bg-surface-2 cursor-pointer"
                 >
                   <div className="flex items-center gap-3 min-w-0">
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white text-xs shrink-0 ${cust.avatar_color || 'bg-emerald-700'}`}>
                       {cust.name.substring(0, 2).toUpperCase()}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-[#123D31] truncate">{cust.name}</p>
-                      <p className="text-[11px] text-[#5F7A6E] truncate">
+                      <p className="text-sm font-extrabold text-ink truncate">{cust.name}</p>
+                      <p className="text-[11px] text-muted truncate">
                         {cust.note && cust.note !== 'General customer' ? cust.note : L('Grahak', 'Customer', 'ग्राहक')}
                         {cust.phone ? ` • ${cust.phone}` : ''}
                       </p>
@@ -512,7 +513,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     <button onClick={quick('credit')} className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 text-[11px] font-black hover:bg-rose-100">
                       + {L('Udhaar', 'Credit', 'उधार')}
                     </button>
-                    <button onClick={quick('payment')} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-100 text-[11px] font-black hover:bg-emerald-100">
+                    <button onClick={quick('payment')} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-line text-[11px] font-black hover:bg-emerald-100">
                       + {L('Jama', 'Paid', 'जमा')}
                     </button>
                     <ChevronRight className="w-4 h-4 text-gray-300 hidden sm:block" />
@@ -525,18 +526,18 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       )}
 
       {filteredCustomers.length === 0 && (
-        <div className="p-8 bg-white rounded-3xl text-center border border-emerald-100 space-y-2">
-          <p className="text-sm font-bold text-[#123D31]">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
-          <p className="text-xs text-[#5F7A6E]">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
+        <div className="p-8 bg-white rounded-3xl text-center border border-line space-y-2">
+          <p className="text-sm font-bold text-ink">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
+          <p className="text-xs text-muted">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
         </div>
       )}
 
       {/* Customer Detail Drawer / Modal */}
       {selectedCustomer && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
-          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border border-emerald-100 flex flex-col max-h-[92vh]">
+          <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border border-line flex flex-col max-h-[92vh]">
             {/* Header */}
-            <div className="bg-[#0B3D2E] text-white p-5 flex items-center justify-between">
+            <div className="bg-brand-900 text-white p-5 flex items-center justify-between">
               <div className="flex items-center gap-3">
                 <div
                   className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-white text-base ${
@@ -558,10 +559,10 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       }}
                       className="space-y-1.5"
                     >
-                      <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-2 py-1 rounded-lg text-[#123D31] text-sm font-bold" />
-                      <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="Pata / note" className="w-full px-2 py-1 rounded-lg text-[#123D31] text-xs" />
+                      <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-2 py-1 rounded-lg text-ink text-sm font-bold" />
+                      <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="Pata / note" className="w-full px-2 py-1 rounded-lg text-ink text-xs" />
                       <div className="flex gap-1.5">
-                        <button type="submit" className="px-3 py-1 rounded-lg bg-[#25D366] text-[#0B3D2E] text-xs font-bold">Save</button>
+                        <button type="submit" className="px-3 py-1 rounded-lg bg-wa text-brand-900 text-xs font-bold">Save</button>
                         <button type="button" onClick={() => setIsEditingCustomer(false)} className="px-3 py-1 rounded-lg bg-white/15 text-xs font-bold">Cancel</button>
                       </div>
                     </form>
@@ -605,9 +606,9 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             {/* Modal Body */}
             <div className="p-5 overflow-y-auto space-y-4">
               {/* Hero Balance Card */}
-              <div className="p-4 rounded-2xl bg-[#F2F8F5] border border-emerald-100 flex items-center justify-between">
+              <div className="p-4 rounded-2xl bg-canvas border border-line flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-semibold text-[#5F7A6E]">Kul Baaki Hisab</span>
+                  <span className="text-xs font-semibold text-muted">Kul Baaki Hisab</span>
                   <div className="text-2xl font-black text-rose-600 tracking-tight">
                     {formatPaise(selectedBalance)}
                   </div>
@@ -656,7 +657,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     setTxType('payment');
                     setIsAddTxOpen(true);
                   }}
-                  className="py-2.5 px-3 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-[#0B3D2E] font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
+                  className="py-2.5 px-3 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <ArrowDownLeft className="w-4 h-4" />
                   <span>Jama Karein</span>
@@ -665,7 +666,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 <button
                   onClick={() => onOpenUpiQr(selectedCustomer.name, selectedBalance)}
                   disabled={selectedBalance <= 0}
-                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-emerald-50 text-[#0B3D2E] font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-200 disabled:opacity-40"
+                  className="py-2.5 px-3 rounded-xl bg-white hover:bg-emerald-50 text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 border border-line-strong disabled:opacity-40"
                 >
                   <QrCode className="w-4 h-4" />
                   <span>UPI QR</span>
@@ -675,7 +676,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   onClick={handleWhatsAppReminder}
                   disabled={selectedBalance <= 0}
                   title={selectedCustomer.phone ? 'WhatsApp mein reminder kholein' : 'WhatsApp khulega, contact aap chunenge'}
-                  className="py-2.5 px-3 rounded-xl bg-[#1F7A5C] hover:bg-[#19654c] text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-40"
+                  className="py-2.5 px-3 rounded-xl bg-brand hover:bg-brand-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-40"
                 >
                   <Send className="w-4 h-4" />
                   <span>WhatsApp</span>
@@ -683,10 +684,10 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               </div>
 
               {/* Phone & consent (DPDP) */}
-              <div className="p-3 rounded-2xl border border-emerald-100 bg-white text-xs space-y-2">
+              <div className="p-3 rounded-2xl border border-line bg-white text-xs space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="font-bold text-[#123D31] flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-[#1F7A5C]" /> Phone aur sehmati
+                  <span className="font-bold text-ink flex items-center gap-1">
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand" /> Phone aur sehmati
                   </span>
                   {selectedCustomer.consent_given_at ? (
                     <button
@@ -702,7 +703,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     </button>
                   ) : (
                     !isConsentFormOpen && (
-                      <button onClick={() => setIsConsentFormOpen(true)} className="text-[#1F7A5C] font-bold hover:underline">
+                      <button onClick={() => setIsConsentFormOpen(true)} className="text-brand font-bold hover:underline">
                         + Number jodein
                       </button>
                     )
@@ -718,7 +719,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       value={consentPhone}
                       onChange={(e) => setConsentPhone(e.target.value)}
                       placeholder="10 digit mobile number"
-                      className="w-full p-2 rounded-lg border border-emerald-200"
+                      className="w-full p-2 rounded-lg border border-line-strong"
                     />
                     <label className="flex items-start gap-2 text-[11px] text-gray-700">
                       <input type="checkbox" checked={consentChecked} onChange={(e) => setConsentChecked(e.target.checked)} className="mt-0.5" />
@@ -726,7 +727,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     </label>
                     {formError && <p className="text-[11px] text-rose-600 font-bold">{formError}</p>}
                     <div className="flex gap-2">
-                      <button type="submit" className="flex-1 py-1.5 rounded-lg bg-[#0B3D2E] text-white font-bold">Save</button>
+                      <button type="submit" className="flex-1 py-1.5 rounded-lg bg-brand-900 text-white font-bold">Save</button>
                       <button type="button" onClick={() => setIsConsentFormOpen(false)} className="px-3 py-1.5 rounded-lg bg-gray-100 font-bold">Cancel</button>
                     </div>
                   </form>
@@ -735,7 +736,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
               {/* Receipt for the entry just saved */}
               {lastReceipt && lastReceipt.customerId === selectedCustomer.id && (
-                <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs flex items-center justify-between gap-2">
+                <div className="p-3 rounded-2xl bg-emerald-50 border border-line-strong text-xs flex items-center justify-between gap-2">
                   <span className="font-bold text-emerald-900">
                     Entry save ho gayi. Naya baaki {formatPaise(Math.max(0, lastReceipt.balancePaise))}.
                   </span>
@@ -754,7 +755,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                         if (url) window.open(url, '_blank', 'noopener');
                         setLastReceipt(null);
                       }}
-                      className="px-3 py-1.5 rounded-lg bg-[#25D366] text-[#0B3D2E] font-bold shrink-0"
+                      className="px-3 py-1.5 rounded-lg bg-wa text-brand-900 font-bold shrink-0"
                     >
                       Receipt bhejein
                     </button>
@@ -779,7 +780,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
               {/* Transactions Timeline */}
               <div>
-                <h4 className="text-xs font-bold text-[#123D31] uppercase tracking-wider mb-2.5">
+                <h4 className="text-xs font-bold text-ink uppercase tracking-wider mb-2.5">
                   {t.transactionsTimeline} ({selectedTxHistory.length})
                 </h4>
 
@@ -804,7 +805,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                             )}
                           </div>
                           <div>
-                            <p className="font-bold text-[#123D31]">{tx.note || 'Saman'}</p>
+                            <p className="font-bold text-ink">{tx.note || 'Saman'}</p>
                             <p className="text-[10px] text-gray-400">
                               {formatRelativeDate(tx.confirmed_at, language)} • {tx.source}
                             </p>
@@ -844,7 +845,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
             {/* Footer with Delete / Manage */}
             <div className="p-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center text-xs">
-              <button onClick={handleExportCustomer} className="text-[#1F7A5C] hover:underline font-bold flex items-center gap-1">
+              <button onClick={handleExportCustomer} className="text-brand hover:underline font-bold flex items-center gap-1">
                 <Download className="w-3.5 h-3.5" />
                 <span>Grahak ka data export</span>
               </button>
@@ -870,10 +871,10 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveTransaction}
-            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-emerald-100 p-5 space-y-4"
+            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#0B3D2E]">
+              <h3 className="font-extrabold text-sm text-brand-900">
                 {txType === 'credit' ? 'Naya Udhaar Jodein (+)' : 'Payment Jama Karein (-)'}
               </h3>
               <button
@@ -885,8 +886,8 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               </button>
             </div>
 
-            <p className="text-xs text-[#5F7A6E]">
-              Grahak: <span className="font-bold text-[#123D31]">{selectedCustomer.name}</span>
+            <p className="text-xs text-muted">
+              Grahak: <span className="font-bold text-ink">{selectedCustomer.name}</span>
             </p>
 
             <div>
@@ -898,7 +899,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 value={txAmount}
                 onChange={(e) => setTxAmount(e.target.value)}
                 placeholder="₹ 500"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-lg font-black text-[#0B3D2E] focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-lg font-black text-brand-900 focus:outline-none focus:ring-2 focus:ring-wa"
                 autoFocus
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
@@ -907,7 +908,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     key={`${r}-${i}`}
                     type="button"
                     onClick={() => setTxAmount(String(r))}
-                    className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-emerald-100 text-[11px] font-bold text-[#0B3D2E] hover:bg-emerald-100"
+                    className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-line text-[11px] font-bold text-brand-900 hover:bg-emerald-100"
                   >
                     {txType === 'payment' && i === 0 && selectedBalance > 0 ? `Poora ₹${r}` : `₹${r}`}
                   </button>
@@ -929,7 +930,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 value={txNote}
                 onChange={(e) => setTxNote(e.target.value)}
                 placeholder="e.g. Atta, Doodh, Cheeni"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {(txType === 'credit' ? ['Ration', 'Doodh', 'Atta', 'Tel', 'Cheeni', 'Sabzi'] : ['Cash', 'UPI', 'PhonePe', 'Paytm']).map((n) => (
@@ -949,7 +950,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             <div className="flex gap-2 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold text-xs"
+                className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
                 Save Karein
               </button>
@@ -970,10 +971,10 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveCustomer}
-            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-emerald-100 p-5 space-y-4"
+            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-[#0B3D2E]">Naya Grahak Register Karein</h3>
+              <h3 className="font-extrabold text-sm text-brand-900">Naya Grahak Register Karein</h3>
               <button
                 type="button"
                 onClick={() => setIsAddCustomerOpen(false)}
@@ -991,7 +992,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 value={newCustName}
                 onChange={(e) => setNewCustName(e.target.value)}
                 placeholder="e.g. Rakesh Sharma (Gali 4)"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs font-bold focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-bold focus:outline-none focus:ring-2 focus:ring-wa"
                 autoFocus
               />
               {newCustName.trim() && duplicateOf(newCustName) && (
@@ -1008,7 +1009,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 value={newCustPhone}
                 onChange={(e) => setNewCustPhone(e.target.value)}
                 placeholder="Optional — sirf grahak ki sehmati se"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
               {newCustPhone.trim() && (
                 <label className="flex items-start gap-2 mt-2 text-[11px] text-gray-700">
@@ -1025,7 +1026,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 value={newCustNote}
                 onChange={(e) => setNewCustNote(e.target.value)}
                 placeholder="e.g. House No. 12, Teacher"
-                className="w-full p-2.5 rounded-xl border border-emerald-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#25D366]"
+                className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
             </div>
 
@@ -1033,7 +1034,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             <div className="flex gap-2 pt-2">
               <button
                 type="submit"
-                className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold text-xs"
+                className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
                 Register Karein
               </button>

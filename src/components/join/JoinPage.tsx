@@ -105,7 +105,7 @@ export const JoinPage: React.FC<{ token: string }> = ({ token }) => {
   return (
     <div className="min-h-screen bg-[var(--ds-bg)] flex items-center justify-center p-4 text-[var(--ds-ink)]">
       <div className="w-full max-w-sm bg-white rounded-[28px] shadow-[0_20px_60px_-20px_rgba(6,78,59,0.35)] border border-[var(--ds-line)] overflow-hidden">
-        <div className="bg-gradient-to-br from-[#064E3B] to-[#047857] text-white p-6 text-center">
+        <div className="bg-gradient-to-br from-brand-900 to-[#047857] text-white p-6 text-center">
           <div className="w-12 h-12 rounded-2xl bg-white/15 ring-1 ring-white/25 mx-auto flex items-center justify-center mb-3">
             <Store className="w-6 h-6" />
           </div>
@@ -133,7 +133,7 @@ export const JoinPage: React.FC<{ token: string }> = ({ token }) => {
               <div className="space-y-2">
                 <a
                   href={`https://wa.me/91${done.owner_phone}?text=${encodeURIComponent(confirmText)}`}
-                  className="w-full py-3 rounded-xl bg-[#25D366] text-[#053B2A] font-black flex items-center justify-center gap-2"
+                  className="w-full py-3 rounded-xl bg-wa text-[#053B2A] font-black flex items-center justify-center gap-2"
                 >
                   <MessageCircle className="w-5 h-5" /> WhatsApp par dukaan ko confirm bhejein
                 </a>
@@ -175,11 +175,13 @@ export const JoinPage: React.FC<{ token: string }> = ({ token }) => {
                 />
                 {!phoneErr && <span className="px-3 flex items-center text-emerald-600" aria-label="valid">✓</span>}
               </div>
-              {touchedPhone && phoneErr && form.phone && <span className="text-[11px] text-rose-600 font-semibold">{phoneErr}</span>}
+              <span className="block min-h-[2rem] pt-0.5 text-[11px] leading-tight text-rose-600 font-semibold" aria-live="polite">
+                {touchedPhone && phoneErr && form.phone ? phoneErr : ''}
+              </span>
             </label>
 
             {otpRequired && codeSentForThis && (
-              <label className="block p-3 rounded-xl bg-emerald-50 border border-emerald-200">
+              <label className="block p-3 rounded-xl bg-emerald-50 border border-line-strong">
                 <span className="text-xs font-bold">WhatsApp par aaya code · Code sent on WhatsApp</span>
                 <input
                   inputMode="numeric"

@@ -36,11 +36,11 @@ export const GstSettingsCard: React.FC<{ profile: ShopProfile; onUpdateProfile: 
     setMsg({ ok: true, text: 'Save ho gaya' });
   };
 
-  const input = 'w-full p-2.5 rounded-xl border border-emerald-200 text-xs';
+  const input = 'w-full p-2.5 rounded-xl border border-line-strong text-xs';
   return (
-    <form onSubmit={save} className="bg-white p-5 rounded-3xl shadow-xs border border-emerald-100 space-y-3 text-xs">
-      <h3 className="text-sm font-extrabold text-[#0B3D2E] flex items-center gap-2">
-        <ReceiptText className="w-4 h-4 text-[#1F7A5C]" /> Bill aur GST
+    <form onSubmit={save} className="ds-card p-5 space-y-3 text-xs">
+      <h3 className="text-sm font-extrabold text-brand-900 flex items-center gap-2">
+        <ReceiptText className="w-4 h-4 text-brand" /> Bill aur GST
       </h3>
       <label className="block font-bold text-gray-700">
         Dukaan ka pata (bill par chhapega)
@@ -59,7 +59,7 @@ export const GstSettingsCard: React.FC<{ profile: ShopProfile; onUpdateProfile: 
           <label className="block font-bold text-gray-700">
             GSTIN
             <input value={gstin} onChange={(e) => setGstin(e.target.value.toUpperCase())} className={`${input} mt-1 font-mono`} maxLength={15} placeholder="07ABCDE1234F1Z5" />
-            {gstin.length >= 2 && STATES[gstin.slice(0, 2)] && <span className="text-[10px] text-[#5F7A6E] font-normal">Rajya: {STATES[gstin.slice(0, 2)]}</span>}
+            {gstin.length >= 2 && STATES[gstin.slice(0, 2)] && <span className="text-[10px] text-muted font-normal">Rajya: {STATES[gstin.slice(0, 2)]}</span>}
           </label>
         )}
       </div>
@@ -74,7 +74,7 @@ export const GstSettingsCard: React.FC<{ profile: ShopProfile; onUpdateProfile: 
       <label className="block font-bold text-gray-700 sm:w-1/2">
         Bill number ki shuruaat
         <input value={prefix} onChange={(e) => setPrefix(e.target.value)} className={`${input} mt-1`} />
-        <span className="text-[10px] text-[#5F7A6E] font-normal">
+        <span className="text-[10px] text-muted font-normal">
           Agla bill: {(prefix || 'B').toUpperCase()}-{String(profile.next_bill_no ?? 1).padStart(4, '0')}
         </span>
       </label>
@@ -83,7 +83,7 @@ export const GstSettingsCard: React.FC<{ profile: ShopProfile; onUpdateProfile: 
         format apne CA se confirm kar lein.
       </p>
       {msg && <p className={`font-bold ${msg.ok ? 'text-emerald-700' : 'text-rose-600'}`}>{msg.text}</p>}
-      <button type="submit" className="px-4 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold">Save</button>
+      <button type="submit" className="px-4 py-2.5 rounded-xl bg-brand-900 text-white font-bold">Save</button>
     </form>
   );
 };

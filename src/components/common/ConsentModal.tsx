@@ -52,19 +52,19 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm animate-in fade-in">
-      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-y-auto max-h-[calc(100dvh-2rem)] border border-emerald-100 flex flex-col">
+      <div className="bg-white w-full max-w-md rounded-3xl shadow-2xl overflow-y-auto max-h-[calc(100dvh-2rem)] border border-line flex flex-col">
         {/* Header */}
-        <div className="bg-gradient-to-br from-[#0B3D2E] to-[#1F7A5C] text-white px-6 py-4 text-center shrink-0">
+        <div className="bg-gradient-to-br from-brand-900 to-brand text-white px-6 py-4 text-center shrink-0">
           <h2 className="text-xl font-black tracking-tight flex items-center justify-center gap-2">
-            <Store className="w-5 h-5 text-[#25D366]" /> Dukaan Saathi
+            <Store className="w-5 h-5 text-wa" /> Dukaan Saathi
           </h2>
-          <p className="text-[11px] text-[#25D366] font-bold mt-0.5 tracking-wider uppercase">Bolo. Photo kheencho. Paisa wapas pao.</p>
+          <p className="text-[11px] text-wa font-bold mt-0.5 tracking-wider uppercase">Bolo. Photo kheencho. Paisa wapas pao.</p>
         </div>
 
         {/* Content Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-3">
           <div>
-            <label className="block text-xs font-bold text-[#123D31] mb-1">
+            <label className="block text-xs font-bold text-ink mb-1">
               Dukaan Ka Naam (Shop Name)
             </label>
             <input
@@ -73,13 +73,13 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
               placeholder="e.g. Gupta Kirana & General Store"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-[#25D366] text-sm"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm"
             />
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-bold text-[#123D31] mb-1">
+              <label className="block text-xs font-bold text-ink mb-1">
                 Owner Name
               </label>
               <input
@@ -88,17 +88,17 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
                 placeholder="e.g. Ramesh Gupta"
-                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-[#25D366] text-sm"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm"
               />
             </div>
             <div>
-              <label className="block text-xs font-bold text-[#123D31] mb-1">
+              <label className="block text-xs font-bold text-ink mb-1">
                 Bhasha (Language)
               </label>
               <select
                 value={language}
                 onChange={(e) => setLanguage(e.target.value as Language)}
-                className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-[#25D366] text-sm bg-white"
+                className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm bg-white"
               >
                 <option value="hinglish">Hinglish</option>
                 <option value="hindi">हिंदी (Hindi)</option>
@@ -108,7 +108,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
           </div>
 
           <div>
-            <label className="block text-xs font-bold text-[#123D31] mb-1">
+            <label className="block text-xs font-bold text-ink mb-1">
               Dukaan Ki UPI ID (Reminders aur QR ke liye)
             </label>
             <input
@@ -120,24 +120,24 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 setUpiError(false);
               }}
               placeholder="e.g. 9811234567@okaxis ya shop@upi"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-emerald-200 focus:outline-none focus:ring-2 focus:ring-[#25D366] text-sm font-mono"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm font-mono"
             />
-            <p className={`text-[11px] mt-1 ${upiError ? 'text-rose-600 font-bold' : 'text-[#5F7A6E]'}`}>
+            <p className={`text-[11px] mt-1 ${upiError ? 'text-rose-600 font-bold' : 'text-muted'}`}>
               {upiError ? 'UPI ID aisi dikhni chahiye: naam@bank' : 'Grahak ke WhatsApp reminder mein yeh UPI link jud jayega.'}
             </p>
           </div>
 
           {/* DPDP Privacy Consent Checkbox */}
-          <div className="p-3.5 rounded-2xl bg-[#DDF3E7]/60 border border-emerald-200 space-y-2">
+          <div className="p-3.5 rounded-2xl bg-brand-50/60 border border-line-strong space-y-2">
             <div className="flex items-start gap-2.5">
-              <ShieldCheck className="w-5 h-5 text-[#1F7A5C] shrink-0 mt-0.5" />
-              <div className="text-xs text-[#123D31]">
+              <ShieldCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" />
+              <div className="text-xs text-ink">
                 <p className="font-bold mb-0.5">Data ka upyog</p>
-                <p className="text-[#5F7A6E] leading-relaxed">
+                <p className="text-muted leading-relaxed">
                   Grahak ka data sirf udhaar ke hisaab aur payment reminder ke liye. Phone number sirf grahak ki sehmati se.
                 </p>
-                <details className="mt-1 text-[#5F7A6E]">
-                  <summary className="cursor-pointer font-bold text-[#1F7A5C]">Poori jaankari</summary>
+                <details className="mt-1 text-muted">
+                  <summary className="cursor-pointer font-bold text-brand">Poori jaankari</summary>
                   <ul className="leading-relaxed list-disc pl-4 space-y-0.5 mt-1">
                     <li>Login karne par khata server par save hota hai aur sirf aapko dikhta hai. Admin ko sirf totals dikhte hain.</li>
                     <li>Voice/photo samajhne ke liye awaaz, photo aur grahakon ke naam AI (Google Gemini) ko jaate hain — phone number nahi.</li>
@@ -155,11 +155,11 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
               className="flex items-center gap-2 cursor-pointer pt-1"
             >
               {consentAccepted ? (
-                <CheckSquare className="w-5 h-5 text-[#25D366] fill-[#0B3D2E]" />
+                <CheckSquare className="w-5 h-5 text-wa fill-brand-900" />
               ) : (
                 <Square className={`w-5 h-5 ${consentError ? 'text-rose-500' : 'text-emerald-700'}`} />
               )}
-              <span className="text-xs font-bold text-[#123D31]">
+              <span className="text-xs font-bold text-ink">
                 Main samajh gaya/gayi aur sehmat hoon
               </span>
             </label>
@@ -176,7 +176,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
               type="button"
               onClick={() => setMode('demo')}
               className={`p-2.5 rounded-xl border font-bold flex items-center justify-center gap-1.5 ${
-                mode === 'demo' ? 'bg-[#F5A623] border-[#F5A623] text-[#0B3D2E]' : 'bg-white border-gray-200 text-gray-600'
+                mode === 'demo' ? 'bg-amber border-amber text-brand-900' : 'bg-white border-gray-200 text-gray-600'
               }`}
             >
               <Sparkles className="w-4 h-4" /> Demo data (12 grahak)
@@ -185,7 +185,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
               type="button"
               onClick={() => setMode('empty')}
               className={`p-2.5 rounded-xl border font-bold ${
-                mode === 'empty' ? 'bg-[#0B3D2E] border-[#0B3D2E] text-white' : 'bg-white border-gray-200 text-gray-600'
+                mode === 'empty' ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-200 text-gray-600'
               }`}
             >
               Khali khata
@@ -195,7 +195,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
           <div className="pt-1">
             <button
               type="submit"
-              className="w-full py-3.5 px-4 rounded-xl bg-[#0B3D2E] hover:bg-[#124b39] text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md"
+              className="w-full py-3.5 px-4 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md"
             >
               <span>Shuru Karein</span>
               <ArrowRight className="w-4 h-4" />

@@ -41,10 +41,10 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
     <div className="space-y-4">
       <div className={`${card} flex items-center justify-between gap-3`}>
         <div>
-          <p className="text-xs text-[#5F7A6E] font-semibold">Har mahine ke fixed kharche (lagbhag)</p>
-          <p className="text-xl font-black text-[#0B3D2E]">{formatPaise(Math.round(monthlyTotal))}</p>
+          <p className="text-xs text-muted font-semibold">Har mahine ke fixed kharche (lagbhag)</p>
+          <p className="text-xl font-black text-brand-900">{formatPaise(Math.round(monthlyTotal))}</p>
         </div>
-        <button onClick={() => setForm({ title: '', amount: '', category: 'Ghar ka saman', frequency: 'monthly', next_due: today() })} className="px-4 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center gap-1">
+        <button onClick={() => setForm({ title: '', amount: '', category: 'Ghar ka saman', frequency: 'monthly', next_due: today() })} className="px-4 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
           <Plus className="w-4 h-4" /> Bill jodein
         </button>
       </div>
@@ -54,7 +54,7 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
           {!form.id && (
             <div className="flex flex-wrap gap-1.5">
               {PRESETS.map(([t, c]) => (
-                <button key={t} type="button" onClick={() => setForm({ ...form, title: t, category: c })} className="px-2.5 py-1 rounded-full bg-[#F2F8F5] border border-emerald-200 font-bold">
+                <button key={t} type="button" onClick={() => setForm({ ...form, title: t, category: c })} className="px-2.5 py-1 rounded-full bg-canvas border border-line-strong font-bold">
                   {t}
                 </button>
               ))}
@@ -76,7 +76,7 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
             </select>
           </div>
           <div className="flex gap-2">
-            <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold">Save</button>
+            <button type="submit" className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold">Save</button>
             <button type="button" onClick={() => setForm(null)} className="px-4 py-2.5 rounded-xl bg-gray-100 font-bold">Cancel</button>
           </div>
         </form>
@@ -91,11 +91,11 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
         {bills.map((b) => {
           const s = billState(b);
           const tone =
-            s.state === 'overdue' ? 'text-rose-600' : s.state === 'today' ? 'text-amber-700' : s.state === 'soon' ? 'text-amber-600' : 'text-[#5F7A6E]';
+            s.state === 'overdue' ? 'text-rose-600' : s.state === 'today' ? 'text-amber-700' : s.state === 'soon' ? 'text-amber-600' : 'text-muted';
           return (
             <div key={b.id} className={`p-3 rounded-2xl border text-xs flex items-center justify-between gap-2 ${b.active ? 'bg-gray-50 border-gray-100' : 'bg-white border-dashed border-gray-200 opacity-60'}`}>
               <div className="min-w-0">
-                <p className="font-bold text-[#123D31] truncate">{b.title} • {formatPaise(b.amount_paise)}</p>
+                <p className="font-bold text-ink truncate">{b.title} • {formatPaise(b.amount_paise)}</p>
                 <p className={`text-[10px] font-bold ${tone}`}>
                   {!b.active
                     ? 'Pay ho gaya'
@@ -116,14 +116,14 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
                       const p = v ? parseRupeeInput(v) : null;
                       if (p) actions.payBill(b.id, p);
                     }}
-                    className="px-3 py-1.5 rounded-lg bg-[#25D366] text-[#0B3D2E] font-bold"
+                    className="px-3 py-1.5 rounded-lg bg-wa text-brand-900 font-bold"
                   >
                     Pay kiya
                   </button>
                 )}
                 <button
                   onClick={() => setForm({ id: b.id, title: b.title, amount: paiseToUpiAmount(b.amount_paise), category: b.category, frequency: b.frequency, next_due: b.next_due })}
-                  className="p-1.5 text-gray-400 hover:text-[#1F7A5C]"
+                  className="p-1.5 text-gray-400 hover:text-brand"
                   aria-label="Bill badlein"
                 >
                   <Pencil className="w-3.5 h-3.5" />

@@ -73,7 +73,7 @@ p{margin:6px 0;font-size:18px}.big{font-size:24px;font-weight:800}.small{font-si
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onClick={onClose}>
       <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-4 max-h-[92vh] overflow-y-auto text-xs" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-base font-extrabold text-[#0B3D2E]">{L('Khata kholo QR / NFC', 'Self-join QR / NFC', 'खाता खोलो QR / NFC')}</h3>
+          <h3 className="text-base font-extrabold text-brand-900">{L('Khata kholo QR / NFC', 'Self-join QR / NFC', 'खाता खोलो QR / NFC')}</h3>
           <button onClick={onClose} aria-label="Close" className="text-gray-400">
             <X className="w-5 h-5" />
           </button>
@@ -85,40 +85,40 @@ p{margin:6px 0;font-size:18px}.big{font-size:24px;font-weight:800}.small{font-si
           </p>
         ) : (
           <>
-            <ol className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-[#123D31]">
+            <ol className="grid grid-cols-3 gap-2 text-center text-[11px] font-bold text-ink">
               {[
                 ['📷', L('Grahak scan kare', 'Customer scans', 'ग्राहक स्कैन करे')],
                 ['✍️', L('Naam, number bhare', 'Fills name, number', 'नाम, नंबर भरे')],
                 ['🔔', L('Khata apne aap banega', 'Account is created instantly', 'खाता अपने आप बनेगा')],
               ].map(([i, t]) => (
-                <li key={t} className="p-2 rounded-2xl bg-[#F2F8F5] border border-emerald-100">
+                <li key={t} className="p-2 rounded-2xl bg-canvas border border-line">
                   <div className="text-xl">{i}</div>
                   {t}
                 </li>
               ))}
             </ol>
 
-            <div className="rounded-3xl border-4 border-[#0B3D2E] p-4 text-center">
-              <p className="font-black text-[#0B3D2E] text-lg">{profile.name}</p>
-              <p className="text-[#5F7A6E] font-bold">📒 {L('Apna khata kholein', 'Open your account', 'अपना खाता खोलें')}</p>
+            <div className="rounded-3xl border-4 border-brand-900 p-4 text-center">
+              <p className="font-black text-brand-900 text-lg">{profile.name}</p>
+              <p className="text-muted font-bold">📒 {L('Apna khata kholein', 'Open your account', 'अपना खाता खोलें')}</p>
               {qr ? <img src={qr} alt="Join QR" className="w-56 h-56 mx-auto my-2" /> : <div className="w-56 h-56 mx-auto my-2 bg-gray-100 rounded-xl animate-pulse" />}
               <p className="text-[10px] text-gray-400 break-all">{url}</p>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
-              <button onClick={print} disabled={!qr} className="py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold flex items-center justify-center gap-1.5">
+              <button onClick={print} disabled={!qr} className="py-2.5 rounded-xl bg-brand-900 text-white font-bold flex items-center justify-center gap-1.5">
                 <Printer className="w-4 h-4" /> {L('Poster print', 'Print poster', 'पोस्टर प्रिंट')}
               </button>
-              <a href={qr} download={`${profile.name.replace(/\W+/g, '-')}-khata-qr.png`} className="py-2.5 rounded-xl border border-emerald-300 text-[#0B3D2E] font-bold flex items-center justify-center gap-1.5">
+              <a href={qr} download={`${profile.name.replace(/\W+/g, '-')}-khata-qr.png`} className="py-2.5 rounded-xl border border-emerald-300 text-brand-900 font-bold flex items-center justify-center gap-1.5">
                 <Download className="w-4 h-4" /> {L('QR download', 'Download QR', 'QR डाउनलोड')}
               </a>
               <button
                 onClick={() => window.open(createWhatsAppShareUrl(`${profile.name} mein apna khata kholne ke liye yeh link kholein aur naam-number bharein:\n${url}`), '_blank', 'noopener')}
-                className="py-2.5 rounded-xl border border-emerald-300 text-[#0B3D2E] font-bold flex items-center justify-center gap-1.5"
+                className="py-2.5 rounded-xl border border-emerald-300 text-brand-900 font-bold flex items-center justify-center gap-1.5"
               >
                 <Share2 className="w-4 h-4" /> {L('WhatsApp par link', 'Share link', 'लिंक शेयर')}
               </button>
-              <button onClick={() => navigator.clipboard?.writeText(url)} className="py-2.5 rounded-xl border border-emerald-300 text-[#0B3D2E] font-bold flex items-center justify-center gap-1.5">
+              <button onClick={() => navigator.clipboard?.writeText(url)} className="py-2.5 rounded-xl border border-emerald-300 text-brand-900 font-bold flex items-center justify-center gap-1.5">
                 <Copy className="w-4 h-4" /> {L('Link copy', 'Copy link', 'लिंक कॉपी')}
               </button>
             </div>

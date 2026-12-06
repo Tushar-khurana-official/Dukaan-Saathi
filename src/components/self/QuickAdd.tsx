@@ -78,10 +78,10 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
   };
 
   const cats = draft?.kind === 'income' ? INCOME_CATEGORIES : SELF_CATEGORIES;
-  const input = 'p-2 rounded-lg border border-emerald-200 text-xs bg-white';
+  const input = 'p-2 rounded-lg border border-line-strong text-xs bg-white';
 
   return (
-    <div className="bg-gradient-to-br from-[#0B3D2E] to-[#1F7A5C] text-white p-4 rounded-3xl shadow-md space-y-3">
+    <div className="bg-gradient-to-br from-brand-900 to-brand text-white p-4 rounded-3xl shadow-md space-y-3">
       <p className="text-xs text-emerald-100">Bolo ya likho — "500 sabzi", "salary 30000 aayi", "Ramesh ko 1000 diye"</p>
       <form
         onSubmit={(e) => {
@@ -94,13 +94,13 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
           value={isRecording ? speechTranscript || 'Sun raha hoon...' : text}
           onChange={(e) => setText(e.target.value)}
           placeholder="Kya likhna hai?"
-          className="flex-1 px-3.5 py-2.5 rounded-2xl bg-white text-[#123D31] text-sm focus:outline-none"
+          className="flex-1 px-3.5 py-2.5 rounded-2xl bg-white text-ink text-sm focus:outline-none"
           readOnly={isRecording}
         />
         <button
           type="button"
           onClick={mic}
-          className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${isRecording ? 'bg-rose-500 animate-pulse' : 'bg-[#25D366] text-[#0B3D2E]'}`}
+          className={`w-11 h-11 rounded-full flex items-center justify-center shrink-0 ${isRecording ? 'bg-rose-500 animate-pulse' : 'bg-wa text-brand-900'}`}
           aria-label={isRecording ? 'Ruko' : 'Bolkar likho'}
         >
           {isRecording ? <StopCircle className="w-5 h-5" /> : <Mic className="w-5 h-5" />}
@@ -117,8 +117,8 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
       </form>
 
       {draft && (
-        <div className="bg-white text-[#123D31] rounded-2xl p-3 space-y-2 text-xs">
-          <p className="font-extrabold text-[#0B3D2E]">Sahi hai?</p>
+        <div className="bg-white text-ink rounded-2xl p-3 space-y-2 text-xs">
+          <p className="font-extrabold text-brand-900">Sahi hai?</p>
           <div className="grid grid-cols-2 gap-2">
             <select value={draft.kind} onChange={(e) => setDraft({ ...draft, kind: e.target.value as SelfQuick['kind'] })} className={input}>
               {Object.entries(KIND_LABEL).map(([k, v]) => (
@@ -157,7 +157,7 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
             )}
           </div>
           <div className="flex gap-2">
-            <button onClick={save} disabled={!parseRupeeInput(draft.amountInput)} className="flex-1 py-2 rounded-xl bg-[#25D366] text-[#0B3D2E] font-extrabold flex items-center justify-center gap-1 disabled:opacity-40">
+            <button onClick={save} disabled={!parseRupeeInput(draft.amountInput)} className="flex-1 py-2 rounded-xl bg-wa text-brand-900 font-extrabold flex items-center justify-center gap-1 disabled:opacity-40">
               <Check className="w-4 h-4" /> Haan, sahi hai
             </button>
             <button onClick={() => setDraft(null)} className="px-3 rounded-xl bg-gray-100 font-bold" aria-label="Cancel">

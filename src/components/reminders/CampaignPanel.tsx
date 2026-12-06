@@ -88,26 +88,26 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
       {/* Left: campaigns and templates */}
-      <div className="lg:col-span-4 bg-white p-4 rounded-3xl shadow-xs border border-emerald-100 space-y-3 h-fit">
+      <div className="ds-card lg:col-span-4 p-4 space-y-3 h-fit">
         <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-extrabold text-[#123D31] flex items-center gap-1.5">
-            <Megaphone className="w-4 h-4 text-[#1F7A5C]" /> {L('Campaign', 'Campaigns', 'कैंपेन')}
+          <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
+            <Megaphone className="w-4 h-4 text-brand" /> {L('Campaign', 'Campaigns', 'कैंपेन')}
           </h3>
           <div className="flex gap-1.5">
-            <button onClick={() => setImportOpen(true)} className="px-2.5 py-1.5 rounded-xl border border-emerald-200 text-[#0B3D2E] text-xs font-bold flex items-center gap-1" title={L('Contacts laayein', 'Import contacts', 'कॉन्टैक्ट लाएँ')}>
+            <button onClick={() => setImportOpen(true)} className="px-2.5 py-1.5 rounded-xl border border-line-strong text-brand-900 text-xs font-bold flex items-center gap-1" title={L('Contacts laayein', 'Import contacts', 'कॉन्टैक्ट लाएँ')}>
               <Contact className="w-3.5 h-3.5" /> {L('Contacts', 'Contacts', 'कॉन्टैक्ट')}
             </button>
-            <button onClick={() => startNew()} className="px-3 py-1.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold flex items-center gap-1">
+            <button onClick={() => startNew()} className="px-3 py-1.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
               <Plus className="w-3.5 h-3.5" /> {L('Naya', 'New', 'नया')}
             </button>
           </div>
         </div>
-        <div className="inline-flex p-1 rounded-xl bg-[#F2F8F5] text-xs font-bold w-full">
+        <div className="inline-flex p-1 rounded-xl bg-canvas text-xs font-bold w-full">
           {([
             ['campaigns', `${L('Campaign', 'Campaigns', 'कैंपेन')} (${realCampaigns.length})`],
             ['templates', `${L('Template', 'Templates', 'टेम्पलेट')} (${TEMPLATE_PRESETS.length + myTemplates.length})`],
           ] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setList(k)} className={`flex-1 py-1.5 rounded-lg ${list === k ? 'bg-white text-[#0B3D2E] shadow-xs' : 'text-[#5F7A6E]'}`}>
+            <button key={k} onClick={() => setList(k)} className={`flex-1 py-1.5 rounded-lg ${list === k ? 'bg-white text-brand-900 shadow-xs' : 'text-muted'}`}>
               {label}
             </button>
           ))}
@@ -127,11 +127,11 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
                         setActiveId(c.id);
                         setDraft(null);
                       }}
-                      className={`w-full text-left p-3 rounded-2xl border ${c.id === activeId && !draft ? 'bg-[#DDF3E7] border-emerald-400' : 'bg-gray-50/60 border-gray-100 hover:bg-emerald-50/40'}`}
+                      className={`w-full text-left p-3 rounded-2xl border ${c.id === activeId && !draft ? 'bg-brand-50 border-emerald-400' : 'bg-gray-50/60 border-gray-100 hover:bg-emerald-50/40'}`}
                     >
                       <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-[#123D31] truncate">{c.title}</span>
-                        <span className="text-[10px] font-bold text-[#1F7A5C] shrink-0">
+                        <span className="text-xs font-extrabold text-ink truncate">{c.title}</span>
+                        <span className="text-[10px] font-bold text-brand shrink-0">
                           {c.sent_to.length}/{total} {L('bheje', 'sent', 'भेजे')}
                         </span>
                       </div>
@@ -147,7 +147,7 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
             {[...myTemplates.map((t) => ({ title: t.title, message: t.message, kind: (t.kind ?? 'offer') as CampaignKind, id: t.id })), ...TEMPLATE_PRESETS.map((t) => ({ ...t, id: '' }))].map((t, i) => (
               <li key={t.id || `p${i}`} className="p-3 rounded-2xl bg-gray-50/60 border border-gray-100">
                 <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-[#123D31] truncate flex items-center gap-1">
+                  <span className="text-xs font-extrabold text-ink truncate flex items-center gap-1">
                     <FileText className="w-3.5 h-3.5 text-gray-400" /> {t.title}
                     {t.id && <span className="text-[9px] font-black text-indigo-700 bg-indigo-50 px-1 rounded">{L('Mera', 'Mine', 'मेरा')}</span>}
                   </span>
@@ -155,7 +155,7 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
                 </div>
                 <p className="text-[11px] text-gray-500 line-clamp-2 mt-1">{t.message}</p>
                 <div className="flex gap-2 mt-2">
-                  <button onClick={() => startNew(t)} className="px-2.5 py-1 rounded-lg bg-[#0B3D2E] text-white text-[11px] font-bold">
+                  <button onClick={() => startNew(t)} className="px-2.5 py-1 rounded-lg bg-brand-900 text-white text-[11px] font-bold">
                     {L('Isse campaign banao', 'Use template', 'इससे कैंपेन बनाएँ')}
                   </button>
                   {t.id && (
@@ -171,7 +171,7 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
       </div>
 
       {/* Right: editor or sender */}
-      <div className="lg:col-span-8 bg-white p-5 rounded-3xl shadow-xs border border-emerald-100">
+      <div className="ds-card lg:col-span-8 p-5">
         {draft ? (
           <Editor
             draft={draft}
@@ -206,11 +206,11 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
         ) : (
           <div className="text-center py-12 space-y-3">
             <Megaphone className="w-10 h-10 text-emerald-200 mx-auto" />
-            <p className="text-sm font-bold text-[#123D31]">{L('Grahakon ko ek saath message bhejein', 'Message many customers at once', 'ग्राहकों को एक साथ मैसेज भेजें')}</p>
-            <p className="text-xs text-[#5F7A6E] max-w-sm mx-auto">
+            <p className="text-sm font-bold text-ink">{L('Grahakon ko ek saath message bhejein', 'Message many customers at once', 'ग्राहकों को एक साथ मैसेज भेजें')}</p>
+            <p className="text-xs text-muted max-w-sm mx-auto">
               {L('Template chunein ya khud likhein. {naam} aur {baaki} jaise variable har grahak ke liye apne aap bharte hain.', 'Pick a template or write your own. Variables like {naam} and {baaki} fill in for each customer.', 'टेम्पलेट चुनें या ख़ुद लिखें। {naam} और {baaki} हर ग्राहक के लिए अपने आप भरते हैं।')}
             </p>
-            <button onClick={() => startNew()} className="px-4 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold">
+            <button onClick={() => startNew()} className="px-4 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold">
               + {L('Naya campaign', 'New campaign', 'नया कैंपेन')}
             </button>
           </div>
@@ -288,20 +288,20 @@ const Editor: React.FC<{
       className="space-y-4 text-xs"
     >
       <div>
-        <p className="font-bold text-[#123D31] mb-1.5">1. {L('Kis tarah ka message?', 'Message type', 'किस तरह का मैसेज?')}</p>
+        <p className="font-bold text-ink mb-1.5">1. {L('Kis tarah ka message?', 'Message type', 'किस तरह का मैसेज?')}</p>
         <div className="flex flex-wrap gap-1.5">
           {(['offer', 'info', 'due'] as CampaignKind[]).map((k) => (
             <button
               type="button"
               key={k}
               onClick={() => setDraft({ ...draft, kind: k, recipients: [] })}
-              className={`px-3 py-1.5 rounded-xl font-bold border ${draft.kind === k ? 'bg-[#0B3D2E] text-white border-[#0B3D2E]' : 'bg-white border-emerald-200 text-[#0B3D2E]'}`}
+              className={`px-3 py-1.5 rounded-xl font-bold border ${draft.kind === k ? 'bg-brand-900 text-white border-brand-900' : 'bg-white border-line-strong text-brand-900'}`}
             >
               {kindLabel[k]}
             </button>
           ))}
         </div>
-        <p className="text-[11px] text-[#5F7A6E] mt-1">
+        <p className="text-[11px] text-muted mt-1">
           {draft.kind === 'offer'
             ? L('Sirf un grahakon ko jinhone offers ke liye haan kahi. Neeche STOP line apne aap judti hai.', 'Only customers who agreed to offers. A STOP line is added automatically.', 'सिर्फ़ उन ग्राहकों को जिन्होंने ऑफ़र के लिए हाँ कही।')
             : draft.kind === 'due'
@@ -311,10 +311,10 @@ const Editor: React.FC<{
       </div>
 
       <div className="space-y-2">
-        <p className="font-bold text-[#123D31]">2. {L('Message (template se ya khud likhein)', 'Message (from a template or your own)', 'मैसेज (टेम्पलेट से या ख़ुद लिखें)')}</p>
+        <p className="font-bold text-ink">2. {L('Message (template se ya khud likhein)', 'Message (from a template or your own)', 'मैसेज (टेम्पलेट से या ख़ुद लिखें)')}</p>
         <div className="flex flex-wrap gap-1.5">
           {TEMPLATE_PRESETS.filter((t) => t.kind === draft.kind).map((t) => (
-            <button type="button" key={t.title} onClick={() => setDraft({ ...draft, title: draft.title || t.title, message: t.message })} className="px-2.5 py-1 rounded-full bg-[#F2F8F5] border border-emerald-200 font-bold">
+            <button type="button" key={t.title} onClick={() => setDraft({ ...draft, title: draft.title || t.title, message: t.message })} className="px-2.5 py-1 rounded-full bg-canvas border border-line-strong font-bold">
               {t.title}
             </button>
           ))}
@@ -326,7 +326,7 @@ const Editor: React.FC<{
           value={draft.title}
           onChange={(e) => setDraft({ ...draft, title: e.target.value })}
           placeholder={L('Campaign ka naam (sirf aapke liye)', 'Campaign name (only you see it)', 'कैंपेन का नाम (सिर्फ़ आपके लिए)')}
-          className="w-full p-2.5 rounded-xl border border-emerald-200"
+          className="w-full p-2.5 rounded-xl border border-line-strong"
         />
         <textarea
           ref={box}
@@ -334,10 +334,10 @@ const Editor: React.FC<{
           onChange={(e) => setDraft({ ...draft, message: e.target.value })}
           rows={6}
           placeholder={L('Message likhein. *bold* ke liye star lagayein.', 'Type the message. Use *stars* for bold.', 'मैसेज लिखें।')}
-          className="w-full p-2.5 rounded-xl border border-emerald-200 font-devanagari"
+          className="w-full p-2.5 rounded-xl border border-line-strong font-devanagari"
         />
         <div className="flex flex-wrap items-center gap-1.5">
-          <span className="text-[11px] font-bold text-[#5F7A6E]">{L('Variable daalein:', 'Insert variable:', 'वेरिएबल डालें:')}</span>
+          <span className="text-[11px] font-bold text-muted">{L('Variable daalein:', 'Insert variable:', 'वेरिएबल डालें:')}</span>
           {VARIABLES.map((v) => (
             <button type="button" key={v.key} onClick={() => insertVar(v.key)} title={v.label} className="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-100 font-mono text-[11px] font-bold">
               {`{${v.key}}`}
@@ -346,7 +346,7 @@ const Editor: React.FC<{
         </div>
         {preview && (
           <div>
-            <p className="text-[11px] text-[#5F7A6E] mb-1">{L('Aisa dikhega', 'Preview for', 'ऐसा दिखेगा')}: <b>{sample.name}</b></p>
+            <p className="text-[11px] text-muted mb-1">{L('Aisa dikhega', 'Preview for', 'ऐसा दिखेगा')}: <b>{sample.name}</b></p>
             <WhatsAppBubble text={preview} />
           </div>
         )}
@@ -354,13 +354,13 @@ const Editor: React.FC<{
 
       <div className="space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <p className="font-bold text-[#123D31]">
-            3. {L('Kisko bhejna hai?', 'Who gets it?', 'किसे भेजना है?')} <span className="text-[#1F7A5C]">({draft.recipients.length} {L('chune', 'selected', 'चुने')})</span>
+          <p className="font-bold text-ink">
+            3. {L('Kisko bhejna hai?', 'Who gets it?', 'किसे भेजना है?')} <span className="text-brand">({draft.recipients.length} {L('chune', 'selected', 'चुने')})</span>
           </p>
           <button
             type="button"
             onClick={() => setDraft({ ...draft, recipients: allPicked ? draft.recipients.filter((id) => !allowed.includes(id)) : [...new Set([...draft.recipients, ...allowed])] })}
-            className="px-2.5 py-1 rounded-lg bg-[#DDF3E7] text-[#0B3D2E] font-black"
+            className="px-2.5 py-1 rounded-lg bg-brand-50 text-brand-900 font-black"
           >
             {allPicked ? L('Sab hatao', 'Unselect all', 'सब हटाएँ') : L(`Sab chuno (${allowed.length})`, `Select all (${allowed.length})`, `सब चुनें (${allowed.length})`)}
           </button>
@@ -368,7 +368,7 @@ const Editor: React.FC<{
         <div className="flex flex-col sm:flex-row gap-2">
           <div className="relative flex-1">
             <Search className="w-3.5 h-3.5 text-gray-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
-            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Naam ya number', 'Name or number', 'नाम या नंबर')} className="w-full pl-8 pr-2 py-2 rounded-xl border border-emerald-200" />
+            <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={L('Naam ya number', 'Name or number', 'नाम या नंबर')} className="w-full pl-8 pr-2 py-2 rounded-xl border border-line-strong" />
           </div>
           <div className="flex gap-1 overflow-x-auto no-scrollbar">
             {([
@@ -377,20 +377,20 @@ const Editor: React.FC<{
               ['optin', L('Offers haan', 'Opted in', 'ऑफ़र हाँ')],
               ['qr', L('QR se jude', 'Joined by QR', 'QR से जुड़े')],
             ] as const).map(([k, label]) => (
-              <button type="button" key={k} onClick={() => setFilter(k)} className={`px-2.5 py-1.5 rounded-lg font-bold whitespace-nowrap ${filter === k ? 'bg-[#0B3D2E] text-white' : 'bg-gray-100 text-gray-700'}`}>
+              <button type="button" key={k} onClick={() => setFilter(k)} className={`px-2.5 py-1.5 rounded-lg font-bold whitespace-nowrap ${filter === k ? 'bg-brand-900 text-white' : 'bg-gray-100 text-gray-700'}`}>
                 {label}
               </button>
             ))}
           </div>
         </div>
-        <ul className="max-h-64 overflow-y-auto rounded-xl border border-emerald-100 divide-y divide-emerald-50">
+        <ul className="max-h-64 overflow-y-auto rounded-xl border border-line divide-y divide-line">
           {rows.length === 0 && <li className="p-3 text-gray-400 italic">{L('Koi grahak nahi', 'No customers', 'कोई ग्राहक नहीं')}</li>}
           {rows.map(({ c, blocked }) => (
             <li key={c.id}>
               <label className={`flex items-center gap-2.5 px-3 py-2 ${blocked ? 'opacity-50' : 'cursor-pointer hover:bg-emerald-50/40'}`}>
-                <input type="checkbox" disabled={!!blocked} checked={selected.has(c.id)} onChange={() => toggle(c.id)} className="accent-[#1F7A5C] w-4 h-4" />
+                <input type="checkbox" disabled={!!blocked} checked={selected.has(c.id)} onChange={() => toggle(c.id)} className="accent-brand w-4 h-4" />
                 <span className="flex-1 min-w-0">
-                  <span className="font-bold text-[#123D31]">{c.name}</span>
+                  <span className="font-bold text-ink">{c.name}</span>
                   <span className="text-gray-400"> {c.phone ? `• ${c.phone}` : ''}</span>
                 </span>
                 {blocked ? <span className="text-[10px] text-gray-500 shrink-0">{blocked}</span> : bal(c.id) > 0 ? <span className="text-[10px] font-bold text-rose-600 shrink-0">{renderTemplate('{baaki}', customerVars(c, ctxFor(c)))}</span> : null}
@@ -401,11 +401,11 @@ const Editor: React.FC<{
       </div>
 
       <div className="flex flex-wrap gap-2 pt-1">
-        <button type="submit" className="px-4 py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold">{L('Campaign save karein', 'Save campaign', 'कैंपेन सेव करें')}</button>
+        <button type="submit" className="px-4 py-2.5 rounded-xl bg-brand-900 text-white font-bold">{L('Campaign save karein', 'Save campaign', 'कैंपेन सेव करें')}</button>
         <button
           type="button"
           onClick={() => (draft.title.trim() && draft.message.trim() ? onSave(true) : alert(L('Naam aur message likhein', 'Add a name and a message', 'नाम और मैसेज लिखें')))}
-          className="px-4 py-2.5 rounded-xl border border-emerald-300 text-[#0B3D2E] font-bold"
+          className="px-4 py-2.5 rounded-xl border border-emerald-300 text-brand-900 font-bold"
         >
           {L('Template ki tarah save', 'Save as template', 'टेम्पलेट की तरह सेव')}
         </button>
@@ -482,7 +482,7 @@ const Sender: React.FC<{
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-2">
         <div>
-          <h3 className="text-base font-extrabold text-[#0B3D2E]">{campaign.title}</h3>
+          <h3 className="text-base font-extrabold text-brand-900">{campaign.title}</h3>
           <span className={`inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded ${KIND_STYLE[kind]}`}>{kindLabel[kind]}</span>
         </div>
         <div className="flex gap-1.5 text-xs">
@@ -499,9 +499,9 @@ const Sender: React.FC<{
           [L('Bheje', 'Sent', 'भेजे'), audience.length - pending.length],
           [L('Baaki', 'Left', 'बाकी'), pending.length],
         ].map(([label, n]) => (
-          <div key={label as string} className="p-2.5 rounded-2xl bg-[#F2F8F5] border border-emerald-100">
-            <p className="text-[10px] text-[#5F7A6E] font-bold">{label}</p>
-            <p className="text-lg font-black text-[#0B3D2E]">{n}</p>
+          <div key={label as string} className="p-2.5 rounded-2xl bg-canvas border border-line">
+            <p className="text-[10px] text-muted font-bold">{label}</p>
+            <p className="text-lg font-black text-brand-900">{n}</p>
           </div>
         ))}
       </div>
@@ -513,14 +513,14 @@ const Sender: React.FC<{
             : L('Is campaign ke liye koi grahak nahi. "Badlein" dabakar grahak chunein.', 'No customers for this campaign. Tap Edit to pick some.', 'इस कैंपेन के लिए कोई ग्राहक नहीं।')}
         </p>
       ) : next ? (
-        <div className="p-4 rounded-2xl border-2 border-[#25D366] bg-[#F2FBF5] space-y-3">
+        <div className="p-4 rounded-2xl border-2 border-wa bg-surface-2 space-y-3">
           <div className="flex items-center justify-between gap-2">
-            <p className="text-xs font-bold text-[#123D31]">
-              {L('Agla', 'Next', 'अगला')}: <span className="text-[#0B3D2E]">{next.name}</span> <span className="text-gray-400">({audience.length - pending.length + 1}/{audience.length})</span>
+            <p className="text-xs font-bold text-ink">
+              {L('Agla', 'Next', 'अगला')}: <span className="text-brand-900">{next.name}</span> <span className="text-gray-400">({audience.length - pending.length + 1}/{audience.length})</span>
             </p>
           </div>
           <WhatsAppBubble text={textFor(next)} />
-          <button onClick={sendNext} className="w-full py-3 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black text-sm flex items-center justify-center gap-2">
+          <button onClick={sendNext} className="w-full py-3 rounded-xl bg-wa text-brand-900 font-black text-sm flex items-center justify-center gap-2">
             <Send className="w-4 h-4" /> {L(`WhatsApp kholo → ${next.name}`, `Open WhatsApp → ${next.name}`, `व्हाट्सऐप खोलें → ${next.name}`)}
           </button>
           <p className="text-[10px] text-gray-500">
@@ -528,7 +528,7 @@ const Sender: React.FC<{
           </p>
         </div>
       ) : (
-        <p className="p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold flex items-center gap-2">
+        <p className="p-3 rounded-xl bg-emerald-50 border border-line-strong text-emerald-800 text-xs font-bold flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4" /> {L('Sabko bhej diya 👍', 'Sent to everyone 👍', 'सबको भेज दिया 👍')}
         </p>
       )}
@@ -577,28 +577,28 @@ const Sender: React.FC<{
 
       <button
         onClick={() => window.open(createWhatsAppShareUrl(renderTemplate(campaign.message, { naam: '', dukaan: '' }).replace(/\{[a-z_]+\}/gi, '').replace(/ ,/g, ',')), '_blank', 'noopener')}
-        className="w-full py-2.5 rounded-xl bg-gray-50 border border-emerald-200 text-[#0B3D2E] text-xs font-bold flex items-center justify-center gap-1.5"
+        className="w-full py-2.5 rounded-xl bg-gray-50 border border-line-strong text-brand-900 text-xs font-bold flex items-center justify-center gap-1.5"
       >
         <Share2 className="w-4 h-4" /> {L('WhatsApp Status / Broadcast list par share', 'Share to WhatsApp Status / Broadcast list', 'व्हाट्सऐप स्टेटस पर शेयर')}
       </button>
 
       <div>
-        <p className="text-xs font-bold text-[#123D31] mb-2 flex items-center gap-1">
+        <p className="text-xs font-bold text-ink mb-2 flex items-center gap-1">
           <Users className="w-3.5 h-3.5" /> {L('Grahak', 'Customers', 'ग्राहक')}
         </p>
-        <ul className="max-h-60 overflow-y-auto rounded-xl border border-emerald-100 divide-y divide-emerald-50 text-xs">
+        <ul className="max-h-60 overflow-y-auto rounded-xl border border-line divide-y divide-line text-xs">
           {audience.map((c) => {
             const sent = campaign.sent_to.includes(c.id);
             return (
               <li key={c.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="font-bold text-[#123D31] truncate">{c.name}</span>
+                <span className="font-bold text-ink truncate">{c.name}</span>
                 <button
                   onClick={() => {
                     const url = createWhatsAppUrl(c.phone, textFor(c));
                     onMarkSent(c.id);
                     if (url) window.open(url, '_blank', 'noopener');
                   }}
-                  className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 shrink-0 ${sent ? 'bg-emerald-50 text-emerald-700' : 'bg-[#25D366] text-[#0B3D2E]'}`}
+                  className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 shrink-0 ${sent ? 'bg-emerald-50 text-emerald-700' : 'bg-wa text-brand-900'}`}
                 >
                   {sent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />} {sent ? L('Bheja • phir', 'Sent • again', 'भेजा') : 'WhatsApp'}
                 </button>
@@ -664,18 +664,18 @@ const ImportContacts: React.FC<{
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onClick={onClose}>
       <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto text-xs" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
-          <h3 className="text-sm font-extrabold text-[#0B3D2E]">{L('Contacts se grahak jodein', 'Add customers from contacts', 'कॉन्टैक्ट से ग्राहक जोड़ें')}</h3>
+          <h3 className="text-sm font-extrabold text-brand-900">{L('Contacts se grahak jodein', 'Add customers from contacts', 'कॉन्टैक्ट से ग्राहक जोड़ें')}</h3>
           <button onClick={onClose} aria-label="Close" className="text-gray-400">
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="grid grid-cols-1 gap-2">
           {contactsApi && (
-            <button onClick={fromPhone} className="py-2.5 rounded-xl bg-[#0B3D2E] text-white font-bold">
+            <button onClick={fromPhone} className="py-2.5 rounded-xl bg-brand-900 text-white font-bold">
               📱 {L('Phone ke contacts chunein', 'Pick from phone contacts', 'फ़ोन के कॉन्टैक्ट चुनें')}
             </button>
           )}
-          <button onClick={() => file.current?.click()} className="py-2.5 rounded-xl border border-emerald-300 text-[#0B3D2E] font-bold">
+          <button onClick={() => file.current?.click()} className="py-2.5 rounded-xl border border-emerald-300 text-brand-900 font-bold">
             📄 {L('VCF / CSV file chunein', 'Choose a VCF / CSV file', 'VCF / CSV फ़ाइल चुनें')}
           </button>
           <input ref={file} type="file" accept=".vcf,.csv,text/vcard,text/csv" className="hidden" onChange={(e) => fromFile(e.target.files?.[0]).finally(() => (e.target.value = ''))} />
@@ -688,13 +688,13 @@ const ImportContacts: React.FC<{
         {error && <p className="text-rose-600 font-bold">{error}</p>}
         {found.length > 0 && (
           <>
-            <ul className="max-h-56 overflow-y-auto rounded-xl border border-emerald-100 divide-y divide-emerald-50">
+            <ul className="max-h-56 overflow-y-auto rounded-xl border border-line divide-y divide-line">
               {found.map((c) => (
                 <li key={c.phone}>
                   <label className="flex items-center gap-2 px-3 py-2 cursor-pointer">
                     <input
                       type="checkbox"
-                      className="accent-[#1F7A5C] w-4 h-4"
+                      className="accent-brand w-4 h-4"
                       checked={picked.has(c.phone)}
                       onChange={() => setPicked((p) => {
                         const n = new Set(p);
@@ -703,21 +703,21 @@ const ImportContacts: React.FC<{
                         return n;
                       })}
                     />
-                    <span className="flex-1 font-bold text-[#123D31]">{c.name}</span>
+                    <span className="flex-1 font-bold text-ink">{c.name}</span>
                     <span className="text-gray-400">{c.phone}</span>
                   </label>
                 </li>
               ))}
             </ul>
             <label className="flex items-start gap-2 p-2.5 rounded-xl bg-amber-50 border border-amber-200">
-              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-[#1F7A5C]" />
+              <input type="checkbox" checked={consent} onChange={(e) => setConsent(e.target.checked)} className="mt-0.5 accent-brand" />
               <span>{L('Inhone apna number khata aur WhatsApp message ke liye dene ki sehmati di hai.', 'These people agreed to their number being used for the ledger and WhatsApp messages.', 'इन्होंने नंबर खाते और व्हाट्सऐप मैसेज के लिए देने की सहमति दी है।')}</span>
             </label>
             <label className="flex items-start gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-200">
-              <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 accent-[#1F7A5C]" />
+              <input type="checkbox" checked={marketing} onChange={(e) => setMarketing(e.target.checked)} className="mt-0.5 accent-brand" />
               <span>{L('Inhone offers ke message ke liye bhi haan kahi hai.', 'They also agreed to receive offers.', 'इन्होंने ऑफ़र के मैसेज के लिए भी हाँ कही है।')}</span>
             </label>
-            <button disabled={!consent || !chosen.length} onClick={() => onImport(chosen, marketing)} className="w-full py-2.5 rounded-xl bg-[#25D366] text-[#0B3D2E] font-black disabled:opacity-40">
+            <button disabled={!consent || !chosen.length} onClick={() => onImport(chosen, marketing)} className="w-full py-2.5 rounded-xl bg-wa text-brand-900 font-black disabled:opacity-40">
               {L(`${chosen.length} grahak jodein`, `Add ${chosen.length} customers`, `${chosen.length} ग्राहक जोड़ें`)}
             </button>
           </>

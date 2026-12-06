@@ -266,7 +266,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
   return (
     <LangProvider lang={profile.language}>
-    <div className="min-h-screen bg-[#F2F8F5] text-[#123D31] flex flex-col font-sans selection:bg-[#25D366]/30">
+    <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-wa/30">
       {/* Top Header */}
       <Header
         space={space}
@@ -280,6 +280,16 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         language={profile.language}
         onLanguageChange={handleLanguageChange}
         onOpenDemoGuide={() => setIsDemoGuideOpen(true)}
+        onOpenSettings={() => {
+          setSpace('business');
+          setCurrentTab('settings');
+        }}
+        onOpenChat={() => {
+          setSpace('business');
+          setCurrentTab('assistant');
+        }}
+        notifCount={mode === 'shop' ? joinApi.unseen : 0}
+        onOpenNotifications={mode === 'shop' ? () => setJoinsOpen(true) : undefined}
       />
 
       {/* Main Body Layout */}
@@ -293,7 +303,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           deleteTransaction={deleteTransaction}
         />
       ) : (
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+      <div className="flex-1 flex w-full">
         {/* Desktop Sidebar & Mobile Bottom Navigation */}
         <Navigation
           currentTab={currentTab}
@@ -306,7 +316,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         />
 
         {/* Dynamic Screen View */}
-        <main className="flex-1 px-3 sm:px-6 py-4 lg:py-6 overflow-y-auto">
+        <main id="main" className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 pt-4 pb-28 lg:py-8">
+          <div className="max-w-6xl mx-auto ds-fade-in" key={currentTab}>
           {currentTab === 'home' && (
             <HomeDashboard
               profile={profile}
@@ -455,7 +466,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onUpdateProfile={setProfile}
               onResetToDemo={handleResetAllToDemo}
               onClearAllData={clearAllData}
-              excelSlot={<ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-[#0B3D2E] font-bold text-xs flex items-center justify-center gap-1.5 border border-emerald-200" />}
+              excelSlot={<ExcelExportButton profile={profile} customers={customers} transactions={transactions} bills={bills} className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 border border-line-strong" />}
               onExportData={exportData}
               onImportData={importData}
               mode={mode}
@@ -463,6 +474,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onLogout={handleLogout}
             />
           )}
+          </div>
         </main>
       </div>
       )}

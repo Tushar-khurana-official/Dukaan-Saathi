@@ -188,7 +188,7 @@ function ShopRoot() {
 
   if (view.kind === 'loading') {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-[#F2F8F5] text-sm font-bold text-[#1F7A5C]">
+      <div className="min-h-screen flex items-center justify-center bg-canvas text-sm font-bold text-brand">
         Dukaan Saathi khul raha hai...
       </div>
     );

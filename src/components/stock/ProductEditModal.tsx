@@ -46,13 +46,13 @@ export const ProductEditModal: React.FC<{
     });
   };
 
-  const input = 'w-full p-2.5 rounded-xl border border-emerald-200 text-xs mt-1';
+  const input = 'w-full p-2.5 rounded-xl border border-line-strong text-xs mt-1';
   const label = 'block text-[11px] font-bold text-gray-700';
   return (
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <form onSubmit={save} className="bg-white w-full max-w-md rounded-3xl shadow-xl p-5 space-y-3 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-sm text-[#0B3D2E]">Item badlein</h3>
+          <h3 className="font-extrabold text-sm text-brand-900">Item badlein</h3>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label="Band karein">
             <X className="w-4 h-4" />
           </button>
@@ -89,7 +89,7 @@ export const ProductEditModal: React.FC<{
         <p className="text-[10px] text-gray-500">GST rate aur HSN apne CA / supplier bill se confirm karein.</p>
         {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
         <div className="flex gap-2">
-          <button type="submit" className="flex-1 py-2.5 rounded-xl bg-[#0B3D2E] text-white text-xs font-bold">Save</button>
+          <button type="submit" className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold">Save</button>
           <button type="button" onClick={onClose} className="px-4 py-2.5 rounded-xl bg-gray-100 text-xs font-bold">Cancel</button>
         </div>
       </form>
