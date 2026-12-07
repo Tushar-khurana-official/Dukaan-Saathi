@@ -6,7 +6,7 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, ReceiptText, Send, Download, Printer, X, Search, Ban, Settings as SettingsIcon } from 'lucide-react';
 import { Segmented } from '../ui';
-import { useL } from '../../lib/i18n';
+import { localeOf, useL, useLang } from '../../lib/i18n';
 import { PublicLangSwitch } from '../common/PublicLang';
 import type { Language } from '../../types';
 import type { Bill, BillItem, Customer, PaymentMode, Product, ShopProfile } from '../../types';
@@ -55,6 +55,7 @@ export function billUrl(profile: ShopProfile, bill: Bill): string | null {
 
 export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog, bills, onCreateBill, onCancelBill, onSetShareKey, onOpenSettings }) => {
   const L = useL();
+  const lang = useLang();
   const [tab, setTab] = useState<'new' | 'list'>('new');
   const [customerId, setCustomerId] = useState('');
   const [walkInName, setWalkInName] = useState('');
@@ -125,7 +126,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
       setPayment('cash');
       setViewing(bill);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Bill nahi bana');
+      setError(e instanceof Error ? e.message : L('Bill nahi bana', 'Bill could not be made', 'बिल नहीं बना'));
     }
   };
 
@@ -146,10 +147,10 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           <div>
           <h2 className="text-xl sm:text-2xl font-extrabold text-ink tracking-tight">{L('Bill', 'Bills', 'बिल')}</h2>
           <p className="text-sm text-muted">
-            {BILL_TITLE[totals.kind]} • {scheme === 'regular' ? `GSTIN ${gst?.gstin}` : scheme === 'composition' ? 'Composition scheme' : 'Bina GST'}{' '}
+            {totals.kind === 'tax_invoice' ? L('Tax invoice', 'Tax invoice', 'टैक्स इनवॉइस') : totals.kind === 'bill_of_supply' ? L('Bill of supply', 'Bill of supply', 'बिल ऑफ़ सप्लाई') : L('Bill / cash memo', 'Bill / cash memo', 'बिल / कैश मेमो')} • {scheme === 'regular' ? `GSTIN ${gst?.gstin}` : scheme === 'composition' ? L('Composition scheme', 'Composition scheme', 'कंपोज़िशन स्कीम') : L('Bina GST', 'Without GST', 'बिना GST')}{' '}
             •{' '}
             <button onClick={onOpenSettings} className="font-bold text-brand hover:underline inline-flex items-center gap-0.5">
-              <SettingsIcon className="w-3 h-3" /> GST settings
+              <SettingsIcon className="w-3 h-3" /> {L('GST settings', 'GST settings', 'GST सेटिंग')}
             </button>
           </p>
           </div>
@@ -169,7 +170,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           {/* Customer */}
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <label className="text-[11px] font-bold text-gray-700">
-              Grahak (khate se)
+              {L('Grahak (khate se)', 'Customer (from khata)', 'ग्राहक (खाते से)')}
               <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={`${inputCls} bg-white mt-1`}>
                 <option value="">— {L('Cash grahak / naam likhein', 'Walk-in customer / type a name', 'नकद ग्राहक / नाम लिखें')} —</option>
                 {[...customers].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
@@ -181,13 +182,13 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
             </label>
             {!customerId && (
               <label className="text-[11px] font-bold text-gray-700">
-                Naam (optional)
+                {L('Naam (zaroori nahi)', 'Name (optional)', 'नाम (ज़रूरी नहीं)')}
                 <input value={walkInName} onChange={(e) => setWalkInName(e.target.value)} placeholder={L('Cash grahak', 'Walk-in customer', 'नकद ग्राहक')} className={`${inputCls} mt-1`} />
               </label>
             )}
             {scheme === 'regular' && (
               <label className="text-[11px] font-bold text-gray-700">
-                Grahak GSTIN (B2B, optional)
+                {L('Grahak GSTIN (B2B, zaroori nahi)', 'Customer GSTIN (B2B, optional)', 'ग्राहक GSTIN (B2B, ज़रूरी नहीं)')}
                 <input value={customerGstin} onChange={(e) => setCustomerGstin(e.target.value.toUpperCase())} className={`${inputCls} mt-1 font-mono`} />
               </label>
             )}
@@ -202,8 +203,8 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           <div className="space-y-2">
             <div className="hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-muted uppercase px-1">
               <span className="col-span-5">{L('Item', 'Item', 'आइटम')}</span>
-              <span className="col-span-2">Qty</span>
-              <span className="col-span-2">Rate (₹){scheme === 'regular' ? (include ? ' incl. GST' : ' excl. GST') : ''}</span>
+              <span className="col-span-2">{L('Matra', 'Qty', 'मात्रा')}</span>
+              <span className="col-span-2">{L('Rate', 'Rate', 'रेट')} (₹){scheme === 'regular' ? (include ? L(' GST sahit', ' incl. GST', ' GST सहित') : L(' GST alag', ' excl. GST', ' GST अलग')) : ''}</span>
               <span className="col-span-2">{scheme === 'regular' ? 'GST' : ''}</span>
               <span className="col-span-1" />
             </div>
@@ -219,8 +220,8 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     className={`${inputCls} col-span-12 sm:col-span-5`}
                   />
                   <div className="col-span-4 sm:col-span-2 flex gap-1">
-                    <input inputMode="decimal" value={r.qty} onChange={(e) => updateRow(r.key, { qty: e.target.value })} className={inputCls} aria-label="Quantity" />
-                    <input value={r.unit} onChange={(e) => updateRow(r.key, { unit: e.target.value })} className={`${inputCls} w-14`} aria-label="Unit" />
+                    <input inputMode="decimal" value={r.qty} onChange={(e) => updateRow(r.key, { qty: e.target.value })} className={inputCls} aria-label={L('Matra', 'Quantity', 'मात्रा')} />
+                    <input value={r.unit} onChange={(e) => updateRow(r.key, { unit: e.target.value })} className={`${inputCls} w-14`} aria-label={L('Unit', 'Unit', 'इकाई')} />
                   </div>
                   <input
                     inputMode="decimal"
@@ -228,11 +229,11 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     onChange={(e) => updateRow(r.key, { rate: e.target.value })}
                     placeholder="0"
                     className={`${inputCls} col-span-4 sm:col-span-2`}
-                    aria-label="Rate"
+                    aria-label={L('Rate', 'Rate', 'रेट')}
                   />
                   <div className="col-span-3 sm:col-span-2">
                     {scheme === 'regular' ? (
-                      <select value={r.gst_rate} onChange={(e) => updateRow(r.key, { gst_rate: Number(e.target.value) })} className={`${inputCls} bg-white`} aria-label="GST rate">
+                      <select value={r.gst_rate} onChange={(e) => updateRow(r.key, { gst_rate: Number(e.target.value) })} className={`${inputCls} bg-white`} aria-label={L('GST rate', 'GST rate', 'GST रेट')}>
                         {GST_RATES.map((g) => (
                           <option key={g} value={g}>
                             {g}%
@@ -246,7 +247,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                   <button
                     onClick={() => setRows((prev) => (prev.length > 1 ? prev.filter((x) => x.key !== r.key) : [emptyRow()]))}
                     className="col-span-1 p-1.5 rounded-lg text-gray-400 hover:text-rose-600 hover:bg-rose-50 justify-self-end"
-                    aria-label="Item hatao"
+                    aria-label={L('Item hatao', 'Remove item', 'आइटम हटाएँ')}
                   >
                     <Trash2 className="w-4 h-4" />
                   </button>
@@ -254,7 +255,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
               );
             })}
             <button onClick={() => setRows((prev) => [...prev, emptyRow()])} className="text-xs font-bold text-brand flex items-center gap-1 hover:underline">
-              <Plus className="w-4 h-4" /> Item jodein
+              <Plus className="w-4 h-4" /> {L('Item jodein', 'Add item', 'आइटम जोड़ें')}
             </button>
           </div>
 
@@ -269,12 +270,12 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     onClick={() => setPayment(m)}
                     className={`py-2 rounded-xl font-bold border ${payment === m ? 'bg-brand-900 text-white border-brand-900' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
                   >
-                    {m === 'cash' ? 'Cash' : m === 'upi' ? 'UPI' : 'Udhaar'}
+                    {m === 'cash' ? L('Cash', 'Cash', 'नकद') : m === 'upi' ? 'UPI' : L('Udhaar', 'Credit', 'उधार')}
                   </button>
                 ))}
               </div>
               <p className="text-[11px] text-muted">
-                {payment === 'udhaar' ? 'Bill ki rashi grahak ke khate mein udhaar likhi jayegi.' : 'Bill aaj ki bikri mein judega.'}
+                {payment === 'udhaar' ? L('Bill ki rashi grahak ke khate mein udhaar likhi jayegi.', 'The bill amount goes to the customer’s khata as credit.', 'बिल की राशि ग्राहक के खाते में उधार लिखी जाएगी।') : L('Bill aaj ki bikri mein judega.', 'The bill is added to today’s sales.', 'बिल आज की बिक्री में जुड़ेगा।')}
               </p>
               <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={L('Note (zaroori nahi)', 'Note (optional)', 'नोट (ज़रूरी नहीं)')} className={inputCls} />
             </div>
@@ -294,7 +295,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
               </div>
               {error && <p className="text-rose-600 font-bold">{error}</p>}
               <button onClick={submit} disabled={items.length === 0} className="w-full mt-2 py-2.5 rounded-xl bg-wa text-brand-900 font-black disabled:opacity-40">
-                Bill banayein
+                {L('Bill banayein', 'Create bill', 'बिल बनाएँ')}
               </button>
             </div>
           </div>
@@ -313,12 +314,12 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
               <button key={b.id} onClick={() => setViewing(b)} className="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs hover:bg-canvas px-2 rounded-lg">
                 <div className="min-w-0">
                   <p className="font-bold text-ink">
-                    {b.number} • {b.customer_name || 'Cash customer'}
+                    {b.number} • {b.customer_name || L('Cash grahak', 'Walk-in customer', 'नकद ग्राहक')}
                     {b.cancelled && <span className="ml-1 text-rose-600">({L('cancel', 'cancelled', 'रद्द')})</span>}
                   </p>
                   <p className="text-[10px] text-gray-500">
-                    {new Date(b.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} • {b.items.length} item •{' '}
-                    {b.payment_mode === 'udhaar' ? 'Udhaar' : b.payment_mode === 'upi' ? 'UPI' : 'Cash'}
+                    {new Date(b.date).toLocaleString(localeOf(lang), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} • {L(`${b.items.length} item`, `${b.items.length} items`, `${b.items.length} आइटम`)} •{' '}
+                    {b.payment_mode === 'udhaar' ? L('Udhaar', 'Credit', 'उधार') : b.payment_mode === 'upi' ? 'UPI' : L('Cash', 'Cash', 'नकद')}
                   </p>
                 </div>
                 <span className={`font-black shrink-0 ${b.cancelled ? 'text-gray-400 line-through' : 'text-brand-900'}`}>{formatPaise(b.total_paise)}</span>
@@ -357,6 +358,7 @@ const BillViewer: React.FC<{
   onCancel: () => void;
   onSetShareKey: (id: string, key: string | undefined) => void;
 }> = ({ bill, profile, mode, customer, onClose, onCancel, onSetShareKey }) => {
+  const L = useL();
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
@@ -369,7 +371,7 @@ const BillViewer: React.FC<{
   // share sheets and new windows right after a tap, not after a long wait).
   const pdfRef = useRef<Promise<Blob> | null>(null);
   const pdf = () => {
-    if (!ref.current) return Promise.reject(new Error('Bill nahi mila'));
+    if (!ref.current) return Promise.reject(new Error(L('Bill nahi mila', 'Bill not found', 'बिल नहीं मिला')));
     if (!pdfRef.current) pdfRef.current = elementToPdf(ref.current);
     return pdfRef.current;
   };
@@ -409,7 +411,7 @@ const BillViewer: React.FC<{
       totalPaise: bill.total_paise,
       paymentMode: bill.payment_mode,
       url,
-      language: profile.reminder_settings.language,
+      language: billLang,
     });
     const phoneOk = customer?.phone && customer.consent_given_at;
     const wa = (phoneOk && createWhatsAppUrl(customer!.phone, text)) || createWhatsAppShareUrl(text);
@@ -422,8 +424,8 @@ const BillViewer: React.FC<{
         downloadBlob(await pdf(), filename);
         setInfo(
           url
-            ? 'WhatsApp mein bill ka link bhar diya, aur PDF download ho gaya — chaho to chat mein attach karein.'
-            : 'PDF download ho gaya. WhatsApp chat mein attach karke bhejein (demo mein bill link nahi banta).',
+            ? L('WhatsApp mein bill ka link bhar diya, aur PDF download ho gaya — chaho to chat mein attach karein.', 'The bill link is filled in WhatsApp and the PDF is downloaded — attach it in the chat if you like.', 'व्हाट्सऐप में बिल का लिंक भर दिया, और PDF डाउनलोड हो गया — चाहें तो चैट में अटैच करें।')
+            : L('PDF download ho gaya. WhatsApp chat mein attach karke bhejein (demo mein bill link nahi banta).', 'PDF downloaded. Attach it in the WhatsApp chat (demo mode has no bill link).', 'PDF डाउनलोड हो गया। व्हाट्सऐप चैट में अटैच करके भेजें (डेमो में बिल लिंक नहीं बनता)।'),
         );
       } finally {
         setBusy(null);
@@ -436,10 +438,10 @@ const BillViewer: React.FC<{
       const shared = await sharePdf(await pdf(), filename, text);
       if (!shared) {
         window.open(wa, '_blank', 'noopener');
-        setInfo('PDF share nahi ho paya, isliye WhatsApp mein bill ka message khola.');
+        setInfo(L('PDF share nahi ho paya, isliye WhatsApp mein bill ka message khola.', 'Could not share the PDF, so the bill message was opened in WhatsApp.', 'PDF शेयर नहीं हो पाया, इसलिए व्हाट्सऐप में बिल का मैसेज खोला।'));
       }
     } catch (e) {
-      setInfo(e instanceof Error ? e.message : 'Share nahi ho paya');
+      setInfo(e instanceof Error ? e.message : L('Share nahi ho paya', 'Could not share', 'शेयर नहीं हो पाया'));
     } finally {
       setBusy(null);
     }
@@ -460,7 +462,7 @@ const BillViewer: React.FC<{
             {bill.number} • {formatPaise(bill.total_paise)}
           </span>
           <PublicLangSwitch lang={billLang} onChange={setBillLang} light className="ml-auto mr-2" />
-          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label="Band karein">
+          <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label={L('Band karein', 'Close', 'बंद करें')}>
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -473,17 +475,17 @@ const BillViewer: React.FC<{
           {info && <p className="text-[11px] font-bold text-emerald-800 bg-emerald-50 rounded-lg p-2">{info}</p>}
           <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
             <button onClick={sendWhatsApp} disabled={Boolean(busy) || bill.cancelled} className="py-2.5 rounded-xl bg-wa text-brand-900 font-black flex items-center justify-center gap-1 disabled:opacity-50">
-              <Send className="w-4 h-4" /> {busy === 'wa' ? 'Ban raha hai...' : 'WhatsApp PDF'}
+              <Send className="w-4 h-4" /> {busy === 'wa' ? L('Ban raha hai...', 'Preparing...', 'बन रहा है...') : L('WhatsApp PDF', 'WhatsApp PDF', 'व्हाट्सऐप PDF')}
             </button>
             <button onClick={download} disabled={Boolean(busy)} className="py-2.5 rounded-xl bg-gray-100 font-bold flex items-center justify-center gap-1">
               <Download className="w-4 h-4" /> {busy === 'pdf' ? '...' : 'PDF'}
             </button>
             <button onClick={print} className="py-2.5 rounded-xl bg-gray-100 font-bold flex items-center justify-center gap-1">
-              <Printer className="w-4 h-4" /> Print
+              <Printer className="w-4 h-4" /> {L('Print', 'Print', 'प्रिंट')}
             </button>
             {!bill.cancelled && (
               <button onClick={onCancel} className="py-2.5 rounded-xl bg-rose-50 text-rose-700 font-bold flex items-center justify-center gap-1">
-                <Ban className="w-4 h-4" /> Cancel bill
+                <Ban className="w-4 h-4" /> {L('Bill cancel', 'Cancel bill', 'बिल रद्द')}
               </button>
             )}
           </div>

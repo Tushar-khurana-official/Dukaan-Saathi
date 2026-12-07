@@ -7,7 +7,9 @@
  *   payment = "maine liya" (I received back / borrowed)     -> balance goes down
  *   balance > 0: they owe me (lena hai); balance < 0: I owe them (dena hai)
  */
-import type { RecurringBill, SavingsGoal, Transaction } from '../types';
+import type { Language, RecurringBill, SavingsGoal, Transaction } from '../types';
+import { categoryLabel } from './categoryLabels';
+import { localeOf, pick } from './i18n';
 
 export const isSelf = (t: { book?: string }) => t.book === 'self';
 
@@ -20,9 +22,9 @@ export function shiftMonth(key: string, delta: number): string {
   return monthKeyOf(new Date(y, m - 1 + delta, 1));
 }
 
-export function monthLabel(key: string): string {
+export function monthLabel(key: string, lang: Language = 'hinglish'): string {
   const [y, m] = key.split('-').map(Number);
-  return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+  return new Date(y, m - 1, 1).toLocaleDateString(localeOf(lang), { month: 'long', year: 'numeric' });
 }
 
 export interface SelfMonth {
@@ -163,7 +165,9 @@ export function goalProgress(goal: SavingsGoal, today = new Date()) {
 const rs = (p: number) => `₹${Math.round(p / 100).toLocaleString('en-IN')}`;
 
 /** Plain-language tips from the owner's own data. No AI needed. */
-export function selfInsights(transactions: Transaction[], budgets: Record<string, number>, bills: RecurringBill[], now = new Date()): string[] {
+export function selfInsights(transactions: Transaction[], budgets: Record<string, number>, bills: RecurringBill[], now = new Date(), lang: Language = 'hinglish'): string[] {
+  const L = (h: string, e: string, hi: string) => pick(lang, h, e, hi);
+  const C = (c: string) => categoryLabel(c, lang);
   const tips: string[] = [];
   const cur = selfMonthSummary(transactions, monthKeyOf(now));
   const prev = selfMonthSummary(transactions, shiftMonth(monthKeyOf(now), -1));
@@ -171,26 +175,63 @@ export function selfInsights(transactions: Transaction[], budgets: Record<string
   const daysInMonth = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate();
 
   for (const r of budgetRows(budgets, cur)) {
-    if (r.state === 'over') tips.push(`${r.category} ka budget ${rs(r.limit_paise)} paar ho gaya (${rs(r.spent_paise)} kharcha).`);
-    else if (r.state === 'near') tips.push(`${r.category} ka ${r.pct}% budget ${dayOfMonth} din mein khatam — dhyaan rakhein.`);
+    if (r.state === 'over')
+      tips.push(
+        L(
+          `${r.category} ka budget ${rs(r.limit_paise)} paar ho gaya (${rs(r.spent_paise)} kharcha).`,
+          `${C(r.category)} budget of ${rs(r.limit_paise)} crossed (${rs(r.spent_paise)} spent).`,
+          `${C(r.category)} का बजट ${rs(r.limit_paise)} पार हो गया (${rs(r.spent_paise)} ख़र्चा)।`,
+        ),
+      );
+    else if (r.state === 'near')
+      tips.push(
+        L(
+          `${r.category} ka ${r.pct}% budget ${dayOfMonth} din mein khatam — dhyaan rakhein.`,
+          `${r.pct}% of the ${C(r.category)} budget used in ${dayOfMonth} days — go slow.`,
+          `${C(r.category)} का ${r.pct}% बजट ${dayOfMonth} दिन में ख़त्म — ध्यान रखें।`,
+        ),
+      );
   }
   for (const c of cur.by_category.slice(0, 3)) {
     const before = prev.by_category.find((p) => p.category === c.category)?.paise ?? 0;
     if (before > 0 && c.paise > before * 1.3 && c.paise - before >= 50000) {
-      tips.push(`${c.category} par is mahine ${rs(c.paise)}, pichle poore mahine se ${Math.round(((c.paise - before) * 100) / before)}% zyada.`);
+      const up = Math.round(((c.paise - before) * 100) / before);
+      tips.push(
+        L(
+          `${c.category} par is mahine ${rs(c.paise)}, pichle poore mahine se ${up}% zyada.`,
+          `${rs(c.paise)} on ${C(c.category)} this month, ${up}% more than all of last month.`,
+          `${C(c.category)} पर इस महीने ${rs(c.paise)}, पिछले पूरे महीने से ${up}% ज़्यादा।`,
+        ),
+      );
     }
   }
   if (cur.expense_paise > 0 && dayOfMonth >= 5) {
     const projected = Math.round((cur.expense_paise / dayOfMonth) * daysInMonth);
     if (cur.income_paise > 0 && projected > cur.income_paise) {
-      tips.push(`Isi raftaar se mahine ka kharcha ~${rs(projected)} hoga, jo aamdani ${rs(cur.income_paise)} se zyada hai.`);
+      tips.push(
+        L(
+          `Isi raftaar se mahine ka kharcha ~${rs(projected)} hoga, jo aamdani ${rs(cur.income_paise)} se zyada hai.`,
+          `At this pace the month's spending will be ~${rs(projected)}, more than your income of ${rs(cur.income_paise)}.`,
+          `इसी रफ़्तार से महीने का ख़र्चा ~${rs(projected)} होगा, जो आमदनी ${rs(cur.income_paise)} से ज़्यादा है।`,
+        ),
+      );
     }
   }
   const due = dueBills(bills, now);
   const overdue = due.filter((d) => d.state === 'overdue');
-  if (overdue.length) tips.push(`${overdue.length} bill ki date nikal gayi: ${overdue.map((d) => d.bill.title).join(', ')}.`);
+  if (overdue.length) {
+    const names = overdue.map((d) => d.bill.title).join(', ');
+    tips.push(L(`${overdue.length} bill ki date nikal gayi: ${names}.`, `${overdue.length} bill(s) past due: ${names}.`, `${overdue.length} बिल की तारीख़ निकल गई: ${names}।`));
+  }
   if (cur.income_paise > 0 && cur.savings_paise > 0) {
-    tips.push(`Is mahine ab tak ${rs(cur.savings_paise)} bache (${Math.round((cur.savings_paise * 100) / cur.income_paise)}% aamdani ka).`);
+    const pct = Math.round((cur.savings_paise * 100) / cur.income_paise);
+    tips.push(
+      L(
+        `Is mahine ab tak ${rs(cur.savings_paise)} bache (${pct}% aamdani ka).`,
+        `Saved ${rs(cur.savings_paise)} so far this month (${pct}% of income).`,
+        `इस महीने अब तक ${rs(cur.savings_paise)} बचे (आमदनी का ${pct}%)।`,
+      ),
+    );
   }
   return tips.slice(0, 5);
 }

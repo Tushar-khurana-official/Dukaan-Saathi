@@ -23,6 +23,10 @@ import {
   Megaphone,
   Package,
   UserPlus,
+  Clock,
+  Boxes,
+  Percent,
+  ChefHat,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
 import { Bill, Customer, Language, Product, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../../types';
@@ -34,7 +38,8 @@ import { upcomingFestivals } from '../../lib/festivals';
 import { localeOf, pick } from '../../lib/i18n';
 import { businessInfo } from '../../lib/business';
 import { ActionId, businessUi, KpiId, Tri } from '../../lib/businessUi';
-import { clientStats, deadStock, expiryStats, grossProfit, lapsedClients, orderStats, topItem } from '../../lib/businessKpi';
+import { clientStats, daysToCollect, deadStock, expiryStats, grossProfit, lapsedClients, orderStats, topItem } from '../../lib/businessKpi';
+import { expiryAtRisk, sellThrough, stockValue } from '../../lib/stockIntel';
 
 type Period = 'today' | '7d' | '30d';
 
@@ -130,10 +135,15 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   }, [bills, transactions]);
   const top = useMemo(() => topItem(bills, range), [bills, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
   const clients = useMemo(() => clientStats(bills, transactions, range), [bills, transactions, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
-  const repeat30 = useMemo(() => {
+  // Retention: share of khata clients seen in the last 90 days who came more than once.
+  const repeat90 = useMemo(() => {
     const d = startOfDay(new Date());
-    return clientStats(bills, transactions, { from: addDays(d, -29), to: addDays(d, 1) });
+    return clientStats(bills, transactions, { from: addDays(d, -89), to: addDays(d, 1) });
   }, [bills, transactions]);
+  const dso = useMemo(() => daysToCollect(totalUdhaar, transactions), [totalUdhaar, transactions]);
+  const stockVal = useMemo(() => stockValue(catalog), [catalog]);
+  const sell = useMemo(() => sellThrough(catalog, bills), [catalog, bills]);
+  const expiryRisk = useMemo(() => expiryAtRisk(catalog), [catalog]);
   const profit = useMemo(() => grossProfit(bills, catalog, range), [bills, catalog, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
   const dead = useMemo(() => deadStock(bills, catalog), [bills, catalog]);
   const expiry = useMemo(() => expiryStats(catalog), [catalog]);
@@ -216,8 +226,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       periodic: false,
     }),
     expiry: () => ({
-      label: L('Expiry alert', 'Expiry alerts', 'एक्सपायरी अलर्ट'),
-      value: unit(expiry.expired.length + expiry.soon.length, L('item', 'items', 'आइटम')),
+      label: L('Expiry alert', 'Near-expiry stock', 'एक्सपायरी अलर्ट'),
+      value: expiryRisk ? formatPaise(expiryRisk) : unit(expiry.expired.length + expiry.soon.length, L('item', 'items', 'आइटम')),
       sub: expiry.tracked
         ? L(`${expiry.expired.length} expire ho chuki • ${expiry.soon.length} 60 din mein`, `${expiry.expired.length} expired • ${expiry.soon.length} within 60 days`, `${expiry.expired.length} एक्सपायर • ${expiry.soon.length} 60 दिन में`)
         : L('Item mein expiry date daalein', 'Add expiry dates to items', 'आइटम में एक्सपायरी तारीख़ डालें'),
@@ -265,9 +275,12 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       periodic: true,
     }),
     repeat: () => ({
-      label: L(`Dobara aane wale`, 'Repeat clients', 'दोबारा आने वाले'),
-      value: repeat30.repeat_pct === null ? '—' : `${repeat30.repeat_pct}%`,
-      sub: L(`30 din mein ${repeat30.repeat}/${repeat30.known}`, `${repeat30.repeat} of ${repeat30.known} in 30 days`, `30 दिन में ${repeat30.repeat}/${repeat30.known}`),
+      label: L(`Wapas aane wale`, 'Client retention', 'वापस आने वाले'),
+      value: repeat90.repeat_pct === null ? '—' : `${repeat90.repeat_pct}%`,
+      sub:
+        repeat90.repeat_pct === null
+          ? L('Khate wale client ke bill par dikhega', 'Shows once clients with an account visit', 'खाते वाले क्लाइंट के बिल पर दिखेगा')
+          : L(`90 din mein ${repeat90.repeat}/${repeat90.known} dobara aaye • lakshya 50%+`, `${repeat90.repeat} of ${repeat90.known} came back in 90 days • aim 50%+`, `90 दिन में ${repeat90.repeat}/${repeat90.known} दोबारा आए • लक्ष्य 50%+`),
       icon: <Repeat className="w-5 h-5" />,
       tone: 'bg-pink-50 text-pink-600',
       go: () => onNavigate('reminders'),
@@ -293,6 +306,55 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           : L(`${profit.margin_pct}% margin • ${profit.coverage_pct}% bill par rate pata`, `${profit.margin_pct}% margin • cost known for ${profit.coverage_pct}%`, `${profit.margin_pct}% मार्जिन • ${profit.coverage_pct}% बिल पर रेट पता`),
       icon: <TrendingUp className="w-5 h-5" />,
       tone: 'bg-emerald-50 text-emerald-700',
+      go: () => onNavigate('stock'),
+      periodic: true,
+    }),
+    dso: () => ({
+      label: L('Udhaar wapsi ke din', 'Days to collect (DSO)', 'उधार वापसी के दिन'),
+      value: dso === null ? '—' : unit(dso, L('din', 'days', 'दिन')),
+      sub:
+        dso === null
+          ? L('Udhaar entry se dikhega', 'Shows once credit is recorded', 'उधार एंट्री से दिखेगा')
+          : dso <= 30
+            ? L('Achha — 30 din ke andar wapas', 'Good — back within 30 days', 'अच्छा — 30 दिन के अंदर वापस')
+            : L('Zyada — reminder bhejein', 'High — send reminders', 'ज़्यादा — रिमाइंडर भेजें'),
+      icon: <Clock className="w-5 h-5" />,
+      tone: dso !== null && dso > 30 ? 'bg-rose-50 text-rose-600' : 'bg-sky-50 text-sky-700',
+      go: () => onNavigate('reminders'),
+      periodic: false,
+    }),
+    stockValue: () => ({
+      label: L('Stock ki keemat', 'Stock value', 'स्टॉक की क़ीमत'),
+      value: stockVal.counted ? formatPaise(stockVal.value_paise) : '—',
+      sub: stockVal.counted
+        ? L(`${stockVal.counted}/${stockVal.total} item gine`, `${stockVal.counted}/${stockVal.total} items counted`, `${stockVal.counted}/${stockVal.total} आइटम गिने`)
+        : L('Stock mein "Maal aaya" se ginti daalein', 'Count stock with "Goods received"', 'स्टॉक में "माल आया" से गिनती डालें'),
+      icon: <Boxes className="w-5 h-5" />,
+      tone: 'bg-indigo-50 text-indigo-600',
+      go: () => onNavigate('stock'),
+      periodic: false,
+    }),
+    sellThrough: () => ({
+      label: L('Maal kitna bika', 'Sell-through', 'माल कितना बिका'),
+      value: sell.pct === null ? '—' : `${sell.pct}%`,
+      sub:
+        sell.pct === null
+          ? L('Item ki ginti daalne par dikhega', 'Shows once items are counted', 'आइटम की गिनती डालने पर दिखेगा')
+          : L('30 din: bika ÷ (bika + bacha)', '30 days: sold ÷ (sold + on hand)', '30 दिन: बिका ÷ (बिका + बचा)'),
+      icon: <Percent className="w-5 h-5" />,
+      tone: 'bg-pink-50 text-pink-600',
+      go: () => onNavigate('stock'),
+      periodic: false,
+    }),
+    foodCost: () => ({
+      label: L('Food cost', 'Food cost %', 'फ़ूड कॉस्ट'),
+      value: profit.margin_pct === null ? '—' : `${100 - profit.margin_pct}%`,
+      sub:
+        profit.margin_pct === null
+          ? L('Dish mein khareed / laagat rate daalein', 'Add ingredient cost to dishes', 'डिश में लागत रेट डालें')
+          : L('Bikri ka kitna hissa saman mein • lakshya 28–35%', 'Share of sales spent on ingredients • aim 28–35%', 'बिक्री का कितना हिस्सा सामान में • लक्ष्य 28–35%'),
+      icon: <ChefHat className="w-5 h-5" />,
+      tone: profit.margin_pct !== null && 100 - profit.margin_pct > 35 ? 'bg-rose-50 text-rose-600' : 'bg-amber-50 text-amber-700',
       go: () => onNavigate('stock'),
       periodic: true,
     }),

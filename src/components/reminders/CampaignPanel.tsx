@@ -275,8 +275,8 @@ const Editor: React.FC<{
   const selected = new Set(draft.recipients);
   const allPicked = allowed.length > 0 && allowed.every((id) => selected.has(id));
   const toggle = (id: string) => setDraft({ ...draft, recipients: selected.has(id) ? draft.recipients.filter((x) => x !== id) : [...draft.recipients, id] });
-  const sample = customers.find((c) => selected.has(c.id)) ?? ({ name: 'Ramesh ji', id: '' } as Customer);
-  const preview = draft.message.trim() ? messageFor(draft.message, draft.kind, sample, sample.id ? ctxFor(sample) : { shopName: 'Dukaan', owner: '', balancePaise: 125000, payLink: 'https://…/p/…' }) : '';
+  const sample = customers.find((c) => selected.has(c.id)) ?? ({ name: L('Ramesh ji', 'Ramesh', 'रमेश जी'), id: '' } as Customer);
+  const preview = draft.message.trim() ? messageFor(draft.message, draft.kind, sample, sample.id ? ctxFor(sample) : { shopName: L('Dukaan', 'Shop', 'दुकान'), owner: '', balancePaise: 125000, payLink: 'https://…/p/…' }) : '';
 
   return (
     <form
@@ -441,7 +441,7 @@ const Sender: React.FC<{
   const [apiLang, setApiLang] = useState('hi');
   const [apiBusy, setApiBusy] = useState(false);
   const [apiResult, setApiResult] = useState<string | null>(null);
-  const meta = toMetaTemplate(campaign.message + (kind === 'offer' ? '\n\nOffers band karne ke liye STOP likhein.' : ''));
+  const meta = toMetaTemplate(campaign.message + (kind === 'offer' ? L('\n\nOffers band karne ke liye STOP likhein.', '\n\nReply STOP to stop offers.', '\n\nऑफ़र बंद करने के लिए STOP लिखें।') : ''));
 
   const sendNext = () => {
     if (!next) return;
@@ -452,7 +452,7 @@ const Sender: React.FC<{
 
   const sendApi = async () => {
     if (!pending.length) return;
-    if (!confirm(L(`${pending.length} grahakon ko WhatsApp Business API se bhejein? (Meta har conversation ka paisa leta hai)`, `Send to ${pending.length} customers via the WhatsApp Business API? (Meta charges per conversation)`, `${pending.length} ग्राहकों को भेजें?`))) return;
+    if (!confirm(L(`${pending.length} grahakon ko WhatsApp Business API se bhejein? (Meta har conversation ka paisa leta hai)`, `Send to ${pending.length} customers via the WhatsApp Business API? (Meta charges per conversation)`, `${pending.length} ग्राहकों को व्हाट्सऐप बिज़नेस API से भेजें? (Meta हर बातचीत का पैसा लेता है)`))) return;
     setApiBusy(true);
     setApiResult(null);
     try {
@@ -467,12 +467,12 @@ const Sender: React.FC<{
         body: JSON.stringify({ template: apiTemplate.trim(), language: apiLang, recipients }),
       });
       const j = await r.json();
-      if (!r.ok) throw new Error(j.error || 'Send nahi hua');
+      if (!r.ok) throw new Error(j.error || L('Send nahi hua', 'Sending failed', 'नहीं भेजा जा सका'));
       const failedPhones = new Set((j.failed as Array<{ phone: string }>).map((f) => f.phone));
       pending.filter((c) => !failedPhones.has(c.phone)).forEach((c) => onMarkSent(c.id));
       setApiResult(L(`${j.sent} bheje, ${j.failed.length} fail`, `${j.sent} sent, ${j.failed.length} failed`, `${j.sent} भेजे, ${j.failed.length} फ़ेल`) + (j.failed[0]?.error ? ` — ${j.failed[0].error}` : ''));
     } catch (e) {
-      setApiResult(e instanceof Error ? e.message : 'Error');
+      setApiResult(e instanceof Error ? e.message : L('Gadbad hui', 'Error', 'गड़बड़ हुई'));
     } finally {
       setApiBusy(false);
     }
@@ -487,7 +487,7 @@ const Sender: React.FC<{
         </div>
         <div className="flex gap-1.5 text-xs">
           <button onClick={onEdit} className="px-3 py-1.5 rounded-xl bg-gray-100 font-bold">{L('Badlein', 'Edit', 'बदलें')}</button>
-          <button onClick={onDelete} className="p-1.5 rounded-xl bg-rose-50 text-rose-600" aria-label="Delete">
+          <button onClick={onDelete} className="p-1.5 rounded-xl bg-rose-50 text-rose-600" aria-label={L('Delete karein', 'Delete', 'डिलीट करें')}>
             <Trash2 className="w-4 h-4" />
           </button>
         </div>
@@ -600,7 +600,7 @@ const Sender: React.FC<{
                   }}
                   className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 shrink-0 ${sent ? 'bg-emerald-50 text-emerald-700' : 'bg-wa text-brand-900'}`}
                 >
-                  {sent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />} {sent ? L('Bheja • phir', 'Sent • again', 'भेजा') : 'WhatsApp'}
+                  {sent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />} {sent ? L('Bheja • phir', 'Sent • again', 'भेजा • फिर') : L('WhatsApp', 'WhatsApp', 'व्हाट्सऐप')}
                 </button>
               </li>
             );
@@ -665,7 +665,7 @@ const ImportContacts: React.FC<{
       <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto text-xs" onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between">
           <h3 className="text-sm font-extrabold text-brand-900">{L('Contacts se grahak jodein', 'Add customers from contacts', 'कॉन्टैक्ट से ग्राहक जोड़ें')}</h3>
-          <button onClick={onClose} aria-label="Close" className="text-gray-400">
+          <button onClick={onClose} aria-label={L('Band karein', 'Close', 'बंद करें')} className="text-gray-400">
             <X className="w-4 h-4" />
           </button>
         </div>

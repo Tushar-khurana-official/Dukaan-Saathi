@@ -130,6 +130,14 @@ export interface Product {
   hsn?: string;
   /** Expiry as printed on the pack: "YYYY-MM" (end of that month) or "YYYY-MM-DD". Medicines, food. */
   expiry_date?: string;
+  /** Units on hand. Undefined = not counted (status is set by hand or by shelf photo). Bills reduce it. */
+  qty?: number;
+  /** Alert when the count falls to this level or below (default 5). */
+  min_qty?: number;
+  /** Barcode on the pack (EAN/UPC), for scanning with the camera or a USB scanner. */
+  barcode?: string;
+  /** When goods for this item last came in. */
+  last_in_at?: string;
   /** Last status seen on a shelf photo. */
   stock_status: StockStatus;
   status_updated_at?: string;

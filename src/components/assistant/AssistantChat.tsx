@@ -40,6 +40,7 @@ import { useChatHistory } from '../../hooks/useChatHistory';
 import { BUSINESS_CATEGORIES, SELF_CATEGORIES } from '../khata/ExpenseBook';
 import { formatRelativeDate } from '../../utils/formatters';
 import { pick } from '../../lib/i18n';
+import { categoryLabel } from '../../lib/categoryLabels';
 
 interface AssistantChatProps {
   profile: ShopProfile;
@@ -198,15 +199,15 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         .slice(0, 8);
       pushBot(
         pending.length
-          ? `Udhaar baaki:\n${pending.map((x) => `• ${x.c.name}: ${formatPaise(x.bal)}`).join('\n')}`
-          : 'Kisi ka udhaar baaki nahi hai. 🎉',
+          ? `${L('Udhaar baaki', 'Dues pending', 'उधार बाकी')}:\n${pending.map((x) => `• ${x.c.name}: ${formatPaise(x.bal)}`).join('\n')}`
+          : L('Kisi ka udhaar baaki nahi hai. 🎉', 'Nobody owes you anything. 🎉', 'किसी का उधार बाकी नहीं है। 🎉'),
       );
       return;
     }
 
     if (parsed.intent === 'summary') {
       pushBot(
-        `Aaj ka hisaab:\n• Bikri: ${formatPaise(todaySummary.sales_paise)}\n• Naya udhaar: ${formatPaise(todaySummary.credit_given_paise)}\n• Vasooli: ${formatPaise(todaySummary.recovered_paise)}`,
+        `${L('Aaj ka hisaab', "Today's summary", 'आज का हिसाब')}:\n• ${L('Bikri', 'Sales', 'बिक्री')}: ${formatPaise(todaySummary.sales_paise)}\n• ${L('Naya udhaar', 'New credit', 'नया उधार')}: ${formatPaise(todaySummary.credit_given_paise)}\n• ${L('Vasooli', 'Collected', 'वसूली')}: ${formatPaise(todaySummary.recovered_paise)}`,
       );
       return;
     }
@@ -227,7 +228,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             timestamp: new Date().toISOString(),
             audioBlobUrl: URL.createObjectURL(recording.blob),
             audioDuration: recording.duration,
-            text: recording.transcript ? `🎤 "${recording.transcript}"` : '🎤 Voice note',
+            text: recording.transcript ? `🎤 "${recording.transcript}"` : `🎤 ${L('Voice note', 'Voice note', 'वॉइस नोट')}`,
             status: 'sent',
           },
         ]);
@@ -240,7 +241,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         });
         handleParsedResponse(parsed, 'voice');
       } catch {
-        pushBot('Awaaz record nahi ho payi. Dobara koshish karein ya type karein.');
+        pushBot(L('Awaaz record nahi ho payi. Dobara koshish karein ya type karein.', 'Could not record audio. Try again or type instead.', 'आवाज़ रिकॉर्ड नहीं हो पाई। दोबारा कोशिश करें या टाइप करें।'));
       } finally {
         setIsProcessing(false);
       }
@@ -249,7 +250,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         setMicError(null);
         await startRecording();
       } catch {
-        setMicError('Microphone ki permission nahi mili. Browser settings mein allow karein, ya type karein.');
+        setMicError(L('Microphone ki permission nahi mili. Browser settings mein allow karein, ya type karein.', 'Microphone permission was denied. Allow it in browser settings, or type instead.', 'माइक्रोफ़ोन की अनुमति नहीं मिली। ब्राउज़र सेटिंग्स में अनुमति दें, या टाइप करें।'));
       }
     }
   };
@@ -273,10 +274,10 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
   /** Why the card cannot be saved yet (null = ready). */
   const draftProblem = (d: Draft): string | null => {
     const paise = parseRupeeInput(d.amountInput);
-    if (paise === null || paise <= 0) return 'Rashi daaliye';
+    if (paise === null || paise <= 0) return L('Rashi daaliye', 'Enter the amount', 'राशि डालिए');
     if (!noCustomer(d.type)) {
-      if (!d.customerId) return 'Grahak chuniye';
-      if (d.customerId === NEW_CUSTOMER && !d.newCustomerName.trim()) return 'Naye grahak ka naam likhiye';
+      if (!d.customerId) return L('Grahak chuniye', 'Choose a customer', 'ग्राहक चुनिए');
+      if (d.customerId === NEW_CUSTOMER && !d.newCustomerName.trim()) return L('Naye grahak ka naam likhiye', 'Type the new customer name', 'नए ग्राहक का नाम लिखिए');
     }
     return null;
   };
@@ -288,16 +289,16 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
     const amount_paise = parseRupeeInput(d.amountInput)!;
 
     let customerId: string | null = null;
-    let name = 'Counter';
+    let name = L('Counter', 'Counter', 'काउंटर');
     if (!noCustomer(d.type)) {
       if (d.customerId === NEW_CUSTOMER) {
         // No phone number is stored for customers created by voice, so no consent is needed yet.
-        const created = onAddCustomer({ name: d.newCustomerName.trim(), phone: '', note: 'Voice entry se add kiya', consent_given_at: null });
+        const created = onAddCustomer({ name: d.newCustomerName.trim(), phone: '', note: L('Voice entry se add kiya', 'Added by voice entry', 'वॉइस एंट्री से जोड़ा'), consent_given_at: null });
         customerId = created.id;
         name = created.name;
       } else {
         customerId = d.customerId;
-        name = customerName(customerId) ?? 'Grahak';
+        name = customerName(customerId) ?? L('Grahak', 'Customer', 'ग्राहक');
       }
     }
 
@@ -305,7 +306,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       customer_id: customerId,
       type: d.type,
       amount_paise,
-      note: d.note.trim() || (d.type === 'credit' ? 'Udhaar saman' : d.type === 'payment' ? 'Payment jama' : d.type === 'expense' ? d.category ?? 'Kharcha' : 'Counter bikri'),
+      note: d.note.trim() || (d.type === 'credit' ? L('Udhaar saman', 'Goods on credit', 'उधार सामान') : d.type === 'payment' ? L('Payment jama', 'Payment received', 'भुगतान जमा') : d.type === 'expense' ? categoryLabel(d.category ?? 'Other', language) : L('Counter bikri', 'Counter sale', 'काउंटर बिक्री')),
       source: msg.entrySource ?? 'text',
       ...(d.type === 'expense' ? { book: d.book ?? 'business', category: d.category ?? 'Other' } : {}),
     });
@@ -314,14 +315,24 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
     setEditingCardId(null);
 
     if (d.type === 'expense') {
-      pushBot(`✅ ${formatPaise(amount_paise)} ${d.book === 'self' ? 'aapke apne (Self) kharche' : 'dukaan ke kharche'} mein likh diya (${d.category ?? 'Other'}).`);
+      pushBot(
+        `✅ ${formatPaise(amount_paise)} ${
+          d.book === 'self'
+            ? L('aapke apne (Self) kharche mein likh diya', 'added to your personal expenses', 'आपके अपने ख़र्चे में लिख दिया')
+            : L('dukaan ke kharche mein likh diya', 'added to shop expenses', 'दुकान के ख़र्चे में लिख दिया')
+        } (${categoryLabel(d.category ?? 'Other', language)}).`,
+      );
     } else if (d.type === 'sale') {
-      pushBot(`✅ ${formatPaise(amount_paise)} aaj ki bikri mein jod diya. Aaj ki kul bikri: ${formatPaise(todaySummary.sales_paise + amount_paise)}.`);
+      pushBot(
+        `✅ ${formatPaise(amount_paise)} ${L('aaj ki bikri mein jod diya. Aaj ki kul bikri', "added to today's sales. Today's total", 'आज की बिक्री में जोड़ दिया। आज की कुल बिक्री')}: ${formatPaise(todaySummary.sales_paise + amount_paise)}.`,
+      );
     } else {
       const before = customerId ? customerBalances.get(customerId)?.balance ?? 0 : 0;
       const after = d.type === 'credit' ? before + amount_paise : before - amount_paise;
       pushBot(
-        `✅ ${name} ke khate mein ${formatPaise(amount_paise)} ${d.type === 'credit' ? 'udhaar likh diya' : 'jama ho gaya'}. Naya baaki: ${formatPaise(after)}.`,
+        d.type === 'credit'
+          ? L(`✅ ${name} ke khate mein ${formatPaise(amount_paise)} udhaar likh diya. Naya baaki: ${formatPaise(after)}.`, `✅ ${formatPaise(amount_paise)} credit added for ${name}. New balance: ${formatPaise(after)}.`, `✅ ${name} के खाते में ${formatPaise(amount_paise)} उधार लिख दिया। नया बाकी: ${formatPaise(after)}।`)
+          : L(`✅ ${name} ke khate mein ${formatPaise(amount_paise)} jama ho gaya. Naya baaki: ${formatPaise(after)}.`, `✅ ${formatPaise(amount_paise)} payment received from ${name}. New balance: ${formatPaise(after)}.`, `✅ ${name} के खाते में ${formatPaise(amount_paise)} जमा हो गया। नया बाकी: ${formatPaise(after)}।`),
         customerId && (d.type === 'credit' || d.type === 'payment') ? { receipt: { customerId, type: d.type, amountPaise: amount_paise, balancePaise: after } } : {},
       );
     }
@@ -341,7 +352,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       const photo = await preparePhoto(file);
       setMessages((prev) => [
         ...prev,
-        { id: `usr-img-${Date.now()}`, sender: 'user', timestamp: new Date().toISOString(), imagePreviewUrl: photo.thumbnail, text: '📸 Shelf photo', status: 'sent' },
+        { id: `usr-img-${Date.now()}`, sender: 'user', timestamp: new Date().toISOString(), imagePreviewUrl: photo.thumbnail, text: `📸 ${L('Shelf photo', 'Shelf photo', 'शेल्फ़ फ़ोटो')}`, status: 'sent' },
       ]);
       const analysis = await analyzeShelfImage({
         imageBase64: photo.upload.split(',')[1],
@@ -362,15 +373,15 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
         });
       }
       const flagged = analysis.products.filter((p) => p.status === 'out' || p.status === 'low');
-      let reply = analysis.overall_notes || 'Photo check ho gayi.';
+      let reply = analysis.overall_notes || L('Photo check ho gayi.', 'Photo checked.', 'फ़ोटो जाँच ली।');
       if (analysis.image_quality_warning) reply = `⚠️ ${analysis.image_quality_warning}\n\n${reply}`;
       if (flagged.length) {
-        reply += `\n\n*Khatam / kam stock:*\n${flagged.map((p) => `• ${p.name}: ${p.status === 'out' ? 'KHATAM' : 'KAM'}`).join('\n')}`;
-        reply += '\n\nReorder list Stock tab mein banayein.';
+        reply += `\n\n*${L('Khatam / kam stock', 'Out / low stock', 'ख़त्म / कम स्टॉक')}:*\n${flagged.map((p) => `• ${p.name}: ${p.status === 'out' ? L('KHATAM', 'OUT', 'ख़त्म') : L('KAM', 'LOW', 'कम')}`).join('\n')}`;
+        reply += `\n\n${L('Reorder list Stock tab mein banayein.', 'Make the reorder list in the Stock tab.', 'रीऑर्डर लिस्ट स्टॉक टैब में बनाएँ।')}`;
       }
       pushBot(reply);
     } catch {
-      pushBot('⚠️ Photo process nahi hui. Dobara koshish karein.');
+      pushBot(L('⚠️ Photo process nahi hui. Dobara koshish karein.', '⚠️ Could not process the photo. Please try again.', '⚠️ फ़ोटो प्रोसेस नहीं हुई। दोबारा कोशिश करें।'));
     } finally {
       setIsProcessing(false);
     }
@@ -408,7 +419,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             }}
             className="ds-icon-btn"
             title={L('Naya chat', 'New chat', 'नया चैट')}
-            aria-label="Naya chat"
+            aria-label={L('Naya chat', 'New chat', 'नया चैट')}
           >
             <SquarePen className="w-5 h-5" />
           </button>
@@ -416,7 +427,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
             onClick={() => setIsHistoryOpen((v) => !v)}
             className={`ds-icon-btn ${isHistoryOpen ? 'bg-brand-50 text-brand-900' : ''}`}
             title={L('Purane chat', 'Past chats', 'पुराने चैट')}
-            aria-label="Purane chat"
+            aria-label={L('Purane chat', 'Past chats', 'पुराने चैट')}
           >
             <History className="w-5 h-5" />
           </button>
@@ -440,7 +451,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                 }}
                 className="text-xs font-bold text-brand flex items-center gap-1 hover:underline"
               >
-                <SquarePen className="w-3.5 h-3.5" /> Naya chat
+                <SquarePen className="w-3.5 h-3.5" /> {L('Naya chat', 'New chat', 'नया चैट')}
               </button>
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-1">
@@ -478,7 +489,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                 ))}
             </div>
             <p className="p-3 text-[10px] text-gray-400 border-t border-gray-100">
-              Chat sirf is phone/browser mein save hote hain. Logout par mit jaate hain.
+              {L('Chat sirf is phone/browser mein save hote hain. Logout par mit jaate hain.', 'Chats are saved only on this phone/browser and are cleared on logout.', 'चैट सिर्फ़ इस फ़ोन/ब्राउज़र में सेव होते हैं। लॉगआउट पर मिट जाते हैं।')}
             </p>
           </div>
           <div className="flex-1 bg-black/20 hidden sm:block" onClick={() => setIsHistoryOpen(false)} />
@@ -506,7 +517,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                   </div>
                 )}
                 {msg.imagePreviewUrl && (
-                  <img src={msg.imagePreviewUrl} alt="Shelf photo" className="w-56 h-40 object-cover rounded-xl mb-2 border border-line-strong" />
+                  <img src={msg.imagePreviewUrl} alt={L('Shelf photo', 'Shelf photo', 'शेल्फ़ फ़ोटो')} className="w-56 h-40 object-cover rounded-xl mb-2 border border-line-strong" />
                 )}
                 {msg.text && <p className="whitespace-pre-line font-medium font-devanagari">{msg.text}</p>}
 
@@ -514,14 +525,14 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                   <div className="mt-3 p-3.5 rounded-2xl bg-canvas border-2 border-wa/40 text-xs text-ink">
                     <div className="flex items-center justify-between mb-2">
                       <span className="font-extrabold text-brand-900 uppercase tracking-wider text-[10px] flex items-center gap-1">
-                        <Sparkles className="w-3.5 h-3.5 text-wa" /> Sahi hai?
+                        <Sparkles className="w-3.5 h-3.5 text-wa" /> {L('Sahi hai?', 'Is this right?', 'सही है?')}
                       </span>
                       <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${parsed.confidence >= 0.85 ? 'bg-brand-900 text-white' : 'bg-amber-200 text-amber-900'}`}>
-                        {parsed.confidence >= 0.85 ? 'Pakka match' : 'Check karein'}
+                        {parsed.confidence >= 0.85 ? L('Pakka match', 'Sure match', 'पक्का मिलान') : L('Check karein', 'Please check', 'जाँच करें')}
                       </span>
                     </div>
                     {parsed.transcript && (
-                      <p className="text-[10px] text-muted italic mb-2">Suna: "{parsed.transcript}"</p>
+                      <p className="text-[10px] text-muted italic mb-2">{L('Suna', 'Heard', 'सुना')}: "{parsed.transcript}"</p>
                     )}
 
                     {isEditing ? (
@@ -560,7 +571,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                                 className="w-full p-1.5 rounded-lg border border-line-strong bg-white text-xs"
                               >
                                 {(draft.book === 'self' ? SELF_CATEGORIES : BUSINESS_CATEGORIES).map((c) => (
-                                  <option key={c} value={c}>{c}</option>
+                                  <option key={c} value={c}>{categoryLabel(c, language)}</option>
                                 ))}
                               </select>
                             </div>
@@ -579,13 +590,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                                 >
                                   <option value="">— {L('Grahak chuniye', 'Choose customer', 'ग्राहक चुनिए')} —</option>
                                   {suggested.length > 0 && (
-                                    <optgroup label="Milte-julte naam">
+                                    <optgroup label={L('Milte-julte naam', 'Similar names', 'मिलते-जुलते नाम')}>
                                       {suggested.map((c) => (
                                         <option key={c.id} value={c.id}>{customerLabel(c)}</option>
                                       ))}
                                     </optgroup>
                                   )}
-                                  <optgroup label="Sabhi grahak">
+                                  <optgroup label={L('Sabhi grahak', 'All customers', 'सभी ग्राहक')}>
                                     {rest.map((c) => (
                                       <option key={c.id} value={c.id}>{customerLabel(c)}</option>
                                     ))}
@@ -629,7 +640,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                           disabled={Boolean(problem)}
                           className="w-full py-1.5 bg-brand-900 text-white font-bold rounded-lg text-xs disabled:opacity-40"
                         >
-                          {problem ?? 'Badlav dekhein'}
+                          {problem ?? L('Badlav dekhein', 'Review changes', 'बदलाव देखें')}
                         </button>
                       </div>
                     ) : (
@@ -640,7 +651,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                               <span className="text-muted">{L('Grahak', 'Customer', 'ग्राहक')}:</span>
                               <span className="font-extrabold text-brand-900 text-right">
                                 {draft.customerId === NEW_CUSTOMER
-                                  ? `${draft.newCustomerName} (naya)`
+                                  ? `${draft.newCustomerName} (${L('naya', 'new', 'नया')})`
                                   : customerName(draft.customerId) ?? <span className="text-rose-600">{L('Chuna nahi gaya', 'Not chosen', 'चुना नहीं गया')}</span>}
                               </span>
                             </div>
@@ -654,7 +665,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                           <div className="flex justify-between items-center">
                             <span className="text-muted">{L('Prakar', 'Type', 'प्रकार')}:</span>
                             <span className="font-bold">
-                              {draft.type === 'payment' ? L('Jama (payment)', 'Payment', 'जमा') : draft.type === 'sale' ? L('Counter bikri', 'Counter sale', 'काउंटर बिक्री') : draft.type === 'expense' ? `${L('Kharcha', 'Expense', 'ख़र्चा')} • ${draft.book === 'self' ? L('Apna', 'Personal', 'अपना') : L('Business', 'Business', 'बिज़नेस')} • ${draft.category ?? 'Other'}` : L('Udhaar (credit)', 'Credit', 'उधार')}
+                              {draft.type === 'payment' ? L('Jama (payment)', 'Payment', 'जमा') : draft.type === 'sale' ? L('Counter bikri', 'Counter sale', 'काउंटर बिक्री') : draft.type === 'expense' ? `${L('Kharcha', 'Expense', 'ख़र्चा')} • ${draft.book === 'self' ? L('Apna', 'Personal', 'अपना') : L('Business', 'Business', 'बिज़नेस')} • ${categoryLabel(draft.category ?? 'Other', language)}` : L('Udhaar (credit)', 'Credit', 'उधार')}
                             </span>
                           </div>
                           {draft.note && (
@@ -670,13 +681,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                           const bal = cust ? customerBalances.get(cust.id)?.balance ?? 0 : 0;
                           return cust?.credit_limit_paise && amt > 0 && bal + amt > cust.credit_limit_paise ? (
                             <p className="text-[11px] font-bold text-amber-800 mb-2">
-                              ⚠️ Iske baad baaki {formatPaise(bal + amt)} hoga — aapki seema {formatPaise(cust.credit_limit_paise)} se zyada.
+                              ⚠️ {L(`Iske baad baaki ${formatPaise(bal + amt)} hoga — aapki seema ${formatPaise(cust.credit_limit_paise)} se zyada.`, `Balance will be ${formatPaise(bal + amt)} — above your limit of ${formatPaise(cust.credit_limit_paise)}.`, `इसके बाद बाकी ${formatPaise(bal + amt)} होगा — आपकी सीमा ${formatPaise(cust.credit_limit_paise)} से ज़्यादा।`)}
                             </p>
                           ) : null;
                         })()}
                         {problem && (
                           <p className="flex items-center gap-1 text-[11px] font-bold text-amber-800 mb-2">
-                            <AlertTriangle className="w-3.5 h-3.5" /> {problem} — "Badlo" dabayein
+                            <AlertTriangle className="w-3.5 h-3.5" /> {problem} — {L('"Badlo" dabayein', 'tap "Edit"', '"बदलो" दबाएँ')}
                           </p>
                         )}
                         <div className="flex items-center gap-2 pt-2 border-t border-line-strong/60">
@@ -710,7 +721,7 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
 
                 {msg.confirmed && (
                   <div className="mt-2 text-[10px] font-bold text-emerald-800 bg-emerald-100/70 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
-                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> Khate mein save ho gaya
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" /> {L('Khate mein save ho gaya', 'Saved to the ledger', 'खाते में सेव हो गया')}
                   </div>
                 )}
                 {msg.receipt && (() => {
@@ -735,13 +746,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
                       }}
                       className="mt-2 px-3 py-1.5 rounded-lg bg-wa text-brand-900 text-[11px] font-bold disabled:opacity-50"
                     >
-                      {r.sent ? 'Receipt WhatsApp mein khola ✓' : '🧾 Receipt bhejein (WhatsApp)'}
+                      {r.sent ? L('Receipt WhatsApp mein khola ✓', 'Receipt opened in WhatsApp ✓', 'रसीद WhatsApp में खोली ✓') : L('🧾 Receipt bhejein (WhatsApp)', '🧾 Send receipt (WhatsApp)', '🧾 रसीद भेजें (WhatsApp)')}
                     </button>
                   );
                 })()}
                 {msg.cancelled && (
                   <div className="mt-2 text-[10px] font-bold text-gray-500 bg-gray-100 px-2.5 py-1 rounded-lg inline-flex items-center gap-1">
-                    <X className="w-3.5 h-3.5" /> Cancel kiya — kuch save nahi hua
+                    <X className="w-3.5 h-3.5" /> {L('Cancel kiya — kuch save nahi hua', 'Cancelled — nothing was saved', 'रद्द किया — कुछ सेव नहीं हुआ')}
                   </div>
                 )}
               </div>
@@ -800,13 +811,13 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
           )}
           <div className="flex items-center gap-4">
             <button onClick={cancelRecording} className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 font-bold text-xs flex items-center gap-1.5">
-              <X className="w-4 h-4" /> Cancel
+              <X className="w-4 h-4" /> {L('Cancel', 'Cancel', 'रद्द करें')}
             </button>
             <button
               onClick={handleToggleRecording}
               className="px-6 py-2.5 rounded-full bg-wa hover:bg-wa-dark text-brand-900 font-black text-xs flex items-center gap-2 shadow-lg"
             >
-              <StopCircle className="w-4 h-4" /> Ho gaya
+              <StopCircle className="w-4 h-4" /> {L('Ho gaya', 'Done', 'हो गया')}
             </button>
           </div>
         </div>

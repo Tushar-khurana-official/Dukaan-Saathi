@@ -7,7 +7,7 @@ import { X, UserPlus, Phone, QrCode, ShieldCheck, ChevronRight } from 'lucide-re
 import type { JoinEvent } from '../../hooks/useJoins';
 import { formatRelativeDate } from '../../utils/formatters';
 import { formatPaise } from '../../lib/money';
-import { useL } from '../../lib/i18n';
+import { useL, useLang } from '../../lib/i18n';
 import { PushToggle } from './PushToggle';
 
 export const JoinActivity: React.FC<{
@@ -18,6 +18,7 @@ export const JoinActivity: React.FC<{
   onClose: () => void;
 }> = ({ events, enabled, onOpenCustomer, onOpenQr, onClose }) => {
   const L = useL();
+  const lang = useLang();
   return (
     <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end sm:items-center justify-center sm:p-4" onClick={onClose}>
       <div
@@ -60,10 +61,10 @@ export const JoinActivity: React.FC<{
                   <span className="flex-1 min-w-0">
                     <span className="font-bold text-[var(--ds-ink)] flex items-center gap-1.5">
                       {e.name}
-                      {e.verified && <ShieldCheck className="w-3.5 h-3.5 text-[var(--ds-brand)]" aria-label="WhatsApp verified" />}
+                      {e.verified && <ShieldCheck className="w-3.5 h-3.5 text-[var(--ds-brand)]" aria-label={L('WhatsApp se pakka', 'WhatsApp verified', 'व्हाट्सऐप से पक्का')} />}
                     </span>
                     <span className="text-xs text-[var(--ds-muted)] flex items-center gap-1">
-                      <Phone className="w-3 h-3" /> {e.phone} · {formatRelativeDate(e.at)}
+                      <Phone className="w-3 h-3" /> {e.phone} · {formatRelativeDate(e.at, lang)}
                       {e.existing ? L(' · purana grahak', ' · existing customer', ' · पुराना ग्राहक') : ''}
                     </span>
                   </span>

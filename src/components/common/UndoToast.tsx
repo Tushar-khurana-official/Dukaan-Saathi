@@ -19,10 +19,11 @@ export const UndoToast: React.FC<UndoToastProps> = ({
   lastAction,
   onUndo,
   onDismiss,
-  customerName = 'Customer',
+  customerName,
 }) => {
   const [progress, setProgress] = useState(100);
   const L = useL();
+  customerName = customerName ?? L('Grahak', 'Customer', 'ग्राहक');
 
   useEffect(() => {
     if (!lastAction) return;

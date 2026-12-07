@@ -6,7 +6,7 @@ import { pick } from '../../lib/i18n';
 import { Customer, Language, Product, ReorderItem, Transaction } from '../../types';
 import { formatPaise } from '../../lib/money';
 import { isBusiness, repaymentSpeedDays } from '../../lib/ledger';
-import { bharosaScore, splitPayers, GOOD_SCORE } from '../../lib/bharosa';
+import { bharosaScore, bharosaText, splitPayers, GOOD_SCORE } from '../../lib/bharosa';
 import { festivalAdvice, planFestival, shortDate, upcomingFestivals } from '../../lib/festivals';
 
 interface InsightsScreenProps {
@@ -71,7 +71,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
       product_name: p?.name ?? item.name,
       quantity: item.qty ?? 10,
       unit: p?.unit ?? 'pcs',
-      supplier_name: p?.supplier_name || 'Tyohar supplier',
+      supplier_name: p?.supplier_name || L('Tyohar supplier', 'Festival supplier', 'त्योहार सप्लायर'),
       supplier_phone: p?.supplier_phone ?? '',
     });
     setAdded((s) => new Set(s).add(item.name));
@@ -189,27 +189,27 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
           <div className="flex items-center gap-2">
             <Award className="w-5 h-5 text-emerald-600" />
             <h3 className="text-[15px] font-bold text-ink flex-1">{L('Sabse Bharosemand Grahak (Top Payers)', 'Top payers', 'सबसे भरोसेमंद ग्राहक')}</h3>
-            <span className="text-[10px] font-bold text-emerald-700">Score {GOOD_SCORE}+</span>
+            <span className="text-[10px] font-bold text-emerald-700">{L('Score', 'Score', 'स्कोर')} {GOOD_SCORE}+</span>
           </div>
           {stats.top.length === 0 ? (
-            <p className="text-xs text-gray-400 italic p-3">Abhi kisi grahak ka score {GOOD_SCORE} se upar nahi. Jaise-jaise log time par chukayenge, yahan dikhenge.</p>
+            <p className="text-xs text-gray-400 italic p-3">{L(`Abhi kisi grahak ka score ${GOOD_SCORE} se upar nahi. Jaise-jaise log time par chukayenge, yahan dikhenge.`, `No customer scores above ${GOOD_SCORE} yet. As people pay on time, they will show here.`, `अभी किसी ग्राहक का स्कोर ${GOOD_SCORE} से ऊपर नहीं। जैसे-जैसे लोग समय पर चुकाएँगे, यहाँ दिखेंगे।`)}</p>
           ) : (
             <div className="space-y-2">
               {topList.map((c, i) => (
                 <div key={c.id} className="p-3 rounded-xl bg-emerald-50/50 border border-line flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <span className="font-bold text-ink">{i + 1}. {c.name}</span>
-                    <p className="text-[10px] text-gray-500 truncate">{c.reason}</p>
+                    <p className="text-[10px] text-gray-500 truncate">{bharosaText(c, language).reason}</p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full text-[10px]">Score: {c.score}</span>
-                    <span className="text-[10px] text-gray-500 block mt-0.5">{c.badge}</span>
+                    <span className="font-extrabold text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-full text-[10px]">{L('Score', 'Score', 'स्कोर')}: {c.score}</span>
+                    <span className="text-[10px] text-gray-500 block mt-0.5">{bharosaText(c, language).badge}</span>
                   </div>
                 </div>
               ))}
               {stats.top.length > SHOW && (
                 <button onClick={() => setShowAllTop((v) => !v)} className="w-full text-xs font-bold text-brand py-1">
-                  {showAllTop ? 'Kam dikhao' : `Sab ${stats.top.length} dikhao`}
+                  {showAllTop ? L('Kam dikhao', 'Show less', 'कम दिखाओ') : L(`Sab ${stats.top.length} dikhao`, `Show all ${stats.top.length}`, `सभी ${stats.top.length} दिखाओ`)}
                 </button>
               )}
             </div>
@@ -220,34 +220,34 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
           <div className="flex items-center gap-2">
             <Clock className="w-5 h-5 text-rose-600" />
             <h3 className="text-[15px] font-bold text-ink flex-1">{L('Dhyaan Dene Yogya Grahak (Slow Payers)', 'Slow payers', 'ध्यान देने योग्य ग्राहक')}</h3>
-            <span className="text-[10px] font-bold text-rose-600">Score &lt; {GOOD_SCORE}</span>
+            <span className="text-[10px] font-bold text-rose-600">{L('Score', 'Score', 'स्कोर')} &lt; {GOOD_SCORE}</span>
           </div>
           {stats.slow.length === 0 ? (
             <p className="text-xs text-gray-400 italic p-3">{L('Koi der se dene wala nahi. 👍', 'No slow payers. 👍', 'कोई देर से देने वाला नहीं। 👍')}</p>
           ) : (
             <div className="space-y-2">
               <p className="text-[11px] text-rose-700 font-semibold">
-                {stats.slow.length} grahak • {formatPaise(stats.slowDue)} atka hua • sabse kam score pehle
+                {L(`${stats.slow.length} grahak • ${formatPaise(stats.slowDue)} atka hua • sabse kam score pehle`, `${stats.slow.length} customers • ${formatPaise(stats.slowDue)} stuck • lowest score first`, `${stats.slow.length} ग्राहक • ${formatPaise(stats.slowDue)} अटका हुआ • सबसे कम स्कोर पहले`)}
               </p>
               {slowList.map((c, i) => (
                 <div key={c.id} className="p-3 rounded-xl bg-rose-50/50 border border-rose-100 flex items-center justify-between gap-2 text-xs">
                   <div className="min-w-0">
                     <span className="font-bold text-ink">{i + 1}. {c.name}</span>
                     <p className="text-[10px] text-gray-500 truncate">
-                      Baaki: <b>{formatPaise(c.balance)}</b>
-                      {c.oldestDueDays !== null && ` • ${c.oldestDueDays} din purana`}
-                      {` • ${c.repaymentRatio}% chukaya`}
+                      {L('Baaki', 'Due', 'बाकी')}: <b>{formatPaise(c.balance)}</b>
+                      {c.oldestDueDays !== null && L(` • ${c.oldestDueDays} din purana`, ` • ${c.oldestDueDays} days old`, ` • ${c.oldestDueDays} दिन पुराना`)}
+                      {L(` • ${c.repaymentRatio}% chukaya`, ` • ${c.repaymentRatio}% repaid`, ` • ${c.repaymentRatio}% चुकाया`)}
                     </p>
                   </div>
                   <div className="text-right shrink-0">
-                    <span className="font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full text-[10px]">Score: {c.score}</span>
+                    <span className="font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full text-[10px]">{L('Score', 'Score', 'स्कोर')}: {c.score}</span>
                     <span className="text-[10px] text-rose-600 block mt-0.5">{L('Dhyaan do', 'Watch out', 'ध्यान दें')}</span>
                   </div>
                 </div>
               ))}
               {stats.slow.length > SHOW && (
                 <button onClick={() => setShowAllSlow((v) => !v)} className="w-full text-xs font-bold text-rose-700 py-1">
-                  {showAllSlow ? 'Kam dikhao' : `Sab ${stats.slow.length} dikhao`}
+                  {showAllSlow ? L('Kam dikhao', 'Show less', 'कम दिखाओ') : L(`Sab ${stats.slow.length} dikhao`, `Show all ${stats.slow.length}`, `सभी ${stats.slow.length} दिखाओ`)}
                 </button>
               )}
             </div>

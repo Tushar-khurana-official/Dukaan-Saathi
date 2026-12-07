@@ -4,14 +4,26 @@ import { initialPastScans, initialProducts } from '../utils/seedData';
 import { KEYS, newId, safeGet, safeSet } from '../lib/storage';
 import { compareScans, sanitizeDetections, ScanChange } from '../lib/shelf';
 import { matchProduct } from '../lib/productMatch';
+import { applyBillToStock, DEFAULT_MIN_QTY, isCounted, receiveStock, statusFromQty } from '../lib/stockIntel';
+import type { BillItem } from '../types';
 
 export function useStock(shopId: string) {
-  const [catalog, setCatalog] = useState<Product[]>(() => safeGet(KEYS.CATALOG, initialProducts));
+  const [rawCatalog, setCatalog] = useState<Product[]>(() => safeGet(KEYS.CATALOG, initialProducts));
+  /** Counted items always show the status their count implies (also for data saved before counting existed). */
+  const catalog = useMemo(
+    () =>
+      rawCatalog.map((p) => {
+        if (!isCounted(p)) return p;
+        const st = statusFromQty(p.qty, p.min_qty ?? DEFAULT_MIN_QTY);
+        return st === p.stock_status ? p : { ...p, stock_status: st };
+      }),
+    [rawCatalog],
+  );
   const [scans, setScans] = useState<ShelfScan[]>(() => safeGet(KEYS.SCANS, initialPastScans));
   const [reorderList, setReorderList] = useState<ReorderItem[]>(() => safeGet(KEYS.REORDER, []));
   const [orders, setOrders] = useState<PurchaseOrder[]>(() => safeGet(KEYS.ORDERS, []));
 
-  useEffect(() => safeSet(KEYS.CATALOG, catalog), [catalog]);
+  useEffect(() => safeSet(KEYS.CATALOG, rawCatalog), [rawCatalog]);
   useEffect(() => safeSet(KEYS.SCANS, scans), [scans]);
   useEffect(() => safeSet(KEYS.REORDER, reorderList), [reorderList]);
   useEffect(() => safeSet(KEYS.ORDERS, orders), [orders]);
@@ -62,7 +74,7 @@ export function useStock(shopId: string) {
         prev.map((p) => {
           const detected = items.find((d) => d.matched_sku === p.id) ??
             items.find((d) => !d.matched_sku && matchProduct(d.name, [p]) !== null);
-          if (!detected || detected.status === 'unknown') return p;
+          if (!detected || detected.status === 'unknown' || isCounted(p)) return p;
           return { ...p, stock_status: detected.status, status_updated_at: newScan.created_at };
         }),
       );
@@ -72,7 +84,28 @@ export function useStock(shopId: string) {
   );
 
   const updateProduct = useCallback((id: string, partial: Partial<Product>) => {
-    setCatalog((prev) => prev.map((p) => (p.id === id ? { ...p, ...partial } : p)));
+    setCatalog((prev) =>
+      prev.map((p) => {
+        if (p.id !== id) return p;
+        const next = { ...p, ...partial };
+        // A counted item's status always follows its count.
+        if (isCounted(next) && ('qty' in partial || 'min_qty' in partial)) {
+          next.stock_status = statusFromQty(next.qty, next.min_qty ?? DEFAULT_MIN_QTY);
+          next.status_updated_at = new Date().toISOString();
+        }
+        return next;
+      }),
+    );
+  }, []);
+
+  /** A bill was made (sign 1) or cancelled (sign -1): adjust counted items. */
+  const applyBillStock = useCallback((items: BillItem[], sign: 1 | -1) => {
+    setCatalog((prev) => applyBillToStock(prev, items, sign));
+  }, []);
+
+  /** Goods came in for one item. */
+  const stockIn = useCallback((id: string, input: { qty: number; cost_paise?: number; expiry_date?: string }) => {
+    setCatalog((prev) => prev.map((p) => (p.id === id ? receiveStock(p, input) : p)));
   }, []);
 
   const addProduct = useCallback(
@@ -138,7 +171,14 @@ export function useStock(shopId: string) {
         ].slice(0, 200),
       );
       const ids = new Set(lines.map((l) => l.product_id));
-      setCatalog((c) => c.map((p) => (ids.has(p.id) ? { ...p, stock_status: 'ok', status_updated_at: now } : p)));
+      const qtyOf = new Map(lines.map((l) => [l.product_id, l.quantity]));
+      setCatalog((c) =>
+        c.map((p) => {
+          if (!ids.has(p.id)) return p;
+          if (isCounted(p)) return receiveStock(p, { qty: qtyOf.get(p.id) ?? 0 }, now);
+          return { ...p, stock_status: 'ok', status_updated_at: now };
+        }),
+      );
       setReorderList((prev) => prev.filter((i) => i.supplier_name !== supplier));
     },
     [reorderList],
@@ -160,7 +200,7 @@ export function useStock(shopId: string) {
   }, [orders]);
 
   /** Add every low / out product to the reorder list with its suggested order size. */
-  const populateReorderFromLowStock = useCallback(() => {
+  const populateReorderFromLowStock = useCallback((sizes?: Map<string, number>) => {
     setReorderList((prev) => {
       const map = new Map(prev.map((i) => [i.product_id, { ...i }]));
       for (const p of catalog) {
@@ -168,7 +208,7 @@ export function useStock(shopId: string) {
           map.set(p.id, {
             product_id: p.id,
             product_name: p.name,
-            quantity: Math.max(1, p.low_stock_threshold),
+            quantity: Math.max(1, sizes?.get(p.id) || p.low_stock_threshold),
             unit: p.unit,
             supplier_name: p.supplier_name,
             supplier_phone: p.supplier_phone,
@@ -209,6 +249,8 @@ export function useStock(shopId: string) {
     compareWithPreviousScan,
     addScan,
     updateProduct,
+    applyBillStock,
+    stockIn,
     addProduct,
     addToReorder,
     updateReorderQty,
