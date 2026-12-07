@@ -211,12 +211,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             DATABASE_URL (Postgres, jaise Neon) set karein.
           </p>
         )}
-        {billing && !billing.upi_id && (
-          <p className="p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold flex gap-2">
-            <AlertTriangle className="w-4 h-4 shrink-0" />
-            Premium payment ke liye UPI ID set nahi hai. Vercel env mein PREMIUM_UPI_ID (aur SUPPORT_WHATSAPP) daalein, tab vendor seedha UPI se pay kar payenge.
-          </p>
-        )}
+        {billing && <BillingSettingsCard config={billing} onSaved={(c) => { setBilling(c); flash('Payment settings save ho gayi'); }} />}
 
         {/* Payments waiting for approval */}
         <section className={`p-5 rounded-3xl border shadow-xs ${pending.length ? 'bg-amber-50 border-amber-200' : 'bg-white border-line'}`}>
@@ -512,6 +507,91 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
         <div className="fixed bottom-6 left-1/2 -translate-x-1/2 bg-brand-900 text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-lg z-[60]">{toast}</div>
       )}
     </div>
+  );
+};
+
+/** Where vendors pay for premium: UPI ID (QR + UPI button on their screen), WhatsApp help number, prices. */
+const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: BillingConfig) => void }> = ({ config, onSaved }) => {
+  const [open, setOpen] = useState(!config.upi_id);
+  const [upi, setUpi] = useState(config.upi_id);
+  const [name, setName] = useState(config.upi_name);
+  const [wa, setWa] = useState(config.support_whatsapp);
+  const [m, setM] = useState(String(config.monthly_inr));
+  const [y, setY] = useState(String(config.yearly_inr));
+  const [err, setErr] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setErr(null);
+    try {
+      const r = await adminApi.saveBilling({ upi_id: upi.trim(), upi_name: name.trim(), support_whatsapp: wa.trim(), monthly_inr: Number(m), yearly_inr: Number(y) });
+      onSaved(r.config);
+      setOpen(false);
+    } catch (e2) {
+      setErr(e2 instanceof Error ? e2.message : 'Save nahi hua');
+    } finally {
+      setBusy(false);
+    }
+  };
+  const missing = !config.upi_id;
+  return (
+    <section className={`p-5 rounded-3xl border shadow-xs ${missing ? 'bg-rose-50 border-rose-200' : 'bg-white border-line'}`}>
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h2 className="text-sm font-extrabold flex items-center gap-1.5">
+            <Wallet className="w-4 h-4" /> Payment settings (vendor premium kaise pay karega)
+          </h2>
+          <p className={`text-[11px] mt-0.5 ${missing ? 'text-rose-700 font-bold' : 'text-muted'}`}>
+            {missing
+              ? 'UPI ID set nahi hai — vendor ko pay karne ka QR / button nahi dikh raha. Neeche apni UPI ID daalein.'
+              : `UPI: ${config.upi_id} (${config.upi_name}) • WhatsApp: ${config.support_whatsapp || '—'} • ₹${config.monthly_inr}/mahina • ₹${config.yearly_inr}/saal`}
+          </p>
+        </div>
+        {!open && (
+          <button onClick={() => setOpen(true)} className="px-3 py-2 rounded-xl border border-line-strong bg-white text-xs font-bold flex items-center gap-1 shrink-0">
+            <Pencil className="w-3.5 h-3.5" /> Badlein
+          </button>
+        )}
+      </div>
+      {open && (
+        <form onSubmit={save} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-2 mt-3 text-xs">
+          <label className="font-bold lg:col-span-2">
+            Aapki UPI ID (paisa isme aayega)
+            <input value={upi} onChange={(e) => setUpi(e.target.value)} placeholder="naam@okaxis" className={inputCls} />
+          </label>
+          <label className="font-bold">
+            Naam (UPI par dikhega)
+            <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Dukaan Saathi" className={inputCls} />
+          </label>
+          <label className="font-bold">
+            Help WhatsApp (10 ank)
+            <input value={wa} onChange={(e) => setWa(e.target.value)} inputMode="numeric" placeholder="98xxxxxxxx" className={inputCls} />
+          </label>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="font-bold">
+              ₹ / mahina
+              <input value={m} onChange={(e) => setM(e.target.value)} inputMode="numeric" className={inputCls} />
+            </label>
+            <label className="font-bold">
+              ₹ / saal
+              <input value={y} onChange={(e) => setY(e.target.value)} inputMode="numeric" className={inputCls} />
+            </label>
+          </div>
+          {err && <p className="font-bold text-rose-600 sm:col-span-2 lg:col-span-5">{err}</p>}
+          <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
+            <button type="submit" disabled={busy} className="px-5 py-2.5 rounded-xl bg-brand-900 text-white font-bold disabled:opacity-50">
+              {busy ? 'Save ho raha hai...' : 'Save'}
+            </button>
+            {!missing && (
+              <button type="button" onClick={() => setOpen(false)} className="px-4 py-2.5 rounded-xl bg-white border border-line-strong font-bold">
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      )}
+    </section>
   );
 };
 

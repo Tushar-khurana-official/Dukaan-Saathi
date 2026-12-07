@@ -35,6 +35,7 @@ export interface Store {
   /** Small server settings (e.g. the Web Push keys). setKv keeps an existing value and returns the stored one. */
   getKv(key: string): Promise<string | null>;
   setKvOnce(key: string, value: string): Promise<string>;
+  setKv(key: string, value: string): Promise<void>;
   /** Premium payments reported by shops (newest first). Without shopId: all shops. */
   addPayment(p: PaymentRequest): Promise<void>;
   listPayments(shopId?: string): Promise<PaymentRequest[]>;
@@ -174,6 +175,11 @@ class FileStore implements Store {
   }
   async getKv(key: string) {
     return this.load().kv?.[key] ?? null;
+  }
+  async setKv(key: string, value: string) {
+    await this.write((s) => {
+      (s.kv ??= {})[key] = value;
+    });
   }
   async setKvOnce(key: string, value: string) {
     await this.write((s) => {
@@ -381,6 +387,9 @@ class PgStore implements Store {
   async getKv(key: string) {
     const rows = await this.q('SELECT value FROM ds_kv WHERE key = $1', [key]);
     return rows[0] ? String(rows[0].value) : null;
+  }
+  async setKv(key: string, value: string) {
+    await this.q('INSERT INTO ds_kv (key, value) VALUES ($1, $2) ON CONFLICT (key) DO UPDATE SET value = $2', [key, value]);
   }
   async setKvOnce(key: string, value: string) {
     await this.q('INSERT INTO ds_kv (key, value) VALUES ($1, $2) ON CONFLICT (key) DO NOTHING', [key, value]);

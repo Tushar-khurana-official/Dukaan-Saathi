@@ -205,8 +205,18 @@ export const PremiumScreen: React.FC<{
                     <p className="text-muted">{L('Computer par ho to phone se QR scan karein.', 'On a computer? Scan the QR with your phone.', 'कंप्यूटर पर हैं तो फ़ोन से QR स्कैन करें।')}</p>
                   </div>
                 </div>
+              ) : support ? (
+                <a href={support} target="_blank" rel="noopener" className="w-full py-2.5 rounded-xl bg-wa text-brand-900 text-xs font-extrabold flex items-center justify-center gap-1.5">
+                  <MessageCircle className="w-4 h-4" /> {L('WhatsApp par payment details maangein', 'Ask for payment details on WhatsApp', 'WhatsApp पर पेमेंट डिटेल माँगें')}
+                </a>
               ) : (
-                <p className="text-xs text-muted">{L('Payment ke liye support se WhatsApp par baat karein.', 'Contact support on WhatsApp to pay.', 'पेमेंट के लिए सपोर्ट से WhatsApp पर बात करें।')}</p>
+                <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
+                  {L(
+                    'Payment ka tareeka abhi set ho raha hai. Thodi der baad "Status dekhein" dabayein ya app ke admin se baat karein.',
+                    'Payment details are being set up. Tap "Check status" in a while or contact the app admin.',
+                    'पेमेंट का तरीका अभी सेट हो रहा है। थोड़ी देर बाद "स्टेटस देखें" दबाएँ या ऐप के एडमिन से बात करें।',
+                  )}
+                </p>
               )}
             </div>
 

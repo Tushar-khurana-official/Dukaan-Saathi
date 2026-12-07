@@ -24,23 +24,36 @@ import {
 import { computeShopStats, validateShopData } from './stats.js';
 import { parseStatementToken } from '../lib/statement.js';
 import { computeBalances } from '../lib/ledger.js';
+import { isValidUpiId } from '../lib/reminders.js';
 import { getStore } from './store.js';
 import { PaymentRequest, publicShop, ShopData, ShopPlan, ShopRecord, ShopStats, trialDays } from './types.js';
 import { BillingConfig, cleanUtr, computeAccess, DEFAULT_PRICES, extendPremium, PLAN_MONTHS, PremiumPlan } from '../lib/access.js';
 
-/** Prices and payment details for the "go premium" screen, from env vars. */
-export function billingConfig(): BillingConfig {
-  const price = (v: string | undefined, d: number) => {
+const BILLING_KV = 'billing_settings';
+type BillingSettings = Partial<Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'upi_id' | 'upi_name' | 'support_whatsapp'>>;
+
+/**
+ * Prices and payment details for the "go premium" screen. The admin sets them in the admin panel
+ * (saved in the database); env vars (PREMIUM_UPI_ID, SUPPORT_WHATSAPP, PREMIUM_PRICE_*) are the fallback.
+ */
+export async function billingConfig(): Promise<BillingConfig> {
+  const price = (v: unknown, d: number) => {
     const n = Number(v);
     return Number.isFinite(n) && n > 0 ? Math.round(n) : d;
   };
+  let saved: BillingSettings = {};
+  try {
+    saved = JSON.parse((await (await getStore()).getKv(BILLING_KV)) ?? '{}') as BillingSettings;
+  } catch {
+    saved = {};
+  }
   return {
     trial_days: trialDays(),
-    monthly_inr: price(process.env.PREMIUM_PRICE_MONTHLY, DEFAULT_PRICES.monthly_inr),
-    yearly_inr: price(process.env.PREMIUM_PRICE_YEARLY, DEFAULT_PRICES.yearly_inr),
-    upi_id: (process.env.PREMIUM_UPI_ID ?? '').trim().slice(0, 100),
-    upi_name: (process.env.PREMIUM_UPI_NAME ?? 'Dukaan Saathi').trim().slice(0, 60),
-    support_whatsapp: (process.env.SUPPORT_WHATSAPP ?? '').replace(/\D/g, '').slice(-10),
+    monthly_inr: price(saved.monthly_inr, price(process.env.PREMIUM_PRICE_MONTHLY, DEFAULT_PRICES.monthly_inr)),
+    yearly_inr: price(saved.yearly_inr, price(process.env.PREMIUM_PRICE_YEARLY, DEFAULT_PRICES.yearly_inr)),
+    upi_id: (saved.upi_id || process.env.PREMIUM_UPI_ID || '').trim().slice(0, 100),
+    upi_name: (saved.upi_name || process.env.PREMIUM_UPI_NAME || 'Dukaan Saathi').trim().slice(0, 60),
+    support_whatsapp: (saved.support_whatsapp || process.env.SUPPORT_WHATSAPP || '').replace(/\D/g, '').slice(-10),
   };
 }
 
@@ -306,7 +319,7 @@ export function registerAccountRoutes(app: Express) {
     const shop = await store.getShop(req.session!.sub);
     if (!shop || shop.status === 'suspended') return res.status(403).json({ error: 'Account band hai' });
     const payments = (await store.listPayments(shop.id)).slice(0, 20);
-    res.json({ access: publicShop(shop).access, config: billingConfig(), payments });
+    res.json({ access: publicShop(shop).access, config: await billingConfig(), payments });
   });
 
   app.post('/api/billing/request', requireRole('shop'), async (req: AuthedRequest, res: Response) => {
@@ -320,7 +333,7 @@ export function registerAccountRoutes(app: Express) {
     if (mine.filter((p) => p.status === 'pending').length >= 3) return res.status(429).json({ error: 'Pehle wali payment check ho rahi hai. Thodi der rukiye.' });
     const all = await store.listPayments();
     if (all.some((p) => p.utr === utr && p.status !== 'rejected')) return res.status(409).json({ error: 'Yeh UTR pehle hi bheja ja chuka hai.' });
-    const cfg = billingConfig();
+    const cfg = await billingConfig();
     const p: PaymentRequest = {
       id: `pay_${crypto.randomBytes(8).toString('hex')}`,
       shop_id: shop.id,
@@ -504,13 +517,29 @@ export function registerAccountRoutes(app: Express) {
     res.json({ shop: updated ? publicShop(updated) : null });
   });
 
+  /** Where premium payments go and the prices (set from the admin panel). */
+  app.put('/api/admin/billing-settings', admin, async (req: Request, res: Response) => {
+    const b = req.body ?? {};
+    const upi = clean(b.upi_id, 100);
+    if (upi && !isValidUpiId(upi)) return res.status(400).json({ error: 'UPI ID sahi nahi (jaise naam@okaxis)' });
+    const phone = String(b.support_whatsapp ?? '').replace(/\D/g, '').slice(-10);
+    if (phone && !/^[6-9]\d{9}$/.test(phone)) return res.status(400).json({ error: 'WhatsApp number 10 ank ka ho' });
+    const m = Math.round(Number(b.monthly_inr));
+    const y = Math.round(Number(b.yearly_inr));
+    if (!(m >= 1 && m <= 100000) || !(y >= 1 && y <= 1000000)) return res.status(400).json({ error: 'Price sahi daaliye' });
+    const settings: BillingSettings = { upi_id: upi, upi_name: clean(b.upi_name, 60), support_whatsapp: phone, monthly_inr: m, yearly_inr: y };
+    await (await getStore()).setKv(BILLING_KV, JSON.stringify(settings));
+    log('admin_billing_settings', {});
+    res.json({ config: await billingConfig() });
+  });
+
   app.get('/api/admin/payments', admin, async (_req: Request, res: Response) => {
     const store = await getStore();
     const [payments, shops] = await Promise.all([store.listPayments(), store.listShops()]);
     const byId = new Map(shops.map((s) => [s.id, s]));
     res.json({
       payments: payments.map((p) => ({ ...p, shop_name: byId.get(p.shop_id)?.name ?? '(deleted)', shop_email: byId.get(p.shop_id)?.email ?? '' })),
-      config: billingConfig(),
+      config: await billingConfig(),
     });
   });
 
