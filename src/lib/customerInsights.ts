@@ -6,6 +6,14 @@
  */
 import type { LedgerTx } from './ledger.js';
 
+/** Reason line for a credit limit suggestion in the chosen language. */
+export function creditLimitReason(sg: Pick<CreditLimitSuggestion, 'repaid_cycles' | 'max_repaid_paise'>, lang: 'hinglish' | 'english' | 'hindi'): string {
+  const L = (h: string, e: string, hi: string) => (lang === 'english' ? e : lang === 'hindi' ? hi : h);
+  if (!sg.repaid_cycles) return L('Abhi tak poora udhaar ek baar bhi wapas nahi hua, isliye seema sujhane ke liye data kam hai.', 'Credit has not been fully repaid even once yet, so there is too little data to suggest a limit.', 'अभी तक पूरा उधार एक बार भी वापस नहीं हुआ, इसलिए सीमा सुझाने के लिए डेटा कम है।');
+  const r = Math.round(sg.max_repaid_paise / 100);
+  return L(`${sg.repaid_cycles} baar poora udhaar chukaya; sabse bada chukaya hua baaki ₹${r}.`, `Fully repaid ${sg.repaid_cycles} times; largest balance repaid ₹${r}.`, `${sg.repaid_cycles} बार पूरा उधार चुकाया; सबसे बड़ा चुकाया हुआ बाकी ₹${r}।`);
+}
+
 export interface CreditLimitSuggestion {
   /** null when there is not enough history to suggest anything */
   limit_paise: number | null;

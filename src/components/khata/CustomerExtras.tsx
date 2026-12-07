@@ -10,7 +10,8 @@ import type { Customer, ShopProfile, Transaction } from '../../types';
 import { formatPaise, paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
 import { newStatementKey, statementUrl } from '../../lib/statement';
 import { buildStatementMessage, createWhatsAppShareUrl, createWhatsAppUrl } from '../../lib/reminders';
-import { suggestCreditLimit } from '../../lib/customerInsights';
+import { creditLimitReason, suggestCreditLimit } from '../../lib/customerInsights';
+import { useLang } from '../../lib/i18n';
 import { useL } from '../../lib/i18n';
 
 type Patch = Partial<Pick<Customer, 'receipts_opt_in' | 'statement_key' | 'credit_limit_paise' | 'marketing_opt_in'>>;
@@ -31,6 +32,7 @@ export function customerStatementUrl(profile: ShopProfile, customer: Customer): 
 export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, transactions, score, onPatch }) => {
   const [copied, setCopied] = useState(false);
   const L = useL();
+  const lang = useLang();
   const [limitInput, setLimitInput] = useState(
     customer.credit_limit_paise ? paiseToUpiAmount(customer.credit_limit_paise) : '',
   );
@@ -176,11 +178,11 @@ export const CustomerExtras: React.FC<Props> = ({ customer, profile, mode, trans
         </span>
         {suggestion.limit_paise ? (
           <p className="text-[11px] text-gray-600">
-            {L('Sujhaav', 'Suggested', 'सुझाव')}: <span className="font-black text-brand-900">{formatPaise(suggestion.limit_paise)}</span> — {suggestion.reason}{' '}
+            {L('Sujhaav', 'Suggested', 'सुझाव')}: <span className="font-black text-brand-900">{formatPaise(suggestion.limit_paise)}</span> — {creditLimitReason(suggestion, lang)}{' '}
             <span className="text-gray-400">{L('Faisla aapka.', 'Your call.', 'फ़ैसला आपका।')}</span>
           </p>
         ) : (
-          <p className="text-[11px] text-gray-500">{suggestion.reason}</p>
+          <p className="text-[11px] text-gray-500">{creditLimitReason(suggestion, lang)}</p>
         )}
         <form onSubmit={saveLimit} className="flex gap-2">
           <input

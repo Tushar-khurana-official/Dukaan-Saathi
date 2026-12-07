@@ -13,7 +13,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { PageHeader, Notice } from '../ui';
-import { pick } from '../../lib/i18n';
+import { localeOf, pick } from '../../lib/i18n';
 import { Campaign, Customer, Language, ReminderLog, ReminderTone, ShopProfile, Transaction } from '../../types';
 import { WhatsAppBubble } from '../common/WhatsAppText';
 import { CampaignPanel } from './CampaignPanel';
@@ -60,6 +60,9 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 }) => {
   const t = translations[language].reminders;
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
+  /** Weekday name: Hinglish keeps the stored label, other languages use the locale's name. */
+  const dayName = (d: { weekday: number | null; label: string | null }) =>
+    language === 'hinglish' || d.weekday === null ? d.label : new Date(2024, 0, 7 + d.weekday).toLocaleDateString(localeOf(language), { weekday: 'long' });
 
   // Overdue customers list (balance > 0)
   const pendingCustomers = useMemo(() => {
@@ -107,7 +110,12 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   const useCustom = Boolean(profile.reminder_settings.use_custom && profile.reminder_settings.custom_template?.trim());
   const [templateDraft, setTemplateDraft] = useState(
     profile.reminder_settings.custom_template ??
-      '🙏 Namaste ji,\n\n{dukaan} mein aapka {rashi} baaki hai.\n\nYahan se pay karein 👇\n{pay_link}\n\nDhanyavaad!',
+      pick(
+        profile.reminder_settings.language,
+        '🙏 Namaste ji,\n\n{dukaan} mein aapka {rashi} baaki hai.\n\nYahan se pay karein 👇\n{pay_link}\n\nDhanyavaad!',
+        '🙏 Hello,\n\nYour balance at {dukaan} is {rashi}.\n\nPay here 👇\n{pay_link}\n\nThank you!',
+        '🙏 नमस्ते जी,\n\n{dukaan} में आपका {rashi} बाकी है।\n\nयहाँ से पे करें 👇\n{pay_link}\n\nधन्यवाद!',
+      ),
   );
   const [isEditingTemplate, setIsEditingTemplate] = useState(false);
   const [view, setView] = useState<'udhaar' | 'campaign'>('udhaar');
@@ -202,10 +210,10 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
         <div className="p-4 rounded-2xl bg-amber-50 border-2 border-amber-300 flex items-center justify-between">
           <div>
             <span className="text-xs font-bold text-amber-900 block">
-              Bulk Queue Chal Raha Hai: Step {currentQueueIndex + 1} of {bulkQueue.length}
+              {L(`Ek-ek karke bhej rahe hain: ${currentQueueIndex + 1} / ${bulkQueue.length}`, `Sending one by one: ${currentQueueIndex + 1} of ${bulkQueue.length}`, `एक-एक करके भेज रहे हैं: ${currentQueueIndex + 1} / ${bulkQueue.length}`)}
             </span>
             <p className="text-[11px] text-amber-700">
-              Grahak: <span className="font-bold">{activeCustomer?.name}</span> ({formatPaise(activeCustomer?.balance)})
+              {L('Grahak', 'Customer', 'ग्राहक')}: <span className="font-bold">{activeCustomer?.name}</span> ({formatPaise(activeCustomer?.balance)})
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -220,7 +228,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               onClick={() => setBulkQueue([])}
               className="text-xs text-gray-500 hover:text-gray-700 px-2"
             >
-              Cancel
+              {L('Roko', 'Cancel', 'रोकें')}
             </button>
           </div>
         </div>
@@ -228,8 +236,8 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 
       <div className="flex gap-1.5 text-xs">
         {([
-          ['udhaar', 'Udhaar reminder'],
-          ['campaign', 'Offer / Campaign'],
+          ['udhaar', L('Udhaar reminder', 'Payment reminders', 'उधार रिमाइंडर')],
+          ['campaign', L('Offer / Campaign', 'Offers / campaigns', 'ऑफ़र / कैंपेन')],
         ] as const).map(([id, label]) => (
           <button
             key={id}
@@ -259,7 +267,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
         {/* Left Pane: Customer Selector List (5 cols) */}
         <div className="ds-card lg:col-span-5 p-4 flex flex-col h-[520px]">
           <h3 className="text-xs font-bold text-ink uppercase tracking-wider mb-3 px-1">
-            Udhaar Baaki Grahak ({pendingCustomers.length})
+            {L(`Udhaar baaki grahak (${pendingCustomers.length})`, `Customers with dues (${pendingCustomers.length})`, `उधार बाकी ग्राहक (${pendingCustomers.length})`)}
           </h3>
 
           <div className="flex-1 overflow-y-auto space-y-2 pr-1">
@@ -280,11 +288,11 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                   <div className="min-w-0 pr-2">
                     <h4 className="text-xs font-extrabold text-ink truncate">{cust.name}</h4>
                     <p className="text-[10px] text-muted">
-                      {cust.daysOverdue} din pehle • {hasNumber(cust) ? 'Seedha chat khulegi' : 'WhatsApp mein contact chunein'}
+                      {L(`${cust.daysOverdue} din pehle`, `${cust.daysOverdue} days ago`, `${cust.daysOverdue} दिन पहले`)} • {hasNumber(cust) ? L('Seedha chat khulegi', 'Opens their chat directly', 'सीधा चैट खुलेगा') : L('WhatsApp mein contact chunein', 'Pick the contact in WhatsApp', 'व्हाट्सऐप में कॉन्टैक्ट चुनें')}
                     </p>
                     {bestDays.get(cust.id)?.label && (
                       <p className={`text-[10px] font-bold ${goodDayToday(cust.id) ? 'text-emerald-700' : 'text-muted'}`}>
-                        {goodDayToday(cust.id) ? '✅ Aaj/kal achha din • ' : ''}Aksar {bestDays.get(cust.id)!.label} ko chukate
+                        {goodDayToday(cust.id) ? L('✅ Aaj/kal achha din • ', '✅ Good day to ask • ', '✅ आज/कल अच्छा दिन • ') : ''}{L(`Aksar ${dayName(bestDays.get(cust.id)!)} ko chukate`, `Usually pays on ${dayName(bestDays.get(cust.id)!)}`, `अक्सर ${dayName(bestDays.get(cust.id)!)} को चुकाते`)}
                       </p>
                     )}
                   </div>
@@ -302,7 +310,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                         isOverdue ? 'bg-rose-100 text-rose-700' : 'bg-amber-100 text-amber-800'
                       }`}
                     >
-                      {isOverdue ? '30d+ Overdue' : `${cust.daysOverdue} din`}
+                      {isOverdue ? L('30+ din', '30d+ overdue', '30+ दिन') : L(`${cust.daysOverdue} din`, `${cust.daysOverdue}d`, `${cust.daysOverdue} दिन`)}
                     </span>
                   </div>
                 </div>
@@ -318,7 +326,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               {/* Tone Selector */}
               <div>
                 <label className="text-xs font-bold text-ink block mb-2">
-                  Reminder Ki Boli (Tone Selector):
+                  {L('Reminder ki boli', 'Reminder tone', 'रिमाइंडर का लहजा')}:
                 </label>
                 <div className="grid grid-cols-3 gap-2">
                   <button
@@ -377,10 +385,10 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                 <div className="flex items-center justify-between gap-2">
                   <label className="flex items-center gap-2 text-xs font-bold text-ink">
                     <input type="checkbox" checked={useCustom} onChange={(e) => setUseCustom(e.target.checked)} disabled={!templateDraft.trim()} />
-                    Apna template use karein
+                    {L('Apna template use karein', 'Use my own template', 'अपना टेम्पलेट इस्तेमाल करें')}
                   </label>
                   <button onClick={() => setIsEditingTemplate((v) => !v)} className="text-xs font-bold text-brand hover:underline">
-                    {isEditingTemplate ? 'Band karein' : 'Template likhein / badlein'}
+                    {isEditingTemplate ? L('Band karein', 'Close', 'बंद करें') : L('Template likhein / badlein', 'Write / edit template', 'टेम्पलेट लिखें / बदलें')}
                   </button>
                 </div>
                 {isEditingTemplate && (
@@ -408,10 +416,10 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                       disabled={!templateDraft.trim()}
                       className="px-4 py-2 rounded-xl bg-brand-900 text-white text-xs font-bold disabled:opacity-40"
                     >
-                      Save karke use karein
+                      {L('Save karke use karein', 'Save and use', 'सेव करके इस्तेमाल करें')}
                     </button>
                     <p className="text-[10px] text-gray-500">
-                      Grahak ka naam ya number template mein nahi jaata (privacy). {'{pay_link}'} na ho to link aakhir mein jud jayega.
+                      {L('Grahak ka naam ya number template mein nahi jaata (privacy). {pay_link} na ho to link aakhir mein jud jayega.', 'The customer’s name or number never goes into the template (privacy). Without {pay_link}, the link is added at the end.', 'ग्राहक का नाम या नंबर टेम्पलेट में नहीं जाता (प्राइवेसी)। {pay_link} न हो तो लिंक आख़िर में जुड़ जाएगा।')}
                     </p>
                   </div>
                 )}
@@ -422,7 +430,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-xs font-bold text-muted">{L('WhatsApp message ka preview', 'WhatsApp message preview', 'व्हाट्सऐप संदेश का प्रीव्यू')}</span>
                   <span className="text-[10px] text-muted flex items-center gap-1">
-                    <ShieldCheck className="w-3 h-3" /> Sirf rashi, dukaan ka naam aur pay link
+                    <ShieldCheck className="w-3 h-3" /> {L('Sirf rashi, dukaan ka naam aur pay link', 'Only amount, shop name and pay link', 'सिर्फ़ राशि, दुकान का नाम और पे लिंक')}
                   </span>
                 </div>
 
@@ -433,13 +441,12 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               <div className="space-y-2 pt-2">
                 {!upiOk && (
                   <p className="text-[11px] font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-lg p-2">
-                    Settings mein sahi UPI ID daaliye (jaise naam@okaxis), tabhi reminder bhej sakte hain.
+                    {L('Settings mein sahi UPI ID daaliye (jaise naam@okaxis), tabhi reminder bhej sakte hain.', 'Add a valid UPI ID in Settings (e.g. name@okaxis) to send reminders.', 'सेटिंग्स में सही UPI ID डालिए (जैसे naam@okaxis), तभी रिमाइंडर भेज सकते हैं।')}
                   </p>
                 )}
                 {upiOk && !hasNumber(activeCustomer) && (
                   <p className="text-[11px] text-muted bg-gray-50 border border-gray-200 rounded-lg p-2">
-                    Is grahak ka number save nahi hai: WhatsApp khulega aur aap contact khud chunenge. Seedha chat ke liye
-                    Khata mein grahak ki sehmati se "+ Number jodein".
+                    {L('Is grahak ka number save nahi hai: WhatsApp khulega aur aap contact khud chunenge. Seedha chat ke liye Khata mein grahak ki sehmati se "+ Number jodein".', 'No number saved for this customer: WhatsApp opens and you pick the contact. For a direct chat, add their number in Khata with their consent.', 'इस ग्राहक का नंबर सेव नहीं है: व्हाट्सऐप खुलेगा और आप कॉन्टैक्ट ख़ुद चुनेंगे। सीधे चैट के लिए खाते में ग्राहक की सहमति से "+ नंबर जोड़ें"।')}
                   </p>
                 )}
                 <button
@@ -448,7 +455,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                   className="w-full py-3.5 px-4 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-black text-sm flex items-center justify-center gap-2 shadow-md active:scale-98 transition-all disabled:opacity-40 disabled:cursor-not-allowed"
                 >
                   <Send className="w-4 h-4 fill-brand-900" />
-                  <span>{hasNumber(activeCustomer) ? t.btnSendWhatsApp : `${t.btnSendWhatsApp} (contact chunein)`}</span>
+                  <span>{hasNumber(activeCustomer) ? t.btnSendWhatsApp : `${t.btnSendWhatsApp} ${L('(contact chunein)', '(pick contact)', '(कॉन्टैक्ट चुनें)')}`}</span>
                   <ExternalLink className="w-3.5 h-3.5 opacity-70" />
                 </button>
 
@@ -463,7 +470,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
             </>
           ) : (
             <div className="h-full flex items-center justify-center text-center p-8 text-gray-400 text-xs">
-              Koi bhi pending grahak select karein.
+              {L('Koi bhi pending grahak select karein.', 'Select a customer with dues.', 'कोई भी बाकी वाला ग्राहक चुनें।')}
             </div>
           )}
         </div>
@@ -487,7 +494,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
             >
               <div>
                 <span className="font-bold text-ink">
-                  {customers.find((c) => c.id === log.customer_id)?.name ?? 'Grahak'}
+                  {customers.find((c) => c.id === log.customer_id)?.name ?? L('Grahak', 'Customer', 'ग्राहक')}
                 </span>
                 <span className="text-gray-400 text-[10px] ml-2">
                   ({formatRelativeDate(log.link_opened_at, language)})
@@ -498,7 +505,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               <div className="text-right">
                 <span className="font-bold text-rose-600 block">{formatPaise(log.amount_paise)}</span>
                 <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-line">
-                  WhatsApp khola
+                  {L('WhatsApp khola', 'WhatsApp opened', 'व्हाट्सऐप खोला')}
                 </span>
               </div>
             </div>
@@ -506,7 +513,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 
           {reminders.length === 0 && (
             <p className="text-xs text-gray-400 italic text-center py-4">
-              Abhi tak koi reminder nahi khola gaya.
+              {L('Abhi tak koi reminder nahi khola gaya.', 'No reminders opened yet.', 'अभी तक कोई रिमाइंडर नहीं खोला गया।')}
             </p>
           )}
         </div>

@@ -1,20 +1,44 @@
-/** Edit a catalog item: name, Hinglish names, bill rate, GST, HSN, reorder size and supplier. */
+/** Add or edit a catalog item: name, other names, rates, GST, HSN, count on hand, alert level, barcode, supplier. */
 import React, { useState } from 'react';
-import { X } from 'lucide-react';
+import { ScanBarcode, X } from 'lucide-react';
 import type { Product } from '../../types';
 import { GST_RATES } from '../../lib/gst';
 import { paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
 import { marginPct } from '../../lib/margin';
 import { useL } from '../../lib/i18n';
 
+const BLANK: Product = {
+  id: '',
+  shop_id: '',
+  name: '',
+  aliases: [],
+  category: '',
+  low_stock_threshold: 10,
+  unit: 'pc',
+  supplier_name: '',
+  supplier_phone: '',
+  stock_status: 'unknown',
+};
+
 export const ProductEditModal: React.FC<{
-  product: Product;
+  /** Missing = a new item. */
+  product?: Product;
+  /** Prefill for a new item (e.g. a scanned barcode). */
+  initial?: Partial<Product>;
   onClose: () => void;
   onSave: (patch: Partial<Product>) => void;
   /** Show the expiry field (medicines, food, groceries). */
   showExpiry?: boolean;
-}> = ({ product, onClose, onSave, showExpiry = false }) => {
+  /** Offer the count / alert fields (shops that keep stock). */
+  showCount?: boolean;
+  /** Opens the barcode scanner; it calls back with the code. */
+  onScanBarcode?: (done: (code: string) => void) => void;
+  /** Word for an item in this business ("Dawai", "Service"). */
+  itemWord?: string;
+}> = ({ product: given, initial, onClose, onSave, showExpiry = false, showCount = true, onScanBarcode, itemWord }) => {
   const L = useL();
+  const isNew = !given;
+  const product: Product = given ?? { ...BLANK, ...initial };
   const [name, setName] = useState(product.name);
   const [aliases, setAliases] = useState(product.aliases.join(', '));
   const [category, setCategory] = useState(product.category);
@@ -28,6 +52,9 @@ export const ProductEditModal: React.FC<{
   const [supplier, setSupplier] = useState(product.supplier_name);
   const [phone, setPhone] = useState(product.supplier_phone);
   const [expiry, setExpiry] = useState(product.expiry_date ?? '');
+  const [qty, setQty] = useState(product.qty === undefined ? '' : String(product.qty));
+  const [minQty, setMinQty] = useState(product.min_qty === undefined ? '' : String(product.min_qty));
+  const [barcode, setBarcode] = useState(product.barcode ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const save = (e: React.FormEvent) => {
@@ -49,6 +76,13 @@ export const ProductEditModal: React.FC<{
       expiry_date: /^\d{4}-\d{2}(-\d{2})?$/.test(expiry) ? expiry : undefined,
       supplier_name: supplier.trim(),
       supplier_phone: digits,
+      ...(showCount
+        ? {
+            qty: qty.trim() === '' ? undefined : Math.max(0, Number(qty) || 0),
+            min_qty: minQty.trim() === '' ? undefined : Math.max(0, Math.round(Number(minQty) || 0)),
+          }
+        : {}),
+      barcode: barcode.trim() || undefined,
     });
   };
 
@@ -58,16 +92,18 @@ export const ProductEditModal: React.FC<{
     <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-4">
       <form onSubmit={save} className="bg-white w-full max-w-md rounded-3xl shadow-xl p-5 space-y-3 max-h-[92vh] overflow-y-auto">
         <div className="flex items-center justify-between">
-          <h3 className="font-extrabold text-sm text-brand-900">{L('Item badlein', 'Edit item', 'आइटम बदलें')}</h3>
+          <h3 className="font-extrabold text-sm text-brand-900">
+            {isNew ? L(`Naya ${itemWord ?? 'item'}`, `New ${(itemWord ?? 'item').toLowerCase()}`, `नया ${itemWord ?? 'आइटम'}`) : L('Item badlein', 'Edit item', 'आइटम बदलें')}
+          </h3>
           <button type="button" onClick={onClose} className="text-gray-400 hover:text-gray-600" aria-label={L('Band karein', 'Close', 'बंद करें')}>
             <X className="w-4 h-4" />
           </button>
         </div>
-        <label className={label}>{L('Naam', 'Name', 'नाम')}<input value={name} onChange={(e) => setName(e.target.value)} className={input} /></label>
-        <label className={label}>{L('Dusre naam (comma se)', 'Other names (comma separated)', 'दूसरे नाम (कॉमा से)')}<input value={aliases} onChange={(e) => setAliases(e.target.value)} className={input} placeholder="namak, salt" /></label>
+        <label className={label}>{L('Naam', 'Name', 'नाम')}<input value={name} required autoFocus={isNew} onChange={(e) => setName(e.target.value)} className={input} /></label>
+        <label className={label}>{L('Dusre naam (comma se)', 'Other names (comma separated)', 'दूसरे नाम (कॉमा से)')}<input value={aliases} onChange={(e) => setAliases(e.target.value)} className={input} placeholder={L('jaise: namak, salt', 'e.g. namak, salt', 'जैसे: नमक, salt')} /></label>
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>{L('Category', 'Category', 'श्रेणी')}<input value={category} onChange={(e) => setCategory(e.target.value)} className={input} /></label>
-          <label className={label}>{L('Unit', 'Unit', 'इकाई')}<input value={unit} onChange={(e) => setUnit(e.target.value)} className={input} placeholder="pkt, kg, bottle" /></label>
+          <label className={label}>{L('Unit', 'Unit', 'इकाई')}<input value={unit} onChange={(e) => setUnit(e.target.value)} className={input} placeholder={L('pkt, kg, strip', 'pkt, kg, strip', 'पैकेट, किलो, स्ट्रिप')} /></label>
           <label className={label}>{L('Bill rate', 'Selling price', 'बिल रेट')} (₹)<input inputMode="decimal" value={rate} onChange={(e) => setRate(e.target.value)} className={input} /></label>
           <label className={label}>MRP (₹)<input inputMode="decimal" value={mrp} onChange={(e) => setMrp(e.target.value)} className={input} /></label>
           <label className={label}>{L('Khareed rate', 'Cost price', 'ख़रीद रेट')} (₹)<input inputMode="decimal" value={cost} onChange={(e) => setCost(e.target.value)} className={input} placeholder={L('supplier ka rate', 'supplier price', 'सप्लायर का रेट')} /></label>
@@ -85,10 +121,36 @@ export const ProductEditModal: React.FC<{
               ))}
             </select>
           </label>
-          <label className={label}>HSN code<input inputMode="numeric" value={hsn} onChange={(e) => setHsn(e.target.value)} className={input} /></label>
+          <label className={label}>{L('HSN code', 'HSN code', 'HSN कोड')}<input inputMode="numeric" value={hsn} onChange={(e) => setHsn(e.target.value)} className={input} /></label>
         </div>
+        {showCount && (
+          <div className="grid grid-cols-2 gap-2 p-2.5 rounded-2xl bg-brand-50/60 border border-line">
+            <label className={label}>
+              {L('Abhi kitna hai (ginti)', 'In stock now (count)', 'अभी कितना है (गिनती)')}
+              <input inputMode="decimal" value={qty} onChange={(e) => setQty(e.target.value)} className={`${input} bg-white`} placeholder={L('khali = ginti nahi', 'blank = not counted', 'खाली = गिनती नहीं')} />
+            </label>
+            <label className={label}>
+              {L('Alert jab itna bache', 'Alert at or below', 'अलर्ट जब इतना बचे')}
+              <input inputMode="numeric" value={minQty} onChange={(e) => setMinQty(e.target.value)} className={`${input} bg-white`} placeholder="5" />
+            </label>
+            <p className="col-span-2 text-[10px] text-gray-600">
+              {L('Ginti daalne par har bill se stock apne aap kam hoga aur khatam hone se pehle alert aayega.', 'With a count, every bill reduces stock automatically and you get an alert before it runs out.', 'गिनती डालने पर हर बिल से स्टॉक अपने आप कम होगा और ख़त्म होने से पहले अलर्ट आएगा।')}
+            </p>
+          </div>
+        )}
+        <label className={label}>
+          {L('Barcode', 'Barcode', 'बारकोड')}
+          <div className="flex gap-1.5">
+            <input value={barcode} onChange={(e) => setBarcode(e.target.value)} className={input} inputMode="numeric" placeholder={L('Scan karein ya likhein', 'Scan or type', 'स्कैन करें या लिखें')} />
+            {onScanBarcode && (
+              <button type="button" onClick={() => onScanBarcode((c) => setBarcode(c))} className="mt-1 px-3 rounded-xl border border-line-strong text-brand" aria-label={L('Barcode scan karein', 'Scan barcode', 'बारकोड स्कैन करें')}>
+                <ScanBarcode className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </label>
         <div className={showExpiry ? 'grid grid-cols-2 gap-2' : ''}>
-          <label className={label}>{L('Reorder size (kitna mangana)', 'Reorder quantity', 'कितना मँगाना है')}<input inputMode="numeric" value={reorder} onChange={(e) => setReorder(e.target.value)} className={input} /></label>
+          <label className={label}>{L('Order size (kitna mangana)', 'Usual order quantity', 'कितना मँगाना है')}<input inputMode="numeric" value={reorder} onChange={(e) => setReorder(e.target.value)} className={input} /></label>
           {showExpiry && (
             <label className={label}>
               {L('Expiry (mahina)', 'Expiry (month)', 'एक्सपायरी (महीना)')}

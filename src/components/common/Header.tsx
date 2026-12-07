@@ -131,9 +131,9 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {mode === 'demo' && (
-            <button onClick={onOpenDemoGuide} className="ds-btn px-2.5 py-1.5 text-xs bg-amber text-brand-900 hover:bg-amber-dark" title="Demo guide">
+            <button onClick={onOpenDemoGuide} className="ds-btn px-2.5 py-1.5 text-xs bg-amber text-brand-900 hover:bg-amber-dark" title={L('Demo guide', 'Demo guide', 'डेमो गाइड')}>
               <PlayCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">Demo Guide</span>
+              <span className="hidden sm:inline">{L('Demo guide', 'Demo guide', 'डेमो गाइड')}</span>
             </button>
           )}
 
@@ -178,16 +178,16 @@ export const Header: React.FC<HeaderProps> = ({
           </div>
 
           {onOpenChat && (
-            <button onClick={onOpenChat} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title="Saathi chat" aria-label="Saathi chat">
+            <button onClick={onOpenChat} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title={L('Saathi chat', 'Saathi chat', 'साथी चैट')} aria-label={L('Saathi chat', 'Saathi chat', 'साथी चैट')}>
               <MessageCircle className="w-5 h-5" />
             </button>
           )}
           {onOpenSettings && (
-            <button onClick={onOpenSettings} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title="Settings" aria-label="Settings">
+            <button onClick={onOpenSettings} className="ds-icon-btn lg:hidden hidden sm:inline-flex" title={L('Settings', 'Settings', 'सेटिंग्स')} aria-label={L('Settings', 'Settings', 'सेटिंग्स')}>
               <Settings className="w-5 h-5" />
             </button>
           )}
-          <button onClick={onLogout} className="ds-icon-btn hidden sm:inline-flex" title={mode === 'demo' ? L('Demo band karein', 'Exit demo', 'डेमो बंद करें') : 'Logout'} aria-label="Logout">
+          <button onClick={onLogout} className="ds-icon-btn hidden sm:inline-flex" title={mode === 'demo' ? L('Demo band karein', 'Exit demo', 'डेमो बंद करें') : L('Logout', 'Log out', 'लॉगआउट')} aria-label={L('Logout', 'Log out', 'लॉगआउट')}>
             <LogOut className="w-5 h-5" />
           </button>
         </div>

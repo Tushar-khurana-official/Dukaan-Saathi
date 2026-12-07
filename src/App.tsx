@@ -1,4 +1,4 @@
-import { LangProvider } from './lib/i18n';
+import { LangProvider, pick } from './lib/i18n';
 import React, { useState } from 'react';
 import { businessInfo, rememberLang } from './lib/business';
 import { businessUi } from './lib/businessUi';
@@ -98,6 +98,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     compareWithPreviousScan,
     addScan,
     updateProduct,
+    applyBillStock,
+    stockIn,
     addProduct,
     addToReorder,
     updateReorderQty,
@@ -114,11 +116,16 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     profile, customers, transactions, reminders, catalog, scans, reorder: reorderList, bills, campaigns, orders, self: selfApi.self,
   });
 
+  const AL = (h: string, e: string, hi: string) => pick(profile.language, h, e, hi);
   const handleLogout = async () => {
     await sync.flush();
     if (mode === 'shop' && hasUnsynced()) {
       const ok = confirm(
-        'Kuch entries abhi server par nahi pahunchi (net nahi hai). Logout karne par woh is phone se mit jayengi. Phir bhi logout karein?',
+        AL(
+          'Kuch entries abhi server par nahi pahunchi (net nahi hai). Logout karne par woh is phone se mit jayengi. Phir bhi logout karein?',
+          'Some entries have not reached the server yet (no internet). Logging out will remove them from this phone. Log out anyway?',
+          'कुछ एंट्री अभी सर्वर पर नहीं पहुँचीं (नेट नहीं है)। लॉगआउट करने पर वे इस फ़ोन से मिट जाएँगी। फिर भी लॉगआउट करें?',
+        ),
       );
       if (!ok) return;
     }
@@ -170,7 +177,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         customer_id: customer.id,
         type: 'credit',
         amount_paise: j.amount_paise,
-        note: j.note ? `QR: ${j.note}` : 'QR se khata (grahak ne likha)',
+        note: j.note ? `QR: ${j.note}` : AL('QR se khata (grahak ne likha)', 'Khata via QR (entered by customer)', 'QR से खाता (ग्राहक ने लिखा)'),
         source: 'manual',
       });
     }
@@ -274,12 +281,12 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
   // Find last action customer name for the undo toast
   const lastActionCustomerName = React.useMemo(() => {
-    if (!lastAction) return 'Customer';
-    if (lastAction.transaction.type === 'expense') return lastAction.transaction.category || 'Kharcha';
-    if (!lastAction.transaction.customer_id) return 'Counter bikri';
+    if (!lastAction) return AL('Grahak', 'Customer', 'ग्राहक');
+    if (lastAction.transaction.type === 'expense') return lastAction.transaction.category || AL('Kharcha', 'Expense', 'ख़र्च');
+    if (!lastAction.transaction.customer_id) return AL('Counter bikri', 'Counter sale', 'काउंटर बिक्री');
     const c = customers.find((cust) => cust.id === lastAction.transaction.customer_id);
-    return c?.name || 'Customer';
-  }, [lastAction, customers]);
+    return c?.name || AL('Grahak', 'Customer', 'ग्राहक');
+  }, [lastAction, customers, profile.language]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <LangProvider lang={profile.language}>
@@ -418,6 +425,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               profile={profile}
               language={profile.language}
               catalog={catalog}
+              bills={bills}
               scans={scans}
               reorderList={reorderList}
               latestChanges={latestChanges}
@@ -425,6 +433,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               onAddScan={addScan}
               onUpdateProduct={updateProduct}
               onAddProduct={addProduct}
+              onStockIn={stockIn}
               onAddToReorder={addToReorder}
               onUpdateReorderQty={updateReorderQty}
               onRemoveFromReorder={removeFromReorder}
@@ -446,8 +455,16 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               customers={customers}
               catalog={catalog}
               bills={bills}
-              onCreateBill={createBill}
-              onCancelBill={cancelBill}
+              onCreateBill={(input) => {
+                const b = createBill(input);
+                applyBillStock(input.items, 1);
+                return b;
+              }}
+              onCancelBill={(id) => {
+                const b = bills.find((x) => x.id === id);
+                if (b && !b.cancelled) applyBillStock(b.items, -1);
+                cancelBill(id);
+              }}
               onSetShareKey={setBillShareKey}
               onOpenSettings={() => setCurrentTab('settings')}
             />
@@ -562,10 +579,10 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         >
           <span className="w-10 h-10 rounded-xl bg-emerald-500/20 text-emerald-300 flex items-center justify-center text-lg shrink-0">📒</span>
           <span className="flex-1 min-w-0">
-            <b className="block">{joinApi.fresh.existing ? `${joinApi.fresh.name} ne QR scan kiya` : `Naya khata: ${joinApi.fresh.name}`}</b>
+            <b className="block">{joinApi.fresh.existing ? AL(`${joinApi.fresh.name} ne QR scan kiya`, `${joinApi.fresh.name} scanned your QR`, `${joinApi.fresh.name} ने QR स्कैन किया`) : AL(`Naya khata: ${joinApi.fresh.name}`, `New khata: ${joinApi.fresh.name}`, `नया खाता: ${joinApi.fresh.name}`)}</b>
             <span className="text-xs text-emerald-100/80">
               📞 {joinApi.fresh.phone}
-              {joinApi.fresh.amount_paise ? ` • ₹${(joinApi.fresh.amount_paise / 100).toLocaleString('en-IN')} udhaar likha` : ' • rashi nahi likhi'}
+              {joinApi.fresh.amount_paise ? AL(` • ₹${(joinApi.fresh.amount_paise / 100).toLocaleString('en-IN')} udhaar likha`, ` • ₹${(joinApi.fresh.amount_paise / 100).toLocaleString('en-IN')} credit entered`, ` • ₹${(joinApi.fresh.amount_paise / 100).toLocaleString('en-IN')} उधार लिखा`) : AL(' • rashi nahi likhi', ' • no amount entered', ' • राशि नहीं लिखी')}
             </span>
           </span>
           <button
@@ -576,9 +593,9 @@ export default function App({ mode, shop, onLogout }: AppProps) {
             }}
             className="px-3 py-1.5 rounded-xl bg-emerald-400 text-[var(--ds-ink)] font-black text-xs shrink-0"
           >
-            Dekho
+            {AL('Dekho', 'View', 'देखें')}
           </button>
-          <button onClick={joinApi.clearFresh} aria-label="Close" className="text-white/60 px-1">✕</button>
+          <button onClick={joinApi.clearFresh} aria-label={AL('Band karein', 'Close', 'बंद करें')} className="text-white/60 px-1">✕</button>
         </div>
       )}
     </div>

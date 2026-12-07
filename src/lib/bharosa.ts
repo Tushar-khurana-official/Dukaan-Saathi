@@ -17,8 +17,30 @@ export interface BharosaResult {
   oldestDueDays: number | null;
   /** Days since the last payment, null when never paid. */
   lastPaymentDays: number | null;
-  /** One short reason line for the shopkeeper. */
+  /** One short reason line for the shopkeeper (Hinglish; use bharosaText for other languages). */
   reason: string;
+  /** Which reason applies, so the line can be shown in any language. */
+  kind: 'clear' | 'none' | 'fresh' | 'paid' | 'mixed';
+}
+
+/** Badge and reason in the chosen language. */
+export function bharosaText(r: Pick<BharosaResult, 'badge' | 'kind' | 'repaymentRatio' | 'oldestDueDays'>, lang: 'hinglish' | 'english' | 'hindi') {
+  const L = (h: string, e: string, hi: string) => (lang === 'english' ? e : lang === 'hindi' ? hi : h);
+  const badge = {
+    Bharosemand: L('Bharosemand', 'Reliable', 'भरोसेमंद'),
+    Theek: L('Theek', 'Okay', 'ठीक'),
+    Naya: L('Naya', 'New', 'नया'),
+    'Dhyaan do': L('Dhyaan do', 'Watch', 'ध्यान दें'),
+  }[r.badge];
+  const d = r.oldestDueDays ?? 0;
+  const reason = {
+    clear: L('Kabhi udhaar baaki nahi', 'Never had dues', 'कभी उधार बाकी नहीं'),
+    none: L('Abhi koi hisaab nahi', 'No records yet', 'अभी कोई हिसाब नहीं'),
+    fresh: L(`Pehla udhaar ${d} din purana — abhi parakhna jaldi hai`, `First credit is ${d} days old — too early to judge`, `पहला उधार ${d} दिन पुराना — अभी परखना जल्दी है`),
+    paid: L('Sab chuka diya', 'All paid up', 'सब चुका दिया'),
+    mixed: L(`${r.repaymentRatio}% chukaya • sabse purana baaki ${d} din`, `${r.repaymentRatio}% repaid • oldest due ${d} days`, `${r.repaymentRatio}% चुकाया • सबसे पुराना बाकी ${d} दिन`),
+  }[r.kind];
+  return { badge, reason };
 }
 
 /** Score at or above this counts as a good payer; below it the customer needs attention. */
@@ -72,7 +94,8 @@ export function bharosaScore(transactions: Transaction[], now = new Date()): Bha
   const ratio = credit > 0 ? Math.min(1, paid / credit) : 1;
   const repaymentRatio = Math.round(ratio * 100);
 
-  const make = (score: number, badge: BharosaBadge, reason: string): BharosaResult => ({
+  const make = (score: number, badge: BharosaBadge, reason: string, kind: BharosaResult['kind']): BharosaResult => ({
+    kind,
     score: Math.max(5, Math.min(99, Math.round(score))),
     badge,
     color: COLORS[badge],
@@ -82,11 +105,11 @@ export function bharosaScore(transactions: Transaction[], now = new Date()): Bha
     reason,
   });
 
-  if (credit === 0) return make(txs.length ? 95 : 70, txs.length ? 'Bharosemand' : 'Naya', txs.length ? 'Kabhi udhaar baaki nahi' : 'Abhi koi hisaab nahi');
+  if (credit === 0) return make(txs.length ? 95 : 70, txs.length ? 'Bharosemand' : 'Naya', txs.length ? 'Kabhi udhaar baaki nahi' : 'Abhi koi hisaab nahi', txs.length ? 'clear' : 'none');
 
   // First udhaar still fresh and no repayment history yet: too early to judge.
   if (!payments.length && oldestDueDays !== null && oldestDueDays <= 7) {
-    return make(GOOD_SCORE, 'Naya', `Pehla udhaar ${oldestDueDays} din purana — abhi parakhna jaldi hai`);
+    return make(GOOD_SCORE, 'Naya', `Pehla udhaar ${oldestDueDays} din purana — abhi parakhna jaldi hai`, 'fresh');
   }
 
   let score = 25 + ratio * 40;
@@ -104,9 +127,10 @@ export function bharosaScore(transactions: Transaction[], now = new Date()): Bha
     oldestDueDays === null
       ? 'Sab chuka diya'
       : `${repaymentRatio}% chukaya • sabse purana baaki ${oldestDueDays} din`;
-  if (s >= 80) return make(s, 'Bharosemand', reason);
-  if (s >= GOOD_SCORE) return make(s, 'Theek', reason);
-  return make(s, 'Dhyaan do', reason);
+  const kind = oldestDueDays === null ? 'paid' : 'mixed';
+  if (s >= 80) return make(s, 'Bharosemand', reason, kind);
+  if (s >= GOOD_SCORE) return make(s, 'Theek', reason, kind);
+  return make(s, 'Dhyaan do', reason, kind);
 }
 
 export interface ScoredCustomer {

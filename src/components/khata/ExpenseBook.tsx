@@ -8,7 +8,8 @@ import { Plus, Trash2, ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
 import type { Book, Transaction } from '../../types';
 import type { NewTransaction } from '../../hooks/useLedger';
 import { formatPaise, parseRupeeInput } from '../../lib/money';
-import { useL } from '../../lib/i18n';
+import { localeOf, useL, useLang } from '../../lib/i18n';
+import { categoryLabel } from '../../lib/categoryLabels';
 
 export const SELF_CATEGORIES = ['Ghar ka saman', 'Khana-peena', 'Bijli/Gas/Paani', 'Phone/Internet', 'Bachche/Padhai', 'Dawai/Doctor', 'Petrol/Travel', 'Kapde', 'Tyohar/Gift', 'EMI/Loan', 'Other'];
 export const INCOME_CATEGORIES = ['Salary', 'Business se', 'Kiraya mila', 'Bonus', 'Byaj', 'Gift mila', 'Other'];
@@ -39,6 +40,8 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [error, setError] = useState<string | null>(null);
   const L = useL();
+  const lang = useLang();
+  const C = (c: string | undefined) => categoryLabel(c, lang);
 
   const expenses = useMemo(
     () =>
@@ -74,7 +77,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
   };
   const monthLabel = (() => {
     const [y, m] = month.split('-').map(Number);
-    return new Date(y, m - 1, 1).toLocaleDateString('en-IN', { month: 'long', year: 'numeric' });
+    return new Date(y, m - 1, 1).toLocaleDateString(localeOf(lang), { month: 'long', year: 'numeric' });
   })();
 
   const add = (e: React.FormEvent) => {
@@ -125,7 +128,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
               onClick={() => setCategory(c)}
               className={`px-2.5 py-1 rounded-full text-[11px] font-bold border ${category === c ? 'bg-brand-900 text-white border-brand-900' : 'bg-gray-50 text-gray-700 border-gray-200'}`}
             >
-              {c}
+              {C(c)}
             </button>
           ))}
         </div>
@@ -158,7 +161,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
             {byCategory.map(([cat, amt], i) => (
               <div key={cat} className="text-xs">
                 <div className="flex justify-between">
-                  <span className="font-semibold text-ink">{cat}</span>
+                  <span className="font-semibold text-ink">{C(cat)}</span>
                   <span className="font-bold">
                     {formatPaise(amt)} <span className="text-gray-400 font-normal">({Math.round((amt * 100) / total)}%)</span>
                   </span>
@@ -182,15 +185,15 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
         {byDay.map(([day, list]) => (
           <div key={day}>
             <div className="flex justify-between text-[11px] font-bold text-muted mb-1">
-              <span>{new Date(day).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short' })}</span>
+              <span>{new Date(day).toLocaleDateString(localeOf(lang), { weekday: 'short', day: 'numeric', month: 'short' })}</span>
               <span>{formatPaise(list.reduce((a, t) => a + t.amount_paise, 0))}</span>
             </div>
             <div className="space-y-1">
               {list.map((t) => (
                 <div key={t.id} className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-gray-50 border border-gray-100 text-xs">
                   <div className="min-w-0">
-                    <p className="font-bold text-ink truncate">{t.note}</p>
-                    <p className="text-[10px] text-gray-500">{t.category}</p>
+                    <p className="font-bold text-ink truncate">{t.note === t.category ? C(t.category) : t.note}</p>
+                    <p className="text-[10px] text-gray-500">{C(t.category)}</p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className={`font-black ${income ? 'text-emerald-700' : 'text-rose-600'}`}>{income ? '+' : '−'}{formatPaise(t.amount_paise)}</span>

@@ -49,7 +49,7 @@ export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, custome
         <div className="bg-brand-900 text-white p-4 flex items-center justify-between">
           <div className="flex items-center gap-2">
             <QrIcon className="w-5 h-5 text-wa" />
-            <h3 className="font-bold text-sm">UPI QR</h3>
+            <h3 className="font-bold text-sm">{L('UPI QR', 'UPI QR', 'UPI QR')}</h3>
           </div>
           <button onClick={onClose} className="w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center">
             <X className="w-4 h-4" />
@@ -80,7 +80,7 @@ export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, custome
           ) : (
             <div className="bg-canvas p-4 rounded-2xl border border-line inline-block mx-auto">
               {qrDataUrl ? (
-                <img src={qrDataUrl} alt={`UPI QR for ${paise ? formatPaise(paise) : ''}`} className="w-52 h-52 mx-auto rounded-lg" />
+                <img src={qrDataUrl} alt={L(`${paise ? formatPaise(paise) : ''} ka UPI QR`, `UPI QR for ${paise ? formatPaise(paise) : ''}`, `${paise ? formatPaise(paise) : ''} का UPI QR`)} className="w-52 h-52 mx-auto rounded-lg" />
               ) : (
                 <div className="w-52 h-52 flex items-center justify-center text-xs text-gray-400">{L('Sahi rashi daaliye', 'Enter a valid amount', 'सही राशि डालिए')}</div>
               )}

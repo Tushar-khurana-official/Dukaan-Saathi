@@ -32,7 +32,7 @@ import { ExpenseBook } from './ExpenseBook';
 import { ExcelExportButton } from '../common/ExcelExportButton';
 import type { NewCustomer, NewTransaction } from '../../hooks/useLedger';
 import { calculateBharosaScore, formatRelativeDate, getOverdueSeverity } from '../../utils/formatters';
-import { bharosaScore } from '../../lib/bharosa';
+import { bharosaScore, bharosaText } from '../../lib/bharosa';
 import { formatPaise, parseRupeeInput } from '../../lib/money';
 import { buildReceiptMessage, buildReminderMessage, createWhatsAppShareUrl, createWhatsAppUrl } from '../../lib/reminders';
 import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
@@ -224,7 +224,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       customer_id: selectedCustomer.id,
       type: txType,
       amount_paise: amountPaise,
-      note: txNote.trim() || (txType === 'credit' ? 'Udhaar Saman' : 'Payment Jama'),
+      note: txNote.trim() || (txType === 'credit' ? L('Udhaar saman', 'Goods on credit', 'उधार सामान') : L('Payment jama', 'Payment received', 'पेमेंट जमा')),
       source: 'manual',
     });
     setLastReceipt({
@@ -242,7 +242,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const handleSaveCustomer = (e: React.FormEvent) => {
     e.preventDefault();
     if (!newCustName.trim()) return;
-    if (duplicateOf(newCustName) && !confirm(`"${newCustName.trim()}" naam ka grahak pehle se hai. Phir bhi naya banayein? (Pehchan ke liye naam ke saath gali/kaam likhein, jaise "Paras (Gali 2)")`)) return;
+    if (duplicateOf(newCustName) && !confirm(L(`"${newCustName.trim()}" naam ka grahak pehle se hai. Phir bhi naya banayein? (Pehchan ke liye naam ke saath gali/kaam likhein, jaise "Paras (Gali 2)")`, `A customer named "${newCustName.trim()}" already exists. Create another? (Add a street or job to tell them apart, e.g. "Paras (Lane 2)")`, `"${newCustName.trim()}" नाम का ग्राहक पहले से है। फिर भी नया बनाएँ? (पहचान के लिए नाम के साथ गली/काम लिखें, जैसे "पारस (गली 2)")`))) return;
     const phone = newCustPhone.replace(/\D/g, '');
     if (phone && !/^[6-9]\d{9}$/.test(phone.slice(-10))) {
       setFormError(L('10 ank ka mobile number daaliye', 'Enter a 10-digit mobile number', '10 अंक का मोबाइल नंबर डालिए'));
@@ -257,7 +257,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     const created = onAddCustomer({
       name: newCustName.trim(),
       phone,
-      note: newCustNote.trim() || 'General customer',
+      note: newCustNote.trim() || L('Aam grahak', 'Regular customer', 'आम ग्राहक'),
       consent_given_at: phone && newCustConsent ? new Date().toISOString() : null,
     });
 
@@ -435,7 +435,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             className="ds-card w-full pl-10 pr-9 py-2.5 text-sm text-ink focus:outline-none focus:ring-2 focus:ring-wa"
           />
           {searchQuery && (
-            <button onClick={() => setSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label="Clear">
+            <button onClick={() => setSearchQuery('')} className="absolute right-3.5 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-600" aria-label={L('Saaf karein', 'Clear', 'साफ़ करें')}>
               <X className="w-4 h-4" />
             </button>
           )}
@@ -640,7 +640,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-black border ${bharosa.color}`}
                     >
                       <ShieldCheck className="w-3.5 h-3.5" />
-                      <span>{bharosa.badge}</span>
+                      <span>{bharosaText(bharosa, language).badge}</span>
                       <Info className="w-3 h-3 ml-0.5 opacity-60" />
                     </span>
                     {/* Tooltip */}
@@ -648,7 +648,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       {t.trustTooltip}
                     </div>
                   </div>
-                  <p className="text-[10px] text-gray-500 mt-1">Score: {bharosa.score}/100</p>
+                  <p className="text-[10px] text-gray-500 mt-1">{L('Score', 'Score', 'स्कोर')}: {bharosa.score}/100</p>
                 </div>
               </div>
 
@@ -692,7 +692,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   className="py-2.5 px-3 rounded-xl bg-brand hover:bg-brand-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-40"
                 >
                   <Send className="w-4 h-4" />
-                  <span>WhatsApp</span>
+                  <span>{L('WhatsApp', 'WhatsApp', 'व्हाट्सऐप')}</span>
                 </button>
               </div>
 
@@ -950,7 +950,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {(txType === 'credit' ? creditChips : ['Cash', 'UPI', 'PhonePe', 'Paytm']).map((n) => (
+                {(txType === 'credit' ? creditChips : [L('Cash', 'Cash', 'नकद'), 'UPI', 'PhonePe', 'Paytm']).map((n) => (
                   <button
                     key={n}
                     type="button"

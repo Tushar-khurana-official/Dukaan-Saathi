@@ -160,3 +160,19 @@ export function lapsedClients(bills: Bill[], transactions: Transaction[], now = 
   const cutoff = now.getTime() - days * 86_400_000;
   return [...last.entries()].filter(([, t]) => t < cutoff).map(([id]) => id);
 }
+
+/**
+ * Days sales outstanding: how many days of credit sales are still unpaid. Total due divided by the average
+ * credit given per day over the last `days` days. Lower is better (money comes back faster).
+ */
+export function daysToCollect(totalDue_paise: number, transactions: Transaction[], now = new Date(), days = 90): number | null {
+  const since = now.getTime() - days * 86_400_000;
+  let credit = 0;
+  for (const t of transactions) {
+    if (t.type !== 'credit' || !isBusiness(t)) continue;
+    const at = new Date(t.confirmed_at).getTime();
+    if (at >= since && at <= now.getTime()) credit += t.amount_paise;
+  }
+  if (credit <= 0 || totalDue_paise <= 0) return totalDue_paise <= 0 ? 0 : null;
+  return Math.round(totalDue_paise / (credit / days));
+}
