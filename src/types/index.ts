@@ -8,7 +8,7 @@ import type { ShelfStatus } from '../lib/shelf';
 export type Language = 'hinglish' | 'hindi' | 'english';
 export type ReminderTone = 'polite' | 'friendly' | 'firm';
 
-/** Shop: one per kirana. */
+/** Shop / business: one per account. */
 export interface ShopProfile {
   id: string;
   name: string;
@@ -35,6 +35,8 @@ export interface ShopProfile {
   next_bill_no?: number;
   /** Random key in the shop's join QR / NFC link (/j/<token>). A new key turns old QR codes off. */
   join_key?: string;
+  /** Kind of business (see lib/business.ts). Missing = kirana (accounts made before the choice existed). */
+  business_type?: string;
 }
 
 export type GstScheme = 'none' | 'regular' | 'composition';

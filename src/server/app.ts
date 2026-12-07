@@ -201,6 +201,13 @@ function withReply(p: ParsedKhata, customers: CustomerRef[], language: ReplyLang
 /* 1. Voice / text khata entry                                         */
 /* ------------------------------------------------------------------ */
 
+/** Kind of business sent by the app ("pharmacy", "salon"...). Letters and a few signs only, short. */
+function businessOf(req: Request): string {
+  const raw = typeof req.body?.business === 'string' ? req.body.business : '';
+  const clean = raw.replace(/[^A-Za-z /(),&-]/g, '').trim().slice(0, 80);
+  return clean || 'kirana (grocery / general store)';
+}
+
 app.post('/api/gemini/parse-khata', requireLogin, async (req: Request, res: Response) => {
   const started = Date.now();
   const { text, audioBase64, audioMimeType } = req.body ?? {};
@@ -228,7 +235,7 @@ app.post('/api/gemini/parse-khata', requireLogin, async (req: Request, res: Resp
   const kind: UsageKind = audioBase64 ? 'voice_entry' : 'text_entry';
   try {
     const customerList = customers.map((c) => `${c.id}: ${c.name}`).join('\n') || 'None';
-    const systemInstruction = `You parse Indian kirana shopkeeper voice notes and messages about udhaar (credit), payments and sales.
+    const systemInstruction = `You parse voice notes and messages from the owner of an Indian small business (${businessOf(req)}) about udhaar (credit), payments and sales.
 Speech may be Hindi, English or Hinglish, noisy, with fillers.
 Examples:
 - "Sharma ji ko 500 udhaar, saman ka" -> add_credit, customer "Sharma ji", amount 500, note "saman"
@@ -305,7 +312,7 @@ app.post('/api/gemini/analyze-shelf', requireLogin, async (req: Request, res: Re
 
   try {
     const catalogList = catalog.map((p) => `${p.id}: ${p.name}${p.aliases.length ? ` (${p.aliases.join(', ')})` : ''}`).join('\n');
-    const systemInstruction = `You inspect photos of Indian kirana shop shelves.
+    const systemInstruction = `You inspect photos of the shelves / display of an Indian ${businessOf(req)}.
 RULE: report shelf gaps and low stock from how full each facing looks. NEVER state a number of units, packets or pieces.
 Use status: "out" = empty gap where the product belongs, "low" = sparse facing, "ok" = full facing, "unknown" = cannot tell.
 Notes must describe space ("right half of the row is empty"), not counts.
@@ -382,7 +389,7 @@ app.post('/api/gemini/festival-stock', requireLogin, async (req: Request, res: R
   try {
     const response = await ai.models.generateContent({
       model: MODEL,
-      contents: `Suggest 8 kirana grocery items an Indian neighbourhood shop should stock up on before ${festival}.
+      contents: `Suggest 8 items or services an Indian ${businessOf(req)} should stock up on or promote before ${festival}.
 For each: why demand rises, an approximate demand change (e.g. "+70%") and a suggested extra order size. Be realistic.`,
       config: {
         responseMimeType: 'application/json',

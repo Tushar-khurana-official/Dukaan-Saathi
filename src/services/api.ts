@@ -54,6 +54,7 @@ export async function parseKhataMessage(params: {
         audioMimeType: params.audioMimeType,
         customers,
         language: params.language,
+        business: businessContext,
       }),
     });
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
@@ -63,6 +64,12 @@ export async function parseKhataMessage(params: {
   } finally {
     window.clearTimeout(timer);
   }
+}
+
+/** What kind of business the logged-in account is ("pharmacy", "salon"...). Sent with AI requests. */
+let businessContext = '';
+export function setBusinessContext(label: string) {
+  businessContext = label;
 }
 
 export interface ShelfAnalysis {
@@ -91,6 +98,7 @@ export async function analyzeShelfImage(params: {
         imageMimeType: params.imageMimeType,
         previousScanSummary: params.previousScanSummary,
         catalog: params.catalog.map((p) => ({ id: p.id, name: p.name, aliases: p.aliases })),
+        business: businessContext,
       }),
     });
   } catch {
@@ -113,7 +121,7 @@ export async function getFestivalStockSuggestions(festival: string) {
     const res = await fetch('/api/gemini/festival-stock', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ festival }),
+      body: JSON.stringify({ festival, business: businessContext }),
     });
     if (!res.ok) throw new Error('Festival API failed');
     return await res.json();

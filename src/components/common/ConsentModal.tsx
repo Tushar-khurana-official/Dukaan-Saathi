@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ShieldCheck, Store, ArrowRight, Sparkles, CheckSquare, Square } from 'lucide-react';
 import { Language, ShopProfile } from '../../types';
 import { isValidUpiId } from '../../lib/reminders';
+import { pick } from '../../lib/i18n';
+import { businessInfo } from '../../lib/business';
 
 interface ConsentModalProps {
   isOpen: boolean;
@@ -22,6 +24,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
   const [consentError, setConsentError] = useState(false);
   const [upiError, setUpiError] = useState(false);
   const [mode, setMode] = useState<'demo' | 'empty'>('demo');
+  const L = (h: string, e: string, hi: string) => pick(language, h, e, hi);
 
   if (!isOpen) return null;
 
@@ -41,7 +44,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
       ...profile,
       id: startEmpty ? `shop-${Date.now().toString(36)}` : profile.id,
       created_at: startEmpty ? new Date().toISOString() : profile.created_at,
-      name: shopName.trim() || 'Hamari Dukaan',
+      name: shopName.trim() || L('Hamari Dukaan', 'My Business', 'हमारी दुकान'),
       owner: ownerName.trim(),
       upi_id: upiId.trim(),
       language,
@@ -58,21 +61,21 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
           <h2 className="text-xl font-black tracking-tight flex items-center justify-center gap-2">
             <Store className="w-5 h-5 text-wa" /> Dukaan Saathi
           </h2>
-          <p className="text-[11px] text-wa font-bold mt-0.5 tracking-wider uppercase">Bolo. Photo kheencho. Paisa wapas pao.</p>
+          <p className="text-[11px] text-wa font-bold mt-0.5 tracking-wider uppercase">{L('Bolo. Photo kheencho. Paisa wapas pao.', 'Speak. Snap. Get paid.', 'बोलो। फ़ोटो खींचो। पैसा वापस पाओ।')}</p>
         </div>
 
         {/* Content Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-3">
           <div>
             <label className="block text-xs font-bold text-ink mb-1">
-              Dukaan Ka Naam (Shop Name)
+              {L('Business ka naam', 'Business name', 'बिज़नेस का नाम')}
             </label>
             <input
               type="text"
               required
               value={shopName}
               onChange={(e) => setShopName(e.target.value)}
-              placeholder="e.g. Gupta Kirana & General Store"
+              placeholder={`${L('jaise', 'e.g.', 'जैसे')} ${businessInfo(profile.business_type).example}`}
               className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm"
             />
           </div>
@@ -80,20 +83,20 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                Owner Name
+                {L('Owner ka naam', 'Owner name', 'मालिक का नाम')}
               </label>
               <input
                 type="text"
                 required
                 value={ownerName}
                 onChange={(e) => setOwnerName(e.target.value)}
-                placeholder="e.g. Ramesh Gupta"
+                placeholder={L('jaise Ramesh Gupta', 'e.g. Ramesh Gupta', 'जैसे रमेश गुप्ता')}
                 className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm"
               />
             </div>
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                Bhasha (Language)
+                {L('Bhasha', 'Language', 'भाषा')}
               </label>
               <select
                 value={language}
@@ -109,7 +112,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
 
           <div>
             <label className="block text-xs font-bold text-ink mb-1">
-              Dukaan Ki UPI ID (Reminders aur QR ke liye)
+              {L('UPI ID (reminder aur QR ke liye)', 'UPI ID (for reminders and QR)', 'UPI ID (रिमाइंडर और QR के लिए)')}
             </label>
             <input
               type="text"
@@ -119,11 +122,13 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 setUpiId(e.target.value);
                 setUpiError(false);
               }}
-              placeholder="e.g. 9811234567@okaxis ya shop@upi"
+              placeholder={L('jaise 9811234567@okaxis', 'e.g. 9811234567@okaxis', 'जैसे 9811234567@okaxis')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm font-mono"
             />
             <p className={`text-[11px] mt-1 ${upiError ? 'text-rose-600 font-bold' : 'text-muted'}`}>
-              {upiError ? 'UPI ID aisi dikhni chahiye: naam@bank' : 'Grahak ke WhatsApp reminder mein yeh UPI link jud jayega.'}
+              {upiError
+                ? L('UPI ID aisi dikhni chahiye: naam@bank', 'UPI ID should look like: name@bank', 'UPI ID ऐसी दिखनी चाहिए: naam@bank')
+                : L('Grahak ke WhatsApp reminder mein yeh UPI link jud jayega.', 'This UPI link is added to customer WhatsApp reminders.', 'ग्राहक के व्हाट्सऐप रिमाइंडर में यह UPI लिंक जुड़ जाएगा।')}
             </p>
           </div>
 
@@ -132,16 +137,20 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
             <div className="flex items-start gap-2.5">
               <ShieldCheck className="w-5 h-5 text-brand shrink-0 mt-0.5" />
               <div className="text-xs text-ink">
-                <p className="font-bold mb-0.5">Data ka upyog</p>
+                <p className="font-bold mb-0.5">{L('Data ka upyog', 'How data is used', 'डेटा का उपयोग')}</p>
                 <p className="text-muted leading-relaxed">
-                  Grahak ka data sirf udhaar ke hisaab aur payment reminder ke liye. Phone number sirf grahak ki sehmati se.
+                  {L(
+                    'Grahak ka data sirf udhaar ke hisaab aur payment reminder ke liye. Phone number sirf grahak ki sehmati se.',
+                    'Customer data is used only for credit records and payment reminders. Phone numbers only with the customer’s consent.',
+                    'ग्राहक का डेटा सिर्फ़ उधार के हिसाब और पेमेंट रिमाइंडर के लिए। फ़ोन नंबर सिर्फ़ ग्राहक की सहमति से।',
+                  )}
                 </p>
                 <details className="mt-1 text-muted">
-                  <summary className="cursor-pointer font-bold text-brand">Poori jaankari</summary>
+                  <summary className="cursor-pointer font-bold text-brand">{L('Poori jaankari', 'Full details', 'पूरी जानकारी')}</summary>
                   <ul className="leading-relaxed list-disc pl-4 space-y-0.5 mt-1">
-                    <li>Login karne par khata server par save hota hai aur sirf aapko dikhta hai. Admin ko sirf totals dikhte hain.</li>
-                    <li>Voice/photo samajhne ke liye awaaz, photo aur grahakon ke naam AI (Google Gemini) ko jaate hain — phone number nahi.</li>
-                    <li>Kisi bhi grahak ka data export ya delete kar sakte hain (Khata → grahak).</li>
+                    <li>{L('Login karne par khata server par save hota hai aur sirf aapko dikhta hai. Admin ko sirf totals dikhte hain.', 'When logged in, your ledger is saved on the server and only you can see it. The admin sees totals only.', 'लॉगिन करने पर खाता सर्वर पर सेव होता है और सिर्फ़ आपको दिखता है। एडमिन को सिर्फ़ कुल रकम दिखती है।')}</li>
+                    <li>{L('Voice/photo samajhne ke liye awaaz, photo aur grahakon ke naam AI (Google Gemini) ko jaate hain — phone number nahi.', 'To understand voice and photos, audio, photos and customer names go to AI (Google Gemini) — never phone numbers.', 'आवाज़/फ़ोटो समझने के लिए आवाज़, फ़ोटो और ग्राहकों के नाम AI (Google Gemini) को जाते हैं — फ़ोन नंबर नहीं।')}</li>
+                    <li>{L('Kisi bhi grahak ka data export ya delete kar sakte hain (Khata → grahak).', 'You can export or delete any customer’s data (Khata → customer).', 'किसी भी ग्राहक का डेटा एक्सपोर्ट या डिलीट कर सकते हैं (खाता → ग्राहक)।')}</li>
                   </ul>
                 </details>
               </div>
@@ -160,12 +169,12 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 <Square className={`w-5 h-5 ${consentError ? 'text-rose-500' : 'text-emerald-700'}`} />
               )}
               <span className="text-xs font-bold text-ink">
-                Main samajh gaya/gayi aur sehmat hoon
+                {L('Main samajh gaya/gayi aur sehmat hoon', 'I understand and agree', 'मैं समझ गया/गई और सहमत हूँ')}
               </span>
             </label>
             {consentError && (
               <p className="text-[11px] font-bold text-rose-600">
-                Aage badhne ke liye kripya checkbox tick karein.
+                {L('Aage badhne ke liye kripya checkbox tick karein.', 'Please tick the box to continue.', 'आगे बढ़ने के लिए कृपया बॉक्स पर टिक करें।')}
               </p>
             )}
           </div>
@@ -179,7 +188,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 mode === 'demo' ? 'bg-amber border-amber text-brand-900' : 'bg-white border-gray-200 text-gray-600'
               }`}
             >
-              <Sparkles className="w-4 h-4" /> Demo data (12 grahak)
+              <Sparkles className="w-4 h-4" /> {L('Demo data (12 grahak)', 'Demo data (12 customers)', 'डेमो डेटा (12 ग्राहक)')}
             </button>
             <button
               type="button"
@@ -188,7 +197,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 mode === 'empty' ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-200 text-gray-600'
               }`}
             >
-              Khali khata
+              {L('Khali khata', 'Empty ledger', 'खाली खाता')}
             </button>
           </div>
 
@@ -197,7 +206,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
               type="submit"
               className="w-full py-3.5 px-4 rounded-xl bg-brand-900 hover:bg-brand-800 text-white font-bold text-sm flex items-center justify-center gap-2 shadow-md"
             >
-              <span>Shuru Karein</span>
+              <span>{L('Shuru karein', 'Get started', 'शुरू करें')}</span>
               <ArrowRight className="w-4 h-4" />
             </button>
           </div>

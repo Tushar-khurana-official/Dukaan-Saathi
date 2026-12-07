@@ -28,9 +28,11 @@ interface NavigationProps {
   language: Language;
   onQuickMicPress: () => void;
   isRecording?: boolean;
+  /** false for service businesses: the Stock tab lists services. */
+  hasStock?: boolean;
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange, language, onQuickMicPress, isRecording = false }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange, language, onQuickMicPress, isRecording = false, hasStock = true }) => {
   const t = translations[language].tabs;
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -51,6 +53,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
       return !c;
     });
 
+  const stockLabel = hasStock ? t.stock : L('Services', 'Services', 'सेवाएँ');
   const billItem: NavItem = { id: 'bills', label: L('Bill', 'Bills', 'बिल'), icon: ReceiptText };
   const groups: Array<{ title: string; items: NavItem[] }> = [
     {
@@ -59,7 +62,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
         { id: 'home', label: t.home, icon: Home },
         { id: 'khata', label: t.khata, icon: BookOpen },
         billItem,
-        { id: 'stock', label: t.stock, icon: Package },
+        { id: 'stock', label: stockLabel, icon: Package },
       ],
     },
     {
@@ -73,7 +76,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
     { title: '', items: [{ id: 'settings', label: t.settings, icon: Settings }] },
   ];
   const moreItems: NavItem[] = [
-    { id: 'stock', label: t.stock, icon: Package },
+    { id: 'stock', label: stockLabel, icon: Package },
     { id: 'reminders', label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: BellRing },
     { id: 'insights', label: t.insights, icon: TrendingUp },
     { id: 'assistant', label: L('Saathi Chat', 'Saathi Chat', 'साथी चैट'), icon: Sparkles },

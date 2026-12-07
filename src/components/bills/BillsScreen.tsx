@@ -103,8 +103,8 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
 
   const submit = () => {
     setError(null);
-    if (items.length === 0) return setError('Kam se kam ek item, quantity aur rate daaliye.');
-    if (payment === 'udhaar' && !customerId) return setError('Udhaar bill ke liye khate ka grahak chuniye.');
+    if (items.length === 0) return setError(L('Kam se kam ek item, quantity aur rate daaliye.', 'Add at least one item with quantity and price.', 'कम से कम एक आइटम, मात्रा और रेट डालिए।'));
+    if (payment === 'udhaar' && !customerId) return setError(L('Udhaar bill ke liye khate ka grahak chuniye.', 'Pick a khata customer for a credit bill.', 'उधार बिल के लिए खाते का ग्राहक चुनिए।'));
     const cust = customers.find((c) => c.id === customerId);
     try {
       const bill = onCreateBill({
@@ -169,7 +169,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
             <label className="text-[11px] font-bold text-gray-700">
               Grahak (khate se)
               <select value={customerId} onChange={(e) => setCustomerId(e.target.value)} className={`${inputCls} bg-white mt-1`}>
-                <option value="">— Cash grahak / naam likhein —</option>
+                <option value="">— {L('Cash grahak / naam likhein', 'Walk-in customer / type a name', 'नकद ग्राहक / नाम लिखें')} —</option>
                 {[...customers].sort((a, b) => a.name.localeCompare(b.name)).map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}
@@ -180,7 +180,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
             {!customerId && (
               <label className="text-[11px] font-bold text-gray-700">
                 Naam (optional)
-                <input value={walkInName} onChange={(e) => setWalkInName(e.target.value)} placeholder="Cash customer" className={`${inputCls} mt-1`} />
+                <input value={walkInName} onChange={(e) => setWalkInName(e.target.value)} placeholder={L('Cash grahak', 'Walk-in customer', 'नकद ग्राहक')} className={`${inputCls} mt-1`} />
               </label>
             )}
             {scheme === 'regular' && (
@@ -199,7 +199,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           </datalist>
           <div className="space-y-2">
             <div className="hidden sm:grid grid-cols-12 gap-2 text-[10px] font-bold text-muted uppercase px-1">
-              <span className="col-span-5">Item</span>
+              <span className="col-span-5">{L('Item', 'Item', 'आइटम')}</span>
               <span className="col-span-2">Qty</span>
               <span className="col-span-2">Rate (₹){scheme === 'regular' ? (include ? ' incl. GST' : ' excl. GST') : ''}</span>
               <span className="col-span-2">{scheme === 'regular' ? 'GST' : ''}</span>
@@ -213,7 +213,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     list="catalog-names"
                     value={r.name}
                     onChange={(e) => onNameChange(r.key, e.target.value)}
-                    placeholder="Item ka naam (list se ya khud likhein)"
+                    placeholder={L('Item ka naam (list se ya khud likhein)', 'Item name (pick or type)', 'आइटम का नाम (सूची से या ख़ुद लिखें)')}
                     className={`${inputCls} col-span-12 sm:col-span-5`}
                   />
                   <div className="col-span-4 sm:col-span-2 flex gap-1">
@@ -259,7 +259,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           {/* Payment + totals */}
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-3 border-t border-line">
             <div className="space-y-2">
-              <span className="text-[11px] font-bold text-gray-700 block">Payment</span>
+              <span className="text-[11px] font-bold text-gray-700 block">{L('Payment', 'Payment', 'भुगतान')}</span>
               <div className="grid grid-cols-3 gap-2 text-xs">
                 {(['cash', 'upi', 'udhaar'] as PaymentMode[]).map((m) => (
                   <button
@@ -274,20 +274,20 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
               <p className="text-[11px] text-muted">
                 {payment === 'udhaar' ? 'Bill ki rashi grahak ke khate mein udhaar likhi jayegi.' : 'Bill aaj ki bikri mein judega.'}
               </p>
-              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={inputCls} />
+              <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={L('Note (zaroori nahi)', 'Note (optional)', 'नोट (ज़रूरी नहीं)')} className={inputCls} />
             </div>
             <div className="p-3 rounded-2xl bg-canvas border border-line text-xs space-y-1">
               {totals.kind === 'tax_invoice' && (
                 <>
-                  <div className="flex justify-between"><span className="text-muted">Taxable</span><span>{formatPaise(totals.taxable_paise)}</span></div>
+                  <div className="flex justify-between"><span className="text-muted">{L('Taxable', 'Taxable', 'कर योग्य')}</span><span>{formatPaise(totals.taxable_paise)}</span></div>
                   <div className="flex justify-between"><span className="text-muted">CGST + SGST</span><span>{formatPaise(totals.cgst_paise + totals.sgst_paise)}</span></div>
                 </>
               )}
               {totals.round_off_paise !== 0 && (
-                <div className="flex justify-between"><span className="text-muted">Round off</span><span>{totals.round_off_paise > 0 ? '+' : '−'}{formatPaise(Math.abs(totals.round_off_paise))}</span></div>
+                <div className="flex justify-between"><span className="text-muted">{L('Round off', 'Round off', 'राउंड ऑफ़')}</span><span>{totals.round_off_paise > 0 ? '+' : '−'}{formatPaise(Math.abs(totals.round_off_paise))}</span></div>
               )}
               <div className="flex justify-between text-base font-black text-brand-900 pt-1 border-t border-line-strong">
-                <span>Total</span>
+                <span>{L('Kul', 'Total', 'कुल')}</span>
                 <span>{formatPaise(totals.total_paise)}</span>
               </div>
               {error && <p className="text-rose-600 font-bold">{error}</p>}
@@ -303,16 +303,16 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
         <div className="ds-card p-4 sm:p-5 space-y-3">
           <div className="relative">
             <Search className="w-4 h-4 text-gray-400 absolute left-3 top-1/2 -translate-y-1/2" />
-            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Bill number ya grahak" className={`${inputCls} pl-9`} />
+            <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={L('Bill number ya grahak', 'Bill number or customer', 'बिल नंबर या ग्राहक')} className={`${inputCls} pl-9`} />
           </div>
-          {filtered.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Abhi koi bill nahi.</p>}
+          {filtered.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">{L('Abhi koi bill nahi.', 'No bills yet.', 'अभी कोई बिल नहीं।')}</p>}
           <div className="divide-y divide-gray-100">
             {filtered.map((b) => (
               <button key={b.id} onClick={() => setViewing(b)} className="w-full flex items-center justify-between gap-2 py-2.5 text-left text-xs hover:bg-canvas px-2 rounded-lg">
                 <div className="min-w-0">
                   <p className="font-bold text-ink">
                     {b.number} • {b.customer_name || 'Cash customer'}
-                    {b.cancelled && <span className="ml-1 text-rose-600">(cancelled)</span>}
+                    {b.cancelled && <span className="ml-1 text-rose-600">({L('cancel', 'cancelled', 'रद्द')})</span>}
                   </p>
                   <p className="text-[10px] text-gray-500">
                     {new Date(b.date).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} • {b.items.length} item •{' '}
@@ -334,7 +334,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
           customer={customers.find((c) => c.id === viewing.customer_id)}
           onClose={() => setViewing(null)}
           onCancel={() => {
-            if (confirm('Yeh bill cancel karein? Khate se iski entry hat jayegi. Bill "cancelled" likha hua list mein rahega.')) {
+            if (confirm(L('Yeh bill cancel karein? Khate se iski entry hat jayegi. Bill "cancelled" likha hua list mein rahega.', 'Cancel this bill? Its khata entry is removed; the bill stays in the list marked "cancelled".', 'यह बिल रद्द करें? खाते से इसकी एंट्री हट जाएगी। बिल "रद्द" लिखा हुआ सूची में रहेगा।'))) {
               onCancelBill(viewing.id);
               setViewing(null);
             }

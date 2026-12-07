@@ -59,6 +59,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
   onOpenUpiQr,
 }) => {
   const t = translations[language].reminders;
+  const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
 
   // Overdue customers list (balance > 0)
   const pendingCustomers = useMemo(() => {
@@ -212,7 +213,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               onClick={handleBulkNext}
               className="px-3.5 py-1.5 rounded-xl bg-wa text-brand-900 text-xs font-bold flex items-center gap-1 shadow-xs"
             >
-              <span>WhatsApp kholo & agla</span>
+              <span>{L('WhatsApp kholo & agla', 'Open WhatsApp & next', 'व्हाट्सऐप खोलो और अगला')}</span>
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
@@ -355,7 +356,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
 
               {/* Message language (per-shop setting) */}
               <div>
-                <label className="text-xs font-bold text-ink block mb-2">Message ki bhasha:</label>
+                <label className="text-xs font-bold text-ink block mb-2">{L('Message ki bhasha', 'Message language', 'संदेश की भाषा')}:</label>
                 <div className="grid grid-cols-3 gap-2">
                   {(['hinglish', 'hindi', 'english'] as Language[]).map((l) => (
                     <button
@@ -391,13 +392,13 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                       className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-devanagari"
                     />
                     <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                      <span className="text-muted">Daalein:</span>
+                      <span className="text-muted">{L('Daalein', 'Insert', 'डालें')}:</span>
                       {TEMPLATE_PLACEHOLDERS.map((ph) => (
                         <button key={ph} onClick={() => setTemplateDraft((t) => `${t}${t.endsWith(' ') || !t ? '' : ' '}${ph}`)} className="px-2 py-0.5 rounded-full bg-white border border-line-strong font-mono">
                           {ph}
                         </button>
                       ))}
-                      <span className="text-muted">*bold* ke liye star lagayein</span>
+                      <span className="text-muted">{L('*bold* ke liye star lagayein', 'Use *stars* for bold', '*बोल्ड* के लिए स्टार लगाएँ')}</span>
                     </div>
                     <button
                       onClick={() => {
@@ -419,7 +420,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
               {/* Message Preview Box (WhatsApp Style) */}
               <div className="flex-1 flex flex-col">
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-xs font-bold text-muted">WhatsApp message preview</span>
+                  <span className="text-xs font-bold text-muted">{L('WhatsApp message ka preview', 'WhatsApp message preview', 'व्हाट्सऐप संदेश का प्रीव्यू')}</span>
                   <span className="text-[10px] text-muted flex items-center gap-1">
                     <ShieldCheck className="w-3 h-3" /> Sirf rashi, dukaan ka naam aur pay link
                   </span>
@@ -456,7 +457,7 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
                   className="w-full py-2.5 px-3 rounded-xl bg-gray-50 hover:bg-emerald-50 text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 border border-line-strong"
                 >
                   <QrCode className="w-4 h-4" />
-                  <span>Dukaan Par UPI QR Dikhayein</span>
+                  <span>{L('UPI QR dikhayein', 'Show UPI QR', 'UPI QR दिखाएँ')}</span>
                 </button>
               </div>
             </>

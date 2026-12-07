@@ -3,6 +3,7 @@ import QRCode from 'qrcode';
 import { X, QrCode as QrIcon, Copy, Check, AlertTriangle } from 'lucide-react';
 import { formatPaise, paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
 import { createUpiUri, isValidUpiId } from '../../lib/reminders';
+import { useL } from '../../lib/i18n';
 
 interface UpiQrModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface UpiQrModalProps {
 
 /** QR shown on the owner's phone at the counter. Payment happens in the customer's UPI app, not here. */
 export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, customerName, amountPaise, shopName, upiId }) => {
+  const L = useL();
   const [amountInput, setAmountInput] = useState(paiseToUpiAmount(amountPaise));
   const [qrDataUrl, setQrDataUrl] = useState('');
   const [copied, setCopied] = useState(false);
@@ -56,7 +58,7 @@ export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, custome
 
         <div className="p-6 space-y-4">
           <div>
-            <p className="text-xs text-muted">Grahak</p>
+            <p className="text-xs text-muted">{L('Grahak', 'Customer', 'ग्राहक')}</p>
             <h4 className="text-base font-bold text-ink">{customerName}</h4>
           </div>
 
@@ -73,16 +75,16 @@ export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, custome
 
           {!upiOk ? (
             <p className="text-xs font-bold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4 shrink-0" /> Settings mein sahi UPI ID daaliye (jaise naam@okaxis).
+              <AlertTriangle className="w-4 h-4 shrink-0" /> {L('Settings mein sahi UPI ID daaliye (jaise naam@okaxis).', 'Add a valid UPI ID in Settings (e.g. name@okaxis).', 'सेटिंग्स में सही UPI ID डालिए (जैसे naam@okaxis)।')}
             </p>
           ) : (
             <div className="bg-canvas p-4 rounded-2xl border border-line inline-block mx-auto">
               {qrDataUrl ? (
                 <img src={qrDataUrl} alt={`UPI QR for ${paise ? formatPaise(paise) : ''}`} className="w-52 h-52 mx-auto rounded-lg" />
               ) : (
-                <div className="w-52 h-52 flex items-center justify-center text-xs text-gray-400">Sahi rashi daaliye</div>
+                <div className="w-52 h-52 flex items-center justify-center text-xs text-gray-400">{L('Sahi rashi daaliye', 'Enter a valid amount', 'सही राशि डालिए')}</div>
               )}
-              <p className="text-[11px] font-bold text-brand mt-2">Kisi bhi UPI app se scan karein</p>
+              <p className="text-[11px] font-bold text-brand mt-2">{L('Kisi bhi UPI app se scan karein', 'Scan with any UPI app', 'किसी भी UPI ऐप से स्कैन करें')}</p>
             </div>
           )}
 
@@ -90,11 +92,15 @@ export const UpiQrModal: React.FC<UpiQrModalProps> = ({ isOpen, onClose, custome
             <span className="font-mono text-gray-700 truncate">{upiId || '—'}</span>
             <button onClick={handleCopyUpi} className="text-brand font-semibold flex items-center gap-1">
               {copied ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
-              <span>{copied ? 'Copied' : 'Copy'}</span>
+              <span>{copied ? L('Copy ho gaya', 'Copied', 'कॉपी हो गया') : L('Copy', 'Copy', 'कॉपी')}</span>
             </button>
           </div>
           <p className="text-[10px] text-gray-500">
-            Paisa aane ke baad Khata mein "Jama Karein" se entry karein. App khud payment check nahi karta.
+            {L(
+              'Paisa aane ke baad Khata mein "Jama Karein" se entry karein. App khud payment check nahi karta.',
+              'After the money arrives, record it in Khata with "Payment received". The app does not check payments itself.',
+              'पैसा आने के बाद खाते में "जमा करें" से एंट्री करें। ऐप ख़ुद पेमेंट चेक नहीं करता।',
+            )}
           </p>
         </div>
       </div>

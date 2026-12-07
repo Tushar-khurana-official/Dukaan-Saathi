@@ -38,6 +38,7 @@ import { buildReceiptMessage, buildReminderMessage, createWhatsAppShareUrl, crea
 import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
 import { translations } from '../../utils/translations';
 import { pick } from '../../lib/i18n';
+import { businessInfo } from '../../lib/business';
 
 interface KhataScreenProps {
   /** Open this customer (e.g. from a "new QR khata" notification). The nonce re-opens the same one. */
@@ -67,9 +68,6 @@ interface KhataScreenProps {
   onOpenUpiQr: (customerName: string, amountPaise: number) => void;
 }
 
-/** Shown wherever a phone number is collected (DPDP purpose notice). */
-const CONSENT_TEXT =
-  'Grahak ne apna mobile number save karne ki sehmati di hai. Number sirf udhaar ke hisaab aur payment reminder ke liye use hoga.';
 
 export const KhataScreen: React.FC<KhataScreenProps> = ({
   focus,
@@ -95,6 +93,15 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 }) => {
   const t = translations[language].khata;
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
+  /** Quick note chips for a new credit entry, by business type. */
+  const starterNames = businessInfo(profile.business_type).starter.map((x) => x[0]);
+  const creditChips = starterNames.length ? starterNames.slice(0, 6) : ['Ration', 'Doodh', 'Atta', 'Tel', 'Cheeni', 'Sabzi'];
+  /** Shown wherever a phone number is collected (DPDP purpose notice). */
+  const CONSENT_TEXT = L(
+    'Grahak ne apna mobile number save karne ki sehmati di hai. Number sirf udhaar ke hisaab aur payment reminder ke liye use hoga.',
+    'The customer agreed to their mobile number being saved. It is used only for credit records and payment reminders.',
+    'ग्राहक ने अपना मोबाइल नंबर सेव करने की सहमति दी है। नंबर सिर्फ़ उधार के हिसाब और पेमेंट रिमाइंडर के लिए इस्तेमाल होगा।',
+  );
 
   const [searchQuery, setSearchQuery] = useState('');
   const [filterType, setFilterType] = useState<'all' | 'overdue' | 'highest' | 'settled'>('all');
@@ -202,7 +209,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     e.preventDefault();
     const amountPaise = parseRupeeInput(txAmount);
     if (!selectedCustomer || amountPaise === null || amountPaise <= 0) {
-      setFormError('Sahi rashi daaliye (jaise 500 ya 99.50)');
+      setFormError(L('Sahi rashi daaliye (jaise 500 ya 99.50)', 'Enter a valid amount (e.g. 500 or 99.50)', 'सही राशि डालिए (जैसे 500 या 99.50)'));
       return;
     }
     setFormError(null);
@@ -232,11 +239,11 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     if (duplicateOf(newCustName) && !confirm(`"${newCustName.trim()}" naam ka grahak pehle se hai. Phir bhi naya banayein? (Pehchan ke liye naam ke saath gali/kaam likhein, jaise "Paras (Gali 2)")`)) return;
     const phone = newCustPhone.replace(/\D/g, '');
     if (phone && !/^[6-9]\d{9}$/.test(phone.slice(-10))) {
-      setFormError('10 digit ka mobile number daaliye');
+      setFormError(L('10 ank ka mobile number daaliye', 'Enter a 10-digit mobile number', '10 अंक का मोबाइल नंबर डालिए'));
       return;
     }
     if (phone && !newCustConsent) {
-      setFormError('Number save karne se pehle grahak ki sehmati zaroori hai. Sehmati nahi hai to number khali chhodein.');
+      setFormError(L('Number save karne se pehle grahak ki sehmati zaroori hai. Sehmati nahi hai to number khali chhodein.', 'The customer must agree before you save their number. Without consent, leave the number empty.', 'नंबर सेव करने से पहले ग्राहक की सहमति ज़रूरी है। सहमति नहीं है तो नंबर खाली छोड़ें।'));
       return;
     }
     setFormError(null);
@@ -261,11 +268,11 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     if (!selectedCustomer) return;
     const phone = consentPhone.replace(/\D/g, '');
     if (!/^[6-9]\d{9}$/.test(phone.slice(-10))) {
-      setFormError('10 digit ka mobile number daaliye');
+      setFormError(L('10 ank ka mobile number daaliye', 'Enter a 10-digit mobile number', '10 अंक का मोबाइल नंबर डालिए'));
       return;
     }
     if (!consentChecked) {
-      setFormError('Grahak ki sehmati tick karein');
+      setFormError(L('Grahak ki sehmati tick karein', 'Tick the customer consent box', 'ग्राहक की सहमति पर टिक करें'));
       return;
     }
     setFormError(null);
@@ -552,7 +559,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       onSubmit={(e) => {
                         e.preventDefault();
                         if (!editName.trim()) return;
-                        if (duplicateOf(editName, selectedCustomer.id) && !confirm('Is naam ka grahak pehle se hai. Phir bhi save karein?')) return;
+                        if (duplicateOf(editName, selectedCustomer.id) && !confirm(L('Is naam ka grahak pehle se hai. Phir bhi save karein?', 'A customer with this name already exists. Save anyway?', 'इस नाम का ग्राहक पहले से है। फिर भी सेव करें?'))) return;
                         onUpdateCustomer(selectedCustomer.id, { name: editName.trim(), note: editNote.trim() });
                         setSelectedCustomer({ ...selectedCustomer, name: editName.trim(), note: editNote.trim() });
                         setIsEditingCustomer(false);
@@ -560,10 +567,10 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       className="space-y-1.5"
                     >
                       <input value={editName} onChange={(e) => setEditName(e.target.value)} className="w-full px-2 py-1 rounded-lg text-ink text-sm font-bold" />
-                      <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder="Pata / note" className="w-full px-2 py-1 rounded-lg text-ink text-xs" />
+                      <input value={editNote} onChange={(e) => setEditNote(e.target.value)} placeholder={L('Pata / note', 'Address / note', 'पता / नोट')} className="w-full px-2 py-1 rounded-lg text-ink text-xs" />
                       <div className="flex gap-1.5">
-                        <button type="submit" className="px-3 py-1 rounded-lg bg-wa text-brand-900 text-xs font-bold">Save</button>
-                        <button type="button" onClick={() => setIsEditingCustomer(false)} className="px-3 py-1 rounded-lg bg-white/15 text-xs font-bold">Cancel</button>
+                        <button type="submit" className="px-3 py-1 rounded-lg bg-wa text-brand-900 text-xs font-bold">{L('Save', 'Save', 'सेव')}</button>
+                        <button type="button" onClick={() => setIsEditingCustomer(false)} className="px-3 py-1 rounded-lg bg-white/15 text-xs font-bold">{L('Cancel', 'Cancel', 'रद्द')}</button>
                       </div>
                     </form>
                   ) : (
@@ -576,7 +583,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                         setIsEditingCustomer(true);
                       }}
                       className="p-1 rounded hover:bg-white/15"
-                      title="Naam / note badlein"
+                      title={L('Naam / note badlein', 'Edit name / note', 'नाम / नोट बदलें')}
                     >
                       <Edit className="w-3.5 h-3.5" />
                     </button>
@@ -584,13 +591,13 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   )}
                   <p className="text-xs text-emerald-200">
                     {selectedCustomer.phone && selectedCustomer.consent_given_at
-                      ? `+91 ${selectedCustomer.phone} • sehmati ${new Date(selectedCustomer.consent_given_at).toLocaleDateString('en-IN')}`
-                      : 'Phone number save nahi hai'}
+                      ? `+91 ${selectedCustomer.phone} • ${L('sehmati', 'consent', 'सहमति')} ${new Date(selectedCustomer.consent_given_at).toLocaleDateString('en-IN')}`
+                      : L('Phone number save nahi hai', 'No phone number saved', 'फ़ोन नंबर सेव नहीं है')}
                   </p>
                 </div>
               </div>
               <button
-                aria-label="Band karein"
+                aria-label={L('Band karein', 'Close', 'बंद करें')}
                 onClick={() => {
                   setSelectedCustomer(null);
                   setIsEditingCustomer(false);
@@ -608,12 +615,12 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               {/* Hero Balance Card */}
               <div className="p-4 rounded-2xl bg-canvas border border-line flex items-center justify-between">
                 <div>
-                  <span className="text-xs font-semibold text-muted">Kul Baaki Hisab</span>
+                  <span className="text-xs font-semibold text-muted">{L('Kul baaki', 'Total due', 'कुल बाकी')}</span>
                   <div className="text-2xl font-black text-rose-600 tracking-tight">
                     {formatPaise(selectedBalance)}
                   </div>
                   <span className="text-[11px] font-bold text-gray-500">
-                    Last active:{' '}
+                    {L('Aakhri len-den', 'Last active', 'आख़िरी लेन-देन')}:{' '}
                     {selectedInfo?.lastTxDate
                       ? formatRelativeDate(selectedInfo.lastTxDate, language)
                       : 'N/A'}
@@ -649,7 +656,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   className="py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <ArrowUpRight className="w-4 h-4" />
-                  <span>+ Udhaar Dein</span>
+                  <span>+ {L('Udhaar dein', 'Give credit', 'उधार दें')}</span>
                 </button>
 
                 <button
@@ -660,7 +667,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   className="py-2.5 px-3 rounded-xl bg-wa hover:bg-wa-dark text-brand-900 font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs"
                 >
                   <ArrowDownLeft className="w-4 h-4" />
-                  <span>Jama Karein</span>
+                  <span>{L('Jama karein', 'Payment received', 'जमा करें')}</span>
                 </button>
 
                 <button
@@ -675,7 +682,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 <button
                   onClick={handleWhatsAppReminder}
                   disabled={selectedBalance <= 0}
-                  title={selectedCustomer.phone ? 'WhatsApp mein reminder kholein' : 'WhatsApp khulega, contact aap chunenge'}
+                  title={selectedCustomer.phone ? L('WhatsApp mein reminder kholein', 'Open reminder in WhatsApp', 'व्हाट्सऐप में रिमाइंडर खोलें') : L('WhatsApp khulega, contact aap chunenge', 'WhatsApp opens; you pick the contact', 'व्हाट्सऐप खुलेगा, कॉन्टैक्ट आप चुनेंगे')}
                   className="py-2.5 px-3 rounded-xl bg-brand hover:bg-brand-800 text-white font-bold text-xs flex items-center justify-center gap-1.5 shadow-xs disabled:opacity-40"
                 >
                   <Send className="w-4 h-4" />
@@ -687,30 +694,30 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               <div className="p-3 rounded-2xl border border-line bg-white text-xs space-y-2">
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-bold text-ink flex items-center gap-1">
-                    <ShieldCheck className="w-3.5 h-3.5 text-brand" /> Phone aur sehmati
+                    <ShieldCheck className="w-3.5 h-3.5 text-brand" /> {L('Phone aur sehmati', 'Phone & consent', 'फ़ोन और सहमति')}
                   </span>
                   {selectedCustomer.consent_given_at ? (
                     <button
                       onClick={() => {
-                        if (confirm('Grahak ne sehmati wapas li? Phone number delete ho jayega, udhaar ka hisaab rahega.')) {
+                        if (confirm(L('Grahak ne sehmati wapas li? Phone number delete ho jayega, udhaar ka hisaab rahega.', 'Customer withdrew consent? The phone number will be deleted; the credit record stays.', 'ग्राहक ने सहमति वापस ली? फ़ोन नंबर डिलीट हो जाएगा, उधार का हिसाब रहेगा।'))) {
                           onWithdrawConsent(selectedCustomer.id);
                           setSelectedCustomer({ ...selectedCustomer, phone: '', consent_given_at: null });
                         }
                       }}
                       className="text-rose-600 font-bold hover:underline"
                     >
-                      Sehmati wapas / number hatao
+                      {L('Sehmati wapas / number hatao', 'Withdraw consent / remove number', 'सहमति वापस / नंबर हटाओ')}
                     </button>
                   ) : (
                     !isConsentFormOpen && (
                       <button onClick={() => setIsConsentFormOpen(true)} className="text-brand font-bold hover:underline">
-                        + Number jodein
+                        + {L('Number jodein', 'Add number', 'नंबर जोड़ें')}
                       </button>
                     )
                   )}
                 </div>
                 {!selectedCustomer.consent_given_at && !isConsentFormOpen && (
-                  <p className="text-[11px] text-gray-500">WhatsApp reminder ke liye grahak ki sehmati se number save karein.</p>
+                  <p className="text-[11px] text-gray-500">{L('WhatsApp reminder ke liye grahak ki sehmati se number save karein.', 'Save the number with the customer’s consent to send WhatsApp reminders.', 'व्हाट्सऐप रिमाइंडर के लिए ग्राहक की सहमति से नंबर सेव करें।')}</p>
                 )}
                 {isConsentFormOpen && (
                   <form onSubmit={handleRecordConsent} className="space-y-2">
@@ -718,7 +725,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       type="tel"
                       value={consentPhone}
                       onChange={(e) => setConsentPhone(e.target.value)}
-                      placeholder="10 digit mobile number"
+                      placeholder={L('10 ank ka mobile number', '10-digit mobile number', '10 अंक का मोबाइल नंबर')}
                       className="w-full p-2 rounded-lg border border-line-strong"
                     />
                     <label className="flex items-start gap-2 text-[11px] text-gray-700">
@@ -727,8 +734,8 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     </label>
                     {formError && <p className="text-[11px] text-rose-600 font-bold">{formError}</p>}
                     <div className="flex gap-2">
-                      <button type="submit" className="flex-1 py-1.5 rounded-lg bg-brand-900 text-white font-bold">Save</button>
-                      <button type="button" onClick={() => setIsConsentFormOpen(false)} className="px-3 py-1.5 rounded-lg bg-gray-100 font-bold">Cancel</button>
+                      <button type="submit" className="flex-1 py-1.5 rounded-lg bg-brand-900 text-white font-bold">{L('Save', 'Save', 'सेव')}</button>
+                      <button type="button" onClick={() => setIsConsentFormOpen(false)} className="px-3 py-1.5 rounded-lg bg-gray-100 font-bold">{L('Cancel', 'Cancel', 'रद्द')}</button>
                     </div>
                   </form>
                 )}
@@ -738,7 +745,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               {lastReceipt && lastReceipt.customerId === selectedCustomer.id && (
                 <div className="p-3 rounded-2xl bg-emerald-50 border border-line-strong text-xs flex items-center justify-between gap-2">
                   <span className="font-bold text-emerald-900">
-                    Entry save ho gayi. Naya baaki {formatPaise(Math.max(0, lastReceipt.balancePaise))}.
+                    {L('Entry save ho gayi. Naya baaki', 'Entry saved. New balance', 'एंट्री सेव हो गई। नया बाकी')} {formatPaise(Math.max(0, lastReceipt.balancePaise))}.
                   </span>
                   {selectedCustomer.receipts_opt_in && selectedCustomer.phone ? (
                     <button
@@ -757,7 +764,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                       }}
                       className="px-3 py-1.5 rounded-lg bg-wa text-brand-900 font-bold shrink-0"
                     >
-                      Receipt bhejein
+                      {L('Receipt bhejein', 'Send receipt', 'रसीद भेजें')}
                     </button>
                   ) : (
                     <button onClick={() => setLastReceipt(null)} className="text-gray-500 font-bold shrink-0">OK</button>
@@ -805,7 +812,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                             )}
                           </div>
                           <div>
-                            <p className="font-bold text-ink">{tx.note || 'Saman'}</p>
+                            <p className="font-bold text-ink">{tx.note || L('Saman', 'Items', 'सामान')}</p>
                             <p className="text-[10px] text-gray-400">
                               {formatRelativeDate(tx.confirmed_at, language)} • {tx.source}
                             </p>
@@ -819,13 +826,13 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                           </span>
                           <button
                             onClick={() => {
-                              if (confirm(`Yeh entry (${isCredit ? 'udhaar' : 'jama'} ${formatPaise(tx.amount_paise)}) galat hai? Delete karein — baaki rashi apne-aap theek ho jayegi.`)) {
+                              if (confirm(L(`Yeh entry (${isCredit ? 'udhaar' : 'jama'} ${formatPaise(tx.amount_paise)}) galat hai? Delete karein — baaki rashi apne-aap theek ho jayegi.`, `Delete this wrong entry (${isCredit ? 'credit' : 'payment'} ${formatPaise(tx.amount_paise)})? The balance corrects itself.`, `यह एंट्री (${isCredit ? 'उधार' : 'जमा'} ${formatPaise(tx.amount_paise)}) ग़लत है? डिलीट करें — बाकी राशि अपने-आप ठीक हो जाएगी।`))) {
                                 onDeleteTransaction(tx.id);
                               }
                             }}
                             className="p-1 rounded-lg text-gray-300 hover:text-rose-600 hover:bg-rose-50"
-                            title="Galat entry delete karein"
-                            aria-label="Entry delete karein"
+                            title={L('Galat entry delete karein', 'Delete wrong entry', 'ग़लत एंट्री डिलीट करें')}
+                            aria-label={L('Entry delete karein', 'Delete entry', 'एंट्री डिलीट करें')}
                           >
                             <Trash2 className="w-3.5 h-3.5" />
                           </button>
@@ -847,11 +854,11 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             <div className="p-3 bg-gray-50 border-t border-gray-100 flex justify-between items-center text-xs">
               <button onClick={handleExportCustomer} className="text-brand hover:underline font-bold flex items-center gap-1">
                 <Download className="w-3.5 h-3.5" />
-                <span>Grahak ka data export</span>
+                <span>{L('Grahak ka data export', 'Export customer data', 'ग्राहक का डेटा एक्सपोर्ट')}</span>
               </button>
               <button
                 onClick={() => {
-                  if (confirm(`${selectedCustomer.name} ka saara data (khata, reminders, phone) hamesha ke liye delete karein? Yeh wapas nahi hoga.`)) {
+                  if (confirm(L(`${selectedCustomer.name} ka saara data (khata, reminders, phone) hamesha ke liye delete karein? Yeh wapas nahi hoga.`, `Permanently delete all of ${selectedCustomer.name}'s data (entries, reminders, phone)? This cannot be undone.`, `${selectedCustomer.name} का सारा डेटा (खाता, रिमाइंडर, फ़ोन) हमेशा के लिए डिलीट करें? यह वापस नहीं होगा।`))) {
                     onDeleteCustomer(selectedCustomer.id);
                     setSelectedCustomer(null);
                   }
@@ -859,7 +866,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 className="text-rose-600 hover:text-rose-800 font-bold flex items-center gap-1"
               >
                 <Trash2 className="w-3.5 h-3.5" />
-                <span>Data delete karein</span>
+                <span>{L('Data delete karein', 'Delete data', 'डेटा डिलीट करें')}</span>
               </button>
             </div>
           </div>
@@ -875,7 +882,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm text-brand-900">
-                {txType === 'credit' ? 'Naya Udhaar Jodein (+)' : 'Payment Jama Karein (-)'}
+                {txType === 'credit' ? L('Naya udhaar jodein (+)', 'Add credit (+)', 'नया उधार जोड़ें (+)') : L('Payment jama karein (-)', 'Record payment (-)', 'पेमेंट जमा करें (-)')}
               </h3>
               <button
                 type="button"
@@ -887,11 +894,11 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             </div>
 
             <p className="text-xs text-muted">
-              Grahak: <span className="font-bold text-ink">{selectedCustomer.name}</span>
+              {L('Grahak', 'Customer', 'ग्राहक')}: <span className="font-bold text-ink">{selectedCustomer.name}</span>
             </p>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Rashi (₹)</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Rashi', 'Amount', 'राशि')} (₹)</label>
               <input
                 type="text"
                 inputMode="decimal"
@@ -910,7 +917,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                     onClick={() => setTxAmount(String(r))}
                     className="px-2.5 py-1 rounded-lg bg-emerald-50 border border-line text-[11px] font-bold text-brand-900 hover:bg-emerald-100"
                   >
-                    {txType === 'payment' && i === 0 && selectedBalance > 0 ? `Poora ₹${r}` : `₹${r}`}
+                    {txType === 'payment' && i === 0 && selectedBalance > 0 ? `${L('Poora', 'Full', 'पूरा')} ₹${r}` : `₹${r}`}
                   </button>
                 ))}
               </div>
@@ -918,22 +925,26 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               {txType === 'credit' && selectedCustomer.credit_limit_paise && (parseRupeeInput(txAmount) ?? 0) > 0 &&
                 selectedBalance + (parseRupeeInput(txAmount) ?? 0) > selectedCustomer.credit_limit_paise && (
                   <p className="text-[11px] font-bold text-amber-800 mt-1">
-                    ⚠️ Is entry ke baad baaki {formatPaise(selectedBalance + (parseRupeeInput(txAmount) ?? 0))} hoga, jo aapki seema{' '}
-                    {formatPaise(selectedCustomer.credit_limit_paise)} se zyada hai. Phir bhi save kar sakte hain.
+                    ⚠️{' '}
+                    {L(
+                      `Is entry ke baad baaki ${formatPaise(selectedBalance + (parseRupeeInput(txAmount) ?? 0))} hoga, jo aapki seema ${formatPaise(selectedCustomer.credit_limit_paise)} se zyada hai. Phir bhi save kar sakte hain.`,
+                      `After this entry the balance will be ${formatPaise(selectedBalance + (parseRupeeInput(txAmount) ?? 0))}, above your limit of ${formatPaise(selectedCustomer.credit_limit_paise)}. You can still save.`,
+                      `इस एंट्री के बाद बाकी ${formatPaise(selectedBalance + (parseRupeeInput(txAmount) ?? 0))} होगा, जो आपकी सीमा ${formatPaise(selectedCustomer.credit_limit_paise)} से ज़्यादा है। फिर भी सेव कर सकते हैं।`,
+                    )}
                   </p>
                 )}
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Saman / Note</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Saman / note', 'Items / note', 'सामान / नोट')}</label>
               <input
                 type="text"
                 value={txNote}
                 onChange={(e) => setTxNote(e.target.value)}
-                placeholder="e.g. Atta, Doodh, Cheeni"
+                placeholder={L('jaise Atta, Doodh, Cheeni', 'e.g. flour, milk, sugar', 'जैसे आटा, दूध, चीनी')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
-                {(txType === 'credit' ? ['Ration', 'Doodh', 'Atta', 'Tel', 'Cheeni', 'Sabzi'] : ['Cash', 'UPI', 'PhonePe', 'Paytm']).map((n) => (
+                {(txType === 'credit' ? creditChips : ['Cash', 'UPI', 'PhonePe', 'Paytm']).map((n) => (
                   <button
                     key={n}
                     type="button"
@@ -952,14 +963,14 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 type="submit"
                 className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
-                Save Karein
+                {L('Save karein', 'Save', 'सेव करें')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsAddTxOpen(false)}
                 className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-600 font-bold text-xs"
               >
-                Cancel
+                {L('Cancel', 'Cancel', 'रद्द करें')}
               </button>
             </div>
           </form>
@@ -974,7 +985,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-4"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-brand-900">Naya Grahak Register Karein</h3>
+              <h3 className="font-extrabold text-sm text-brand-900">{L('Naya grahak jodein', 'Add new customer', 'नया ग्राहक जोड़ें')}</h3>
               <button
                 type="button"
                 onClick={() => setIsAddCustomerOpen(false)}
@@ -985,30 +996,34 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Grahak Ka Naam</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Grahak ka naam', 'Customer name', 'ग्राहक का नाम')}</label>
               <input
                 type="text"
                 required
                 value={newCustName}
                 onChange={(e) => setNewCustName(e.target.value)}
-                placeholder="e.g. Rakesh Sharma (Gali 4)"
+                placeholder={L('jaise Rakesh Sharma (Gali 4)', 'e.g. Rakesh Sharma (Lane 4)', 'जैसे राकेश शर्मा (गली 4)')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-bold focus:outline-none focus:ring-2 focus:ring-wa"
                 autoFocus
               />
               {newCustName.trim() && duplicateOf(newCustName) && (
                 <p className="text-[11px] font-bold text-amber-700 mt-1">
-                  Is naam ka grahak pehle se hai. Pehchan ke liye gali/kaam jodein, jaise "{newCustName.trim()} (Gali 2)".
+                  {L(
+                    `Is naam ka grahak pehle se hai. Pehchan ke liye gali/kaam jodein, jaise "${newCustName.trim()} (Gali 2)".`,
+                    `A customer with this name exists. Add a lane or job to tell them apart, e.g. "${newCustName.trim()} (Lane 2)".`,
+                    `इस नाम का ग्राहक पहले से है। पहचान के लिए गली/काम जोड़ें, जैसे "${newCustName.trim()} (गली 2)"।`,
+                  )}
                 </p>
               )}
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Mobile Number (WhatsApp)</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Mobile number (WhatsApp)', 'Mobile number (WhatsApp)', 'मोबाइल नंबर (व्हाट्सऐप)')}</label>
               <input
                 type="tel"
                 value={newCustPhone}
                 onChange={(e) => setNewCustPhone(e.target.value)}
-                placeholder="Optional — sirf grahak ki sehmati se"
+                placeholder={L('Zaroori nahi — sirf grahak ki sehmati se', 'Optional — only with the customer’s consent', 'ज़रूरी नहीं — सिर्फ़ ग्राहक की सहमति से')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
               {newCustPhone.trim() && (
@@ -1020,12 +1035,12 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Pata ya Note</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Pata ya note', 'Address or note', 'पता या नोट')}</label>
               <input
                 type="text"
                 value={newCustNote}
                 onChange={(e) => setNewCustNote(e.target.value)}
-                placeholder="e.g. House No. 12, Teacher"
+                placeholder={L('jaise Makaan 12, Teacher', 'e.g. House 12, teacher', 'जैसे मकान 12, टीचर')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs focus:outline-none focus:ring-2 focus:ring-wa"
               />
             </div>
@@ -1036,14 +1051,14 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 type="submit"
                 className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
-                Register Karein
+                {L('Grahak jodein', 'Add customer', 'ग्राहक जोड़ें')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsAddCustomerOpen(false)}
                 className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-600 font-bold text-xs"
               >
-                Cancel
+                {L('Cancel', 'Cancel', 'रद्द करें')}
               </button>
             </div>
           </form>

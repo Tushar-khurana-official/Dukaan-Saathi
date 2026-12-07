@@ -15,6 +15,19 @@ import { LegalPage } from './components/legal/LegalPage';
 import { account, ApiError, Me, PublicShop } from './services/account';
 import { clearLocalData, hasUnsynced, LAST_SHOP_KEY, localOwner, readLocalData, setLocalOwner, writeLocalData } from './lib/storage';
 import { initialProducts, initialShopProfile } from './utils/seedData';
+import { isBusinessType, preloginLang, SIGNUP_BUSINESS_KEY, starterCatalog } from './lib/business';
+import { pick } from './lib/i18n';
+
+/** Business type picked during signup on this phone (read once for the new account's first load). */
+function takeSignupBusiness() {
+  try {
+    const v = localStorage.getItem(SIGNUP_BUSINESS_KEY);
+    localStorage.removeItem(SIGNUP_BUSINESS_KEY);
+    return isBusinessType(v) ? v : 'kirana';
+  } catch {
+    return 'kirana';
+  }
+}
 
 type View =
   | { kind: 'loading' }
@@ -28,6 +41,8 @@ const isAdminPath = () => window.location.pathname.startsWith('/admin');
 
 /** Empty khata for a brand-new shop account (the catalog starts with common items, status unknown). */
 function freshShopData(shop: PublicShop) {
+  const businessType = takeSignupBusiness();
+  const lang = preloginLang();
   return {
     profile: {
       ...initialShopProfile,
@@ -38,11 +53,15 @@ function freshShopData(shop: PublicShop) {
       upi_id: shop.upi_id,
       created_at: shop.created_at,
       consent_accepted: false,
+      address: '',
+      business_type: businessType,
+      language: lang,
+      reminder_settings: { ...initialShopProfile.reminder_settings, language: lang },
     },
     customers: [],
     transactions: [],
     reminders: [],
-    catalog: initialProducts.map(({ status_updated_at: _s, ...p }) => ({ ...p, shop_id: shop.id, stock_status: 'unknown' as const })),
+    catalog: starterCatalog(businessType, shop.id, initialProducts),
     scans: [],
     reorder: [],
   };
@@ -135,7 +154,7 @@ function ShopRoot() {
           }
           setView({ kind: 'shop', shop: me.shop });
         } catch (err) {
-          setLoadError(err instanceof Error ? err.message : 'Data load nahi hua');
+          setLoadError(err instanceof Error ? err.message : pick(preloginLang(), 'Data load nahi hua', 'Could not load your data', 'डेटा लोड नहीं हुआ'));
           setView({ kind: 'login', signupAllowed: true, apiError: null });
         }
         return;
@@ -165,7 +184,12 @@ function ShopRoot() {
         }
         const msg =
           err instanceof ApiError && err.status !== 401
-            ? 'Server (API) se connect nahi ho paya, isliye login abhi kaam nahi karega. Demo chal sakta hai.'
+            ? pick(
+                preloginLang(),
+                'Server se connect nahi ho paya, isliye login abhi kaam nahi karega. Thodi der baad koshish karein.',
+                'Could not reach the server, so login will not work right now. Please try again in a while.',
+                'सर्वर से कनेक्ट नहीं हो पाया, इसलिए लॉगिन अभी काम नहीं करेगा। थोड़ी देर बाद कोशिश करें।',
+              )
             : null;
         setView({ kind: 'login', signupAllowed: true, apiError: msg });
       });
@@ -189,7 +213,7 @@ function ShopRoot() {
   if (view.kind === 'loading') {
     return (
       <div className="min-h-screen flex items-center justify-center bg-canvas text-sm font-bold text-brand">
-        Dukaan Saathi khul raha hai...
+        {pick(preloginLang(), 'Dukaan Saathi khul raha hai...', 'Opening Dukaan Saathi...', 'दुकान साथी खुल रहा है...')}
       </div>
     );
   }
@@ -201,7 +225,6 @@ function ShopRoot() {
         signupAllowed={view.signupAllowed}
         apiError={view.apiError ?? loadError}
         onLoggedIn={handleMe}
-        onDemo={isAdminPath() ? undefined : enterDemo}
       />
     );
   }

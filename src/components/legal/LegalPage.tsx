@@ -22,7 +22,7 @@ function Contact() {
 const Privacy = () => (
   <>
     <p>
-      Dukaan Saathi kirana dukaanon ke liye udhaar khata, bill, reminder aur stock app hai. Yeh policy batati hai ki hum kaunsa data
+      Dukaan Saathi dukaanon aur chhote businesses ke liye udhaar khata, bill, reminder aur stock app hai. Yeh policy batati hai ki hum kaunsa data
       rakhte hain, kyun, aur aap use kaise control karte hain.
     </p>
     <H>1. Hum kaunsa data rakhte hain</H>
