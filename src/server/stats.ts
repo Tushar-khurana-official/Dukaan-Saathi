@@ -13,6 +13,9 @@ export function computeShopStats(data: ShopData, now = new Date()): ShopStats {
     ...data.reminders.map((r) => r.link_opened_at),
     ...data.scans.map((s) => s.created_at),
   ].sort();
+  const bills = (data.bills ?? []).filter((b) => !b.cancelled);
+  const bills30 = bills.filter((b) => new Date(b.date).getTime() >= from.getTime());
+  const counted = data.catalog.filter((p) => typeof p.qty === 'number' && Number.isFinite(p.qty));
   return {
     customers: data.customers.length,
     customers_with_phone: data.customers.filter((c) => c.phone && c.consent_given_at).length,
@@ -25,8 +28,26 @@ export function computeShopStats(data: ShopData, now = new Date()): ShopStats {
     reminders_opened: data.reminders.length,
     shelf_scans: data.scans.length,
     products_low_or_out: data.catalog.filter((p) => p.stock_status === 'low' || p.stock_status === 'out').length,
-    bills_30d: (data.bills ?? []).filter((b) => !b.cancelled && new Date(b.date).getTime() >= from.getTime()).length,
+    bills_30d: bills30.length,
     last_activity_at: times.length ? times[times.length - 1] : null,
+    business_type: data.profile.business_type || 'kirana',
+    language: data.profile.language,
+    gst_registered: Boolean(data.profile.gst && data.profile.gst.scheme !== 'none' && data.profile.gst.gstin),
+    products: data.catalog.length,
+    products_counted: counted.length,
+    stock_value_paise: Math.round(counted.reduce((a, p) => a + (p.qty as number) * (p.cost_paise ?? p.price_paise ?? p.mrp_paise ?? 0), 0)),
+    bills_total: bills.length,
+    bill_sales_30d_paise: bills30.reduce((a, b) => a + b.total_paise, 0),
+    expenses_30d_paise: business
+      .filter((t) => t.type === 'expense' && new Date(t.confirmed_at).getTime() >= from.getTime())
+      .reduce((a, t) => a + t.amount_paise, 0),
+    campaigns: (data.campaigns ?? []).length,
+    active_days_30d: new Set(
+      [...business.map((t) => t.confirmed_at), ...bills.map((b) => b.date)]
+        .filter((iso) => new Date(iso).getTime() >= from.getTime())
+        .map((iso) => iso.slice(0, 10)),
+    ).size,
+    first_activity_at: times.length ? times[0] : null,
   };
 }
 

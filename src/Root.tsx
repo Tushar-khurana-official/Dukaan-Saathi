@@ -17,6 +17,8 @@ import { clearLocalData, hasUnsynced, LAST_SHOP_KEY, localOwner, readLocalData, 
 import { initialProducts, initialShopProfile } from './utils/seedData';
 import { isBusinessType, preloginLang, SIGNUP_BUSINESS_KEY, starterCatalog } from './lib/business';
 import { pick } from './lib/i18n';
+import { computeAccess } from './lib/access';
+import { PremiumScreen } from './components/premium/PremiumScreen';
 
 /** Business type picked during signup on this phone (read once for the new account's first load). */
 function takeSignupBusiness() {
@@ -34,6 +36,7 @@ type View =
   | { kind: 'login'; signupAllowed: boolean; apiError: string | null }
   | { kind: 'demo' }
   | { kind: 'shop'; shop: PublicShop }
+  | { kind: 'locked'; shop: PublicShop }
   | { kind: 'admin' };
 
 const DEMO_FLAG = 'ds_demo';
@@ -103,6 +106,14 @@ function cachedShop(): PublicShop | null {
   }
 }
 
+/** Trial over without premium (the server decides; offline, the cached dates are used). */
+function isLocked(shop: PublicShop): boolean {
+  const access = shop.access ?? computeAccess({ status: shop.status, created_at: shop.created_at, trial_ends_at: shop.trial_ends_at, premium_until: shop.premium_until });
+  if (!shop.access) return !access.allowed;
+  // A cached copy can be stale: re-check its dates against today's clock.
+  return !shop.access.allowed || !computeAccess({ status: shop.status, created_at: shop.created_at, trial_ends_at: shop.access.trial_ends_at, premium_until: shop.access.premium_until }).allowed;
+}
+
 export default function Root() {
   // Customer statement links (/s/<token>) open without any login.
   const statementMatch = window.location.pathname.match(/^\/s\/([A-Za-z0-9_-]+)\/?$/);
@@ -152,7 +163,7 @@ function ShopRoot() {
           } catch {
             // ignore
           }
-          setView({ kind: 'shop', shop: me.shop });
+          setView({ kind: isLocked(me.shop) ? 'locked' : 'shop', shop: me.shop });
         } catch (err) {
           setLoadError(err instanceof Error ? err.message : pick(preloginLang(), 'Data load nahi hua', 'Could not load your data', 'डेटा लोड नहीं हुआ'));
           setView({ kind: 'login', signupAllowed: true, apiError: null });
@@ -179,7 +190,7 @@ function ShopRoot() {
         // No signal but this phone has the shop's khata: open it offline; changes upload later.
         const offlineShop = err instanceof ApiError && err.status === 0 ? cachedShop() : null;
         if (offlineShop && !isAdminPath()) {
-          setView({ kind: 'shop', shop: offlineShop });
+          setView({ kind: isLocked(offlineShop) ? 'locked' : 'shop', shop: offlineShop });
           return;
         }
         const msg =
@@ -229,5 +240,6 @@ function ShopRoot() {
     );
   }
   if (view.kind === 'demo') return <App mode="demo" onLogout={logout} />;
+  if (view.kind === 'locked') return <PremiumScreen shop={view.shop} lang={readLocalData()?.profile?.language ?? preloginLang()} onLogout={logout} />;
   return <App key={view.shop.id} mode="shop" shop={view.shop} onLogout={logout} />;
 }

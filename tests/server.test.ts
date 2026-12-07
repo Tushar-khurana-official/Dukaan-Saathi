@@ -283,3 +283,63 @@ test('VAPID JWT is a valid ES256 signature and OTP signatures check number, code
   assert.equal(looksFake('9000000001'), true);
   assert.equal(looksFake('9812345670'), false);
 });
+
+test('paid app: trial unlocks, expiry locks writes and AI, UTR payment approved by admin unlocks premium', async () => {
+  const admin = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
+  const v = await call('POST', '/api/auth/signup', { email: 'paid@example.test', password: 'vendor-pass-9', shopName: 'Paid Shop', ownerName: 'P' });
+  assert.equal(v.json.shop.access.state, 'trial');
+  assert.equal(v.json.shop.access.days_left, 2);
+  const id = v.json.shop.id;
+  const data = { profile: { ...initialShopProfile, name: 'Paid Shop', business_type: 'medical' }, customers: [], transactions: [], reminders: [], catalog: initialProducts, scans: [], reorder: [] };
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
+
+  // Trial over: reading still works (data is safe), but saving and AI are refused with 402.
+  await call('POST', `/api/admin/shops/${id}/trial`, { days: 0 }, admin.cookie);
+  const me = await call('GET', '/api/auth/me', undefined, v.cookie);
+  assert.equal(me.json.shop.access.state, 'expired');
+  assert.equal((await call('GET', '/api/shop/data', undefined, v.cookie)).status, 200);
+  const put = await call('PUT', '/api/shop/data', { data }, v.cookie);
+  assert.equal(put.status, 402);
+  assert.equal(put.json.code, 'PREMIUM_REQUIRED');
+  assert.equal((await call('POST', '/api/gemini/parse-khata', { text: 'Sharma ji ko 500 udhaar', customers: [] }, v.cookie)).status, 402);
+
+  // The shop sees prices and reports a payment; bad or duplicate UTRs are refused.
+  const billing = await call('GET', '/api/billing', undefined, v.cookie);
+  assert.equal(billing.json.config.trial_days, 2);
+  assert.ok(billing.json.config.yearly_inr > billing.json.config.monthly_inr);
+  assert.equal((await call('POST', '/api/billing/request', { plan: 'yearly', utr: '12' }, v.cookie)).status, 400);
+  const req = await call('POST', '/api/billing/request', { plan: 'yearly', utr: '4123 4567 8901' }, v.cookie);
+  assert.equal(req.status, 200);
+  assert.equal(req.json.payment.utr, '412345678901');
+  assert.equal((await call('POST', '/api/billing/request', { plan: 'yearly', utr: '412345678901' }, v.cookie)).status, 409);
+  // Only the admin can approve.
+  assert.equal((await call('POST', `/api/admin/payments/${req.json.payment.id}`, { action: 'approve' }, v.cookie)).status, 401);
+
+  const pays = await call('GET', '/api/admin/payments', undefined, admin.cookie);
+  assert.equal(pays.json.payments[0].shop_name, 'Paid Shop');
+  const ok = await call('POST', `/api/admin/payments/${req.json.payment.id}`, { action: 'approve' }, admin.cookie);
+  assert.equal(ok.json.payment.status, 'approved');
+  assert.equal((await call('POST', `/api/admin/payments/${req.json.payment.id}`, { action: 'approve' }, admin.cookie)).status, 409);
+  const after = await call('GET', '/api/auth/me', undefined, v.cookie);
+  assert.equal(after.json.shop.access.state, 'premium');
+  assert.ok(after.json.shop.access.days_left >= 364);
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
+
+  // Admin detail view: business numbers, no customer data; revenue in the overview.
+  const detail = await call('GET', `/api/admin/shops/${id}`, undefined, admin.cookie);
+  assert.equal(detail.json.profile.business_type, 'medical');
+  assert.equal(detail.json.shop.stats.products, initialProducts.length);
+  assert.equal(detail.json.payments.length, 1);
+  const ov = await call('GET', '/api/admin/overview', undefined, admin.cookie);
+  assert.ok(ov.json.revenue_approved_inr > 0);
+  assert.ok(ov.json.access.premium >= 1);
+
+  // Admin locks premium again, then unlocks by hand; disable blocks login.
+  await call('DELETE', `/api/admin/shops/${id}/premium`, undefined, admin.cookie);
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 402);
+  const granted = await call('POST', `/api/admin/shops/${id}/premium`, { months: 'lifetime' }, admin.cookie);
+  assert.equal(granted.json.shop.access.state, 'premium');
+  assert.equal((await call('POST', `/api/admin/shops/${id}/premium`, { months: 5 }, admin.cookie)).status, 400);
+  await call('PATCH', `/api/admin/shops/${id}`, { status: 'suspended' }, admin.cookie);
+  assert.equal((await call('POST', '/api/auth/login', { email: 'paid@example.test', password: 'vendor-pass-9' })).status, 403);
+});

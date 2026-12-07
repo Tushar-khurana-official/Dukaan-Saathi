@@ -43,8 +43,9 @@ export function useShopSync(enabled: boolean, data: LocalShopData) {
       setStatus('saved');
     } catch (err) {
       setStatus(err instanceof ApiError && err.status === 0 ? 'offline' : 'error');
-      if (err instanceof ApiError && err.status === 401) {
-        // Session expired or account suspended: go back to the login screen.
+      if (err instanceof ApiError && (err.status === 401 || err.status === 402 || err.status === 403)) {
+        // Session expired, trial over (402: the premium screen) or account disabled. Changes stay on the
+        // phone (still marked unsynced) and upload once premium is on.
         window.location.reload();
       }
     }

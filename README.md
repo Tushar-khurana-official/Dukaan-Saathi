@@ -14,7 +14,7 @@ The WhatsApp chat inside the app is a simulation; reminders open real WhatsApp a
 | Who | Where | How |
 | --- | --- | --- |
 | Shop owner (vendor) | `/` | Email + password. Sign up on the login screen, or the admin creates the account. Each shop's khata is saved on the server and only that shop can read it. |
-| Platform admin | `/admin` | `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables (never stored in code). Creates, edits, suspends and deletes vendors, resets passwords, sets plans, sees platform totals and AI usage. |
+| Platform admin | `/admin` | `ADMIN_EMAIL` / `ADMIN_PASSWORD` environment variables (never stored in code). Creates, edits, suspends and deletes vendors, resets passwords, approves / disables shops, unlocks or locks premium, sets the free trial, approves UPI payments (UTR), sees each shop's business numbers, platform totals and AI usage. |
 | Demo | `/` → "Bina login demo dekhein" | Sample data in this browser only; AI features are off. |
 
 The admin sees shop-level totals only — never a shop's customer names, phone numbers or per-customer
@@ -166,6 +166,8 @@ The API runs as one Vercel function (`api/index.ts`, routed by `vercel.json`); t
    - `ADMIN_EMAIL`, `ADMIN_PASSWORD` — your admin login for `/admin`
    - `SESSION_SECRET` — a long random string
    - `GEMINI_API_KEY` — needed for voice notes and shelf photos
+   - `PREMIUM_UPI_ID` — UPI ID that receives premium payments; `SUPPORT_WHATSAPP` — 10-digit help number
+   - optional: `TRIAL_DAYS` (default 2), `PREMIUM_PRICE_MONTHLY` (299), `PREMIUM_PRICE_YEARLY` (2499)
 3. Open `https://<your-site>/admin`, log in, and create vendors (or let shops sign up).
 
 Without `DATABASE_URL` the API still runs but stores data in `/tmp`, which Vercel wipes; the admin dashboard
