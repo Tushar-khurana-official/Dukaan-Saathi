@@ -20,7 +20,9 @@ import { SettingsScreen } from './components/settings/SettingsScreen';
 import { BillsScreen } from './components/bills/BillsScreen';
 import { ExcelExportButton } from './components/common/ExcelExportButton';
 
-import { useLedger } from './hooks/useLedger';
+import { useLedger, type NewTransaction } from './hooks/useLedger';
+import { useStockAlerts } from './hooks/useStockAlerts';
+import { StockAlertList, StockAlertToast } from './components/stock/StockAlerts';
 import { useStock } from './hooks/useStock';
 import { Language } from './types';
 import { useShopSync } from './hooks/useShopSync';
@@ -112,6 +114,26 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     resetStockToDemo,
   } = useStock(profile.id);
 
+  /* Khata entries with products take them off the shelf; deleting or undoing an entry puts them back. */
+  const addTx = React.useCallback(
+    (tx: NewTransaction) => {
+      const t = addTransaction(tx);
+      if (t.type === 'credit' && t.items?.length) applyBillStock(t.items, 1);
+      return t;
+    },
+    [addTransaction, applyBillStock],
+  );
+  const deleteTx = (id: string) => {
+    const t = transactions.find((x) => x.id === id);
+    if (t?.type === 'credit' && t.items?.length) applyBillStock(t.items, -1);
+    deleteTransaction(id);
+  };
+  const undoTx = () => {
+    const t = lastAction?.transaction;
+    if (t?.type === 'credit' && t.items?.length) applyBillStock(t.items, -1);
+    return undoLastTransaction();
+  };
+
   const selfApi = useSelf({ addTransaction, deleteTransactionsFor });
 
   const sync = useShopSync(mode === 'shop', {
@@ -135,6 +157,21 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   };
 
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
+  const qtyText = (q: number, unit: string) => `${Math.round(q * 1000) / 1000} ${unit}`;
+  const stockAlerts = useStockAlerts(catalog, {
+    title: (a) =>
+      a.out
+        ? AL(`⛔ ${a.name} khatam ho gaya`, `⛔ ${a.name} is out of stock`, `⛔ ${a.name} ख़त्म हो गया`)
+        : AL(`⚠️ ${a.name}: sirf ${qtyText(a.qty, a.unit)} bacha`, `⚠️ ${a.name}: only ${qtyText(a.qty, a.unit)} left`, `⚠️ ${a.name}: सिर्फ़ ${qtyText(a.qty, a.unit)} बचा`),
+    body: () => AL('Dukaan Saathi mein stock dekhein aur order karein.', 'Open Dukaan Saathi to check stock and reorder.', 'दुकान साथी में स्टॉक देखें और ऑर्डर करें।'),
+  });
+  const openStock = () => {
+    setSpace('business');
+    setCurrentTab('stock');
+    setJoinsOpen(false);
+    stockAlerts.clearFresh();
+    stockAlerts.markSeen();
+  };
   const [premiumOpen, setPremiumOpen] = useState(false);
   const trial = mode === 'shop' && shop?.access?.state === 'trial' ? shop.access : null;
 
@@ -316,8 +353,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           setSpace('business');
           setCurrentTab('assistant');
         }}
-        notifCount={mode === 'shop' ? joinApi.unseen : 0}
-        onOpenNotifications={mode === 'shop' ? () => setJoinsOpen(true) : undefined}
+        notifCount={(mode === 'shop' ? joinApi.unseen : 0) + stockAlerts.unseen}
+        onOpenNotifications={() => setJoinsOpen(true)}
       />
 
       {trial && (
@@ -402,7 +439,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               todaySummary={todaySummary}
               catalog={catalog}
               previousScanNotes={scans[0]?.overall_notes}
-              onAddTransaction={addTransaction}
+              onAddTransaction={addTx}
               onAddCustomer={addCustomer}
               onAddScan={addScan}
               externalVoiceTrigger={externalVoiceTrigger}
@@ -420,10 +457,11 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               customers={customers}
               transactions={transactions}
               customerBalances={customerBalances}
-              onAddTransaction={addTransaction}
+              catalog={catalog}
+              onAddTransaction={addTx}
               onAddCustomer={addCustomer}
               onUpdateCustomer={updateCustomer}
-              onDeleteTransaction={deleteTransaction}
+              onDeleteTransaction={deleteTx}
               onOpenSelf={() => setSpace('self')}
               mode={mode}
               bills={bills}
@@ -442,6 +480,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               language={profile.language}
               catalog={catalog}
               bills={bills}
+              transactions={transactions}
               scans={scans}
               reorderList={reorderList}
               latestChanges={latestChanges}
@@ -540,7 +579,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       <UndoToast
         lastAction={lastAction}
         customerName={lastActionCustomerName}
-        onUndo={undoLastTransaction}
+        onUndo={undoTx}
         onDismiss={clearUndo}
       />
 
@@ -576,6 +615,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         <JoinActivity
           events={joinApi.events}
           enabled={mode === 'shop'}
+          showJoins={mode === 'shop'}
+          top={<StockAlertList alerts={stockAlerts.alerts} onOpenStock={openStock} onClear={stockAlerts.clear} />}
           onOpenCustomer={openCustomer}
           onOpenQr={() => {
             setJoinsOpen(false);
@@ -584,9 +625,11 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           onClose={() => {
             setJoinsOpen(false);
             joinApi.markSeen();
+            stockAlerts.markSeen();
           }}
         />
       )}
+      {!joinsOpen && stockAlerts.fresh.length > 0 && <StockAlertToast alerts={stockAlerts.fresh} onOpen={openStock} onDismiss={stockAlerts.clearFresh} />}
       {joinApi.fresh && !joinsOpen && (
         <div
           className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-md bg-[var(--ds-ink)] text-white rounded-2xl shadow-2xl p-3.5 flex items-start gap-3 text-sm ds-slide-down"

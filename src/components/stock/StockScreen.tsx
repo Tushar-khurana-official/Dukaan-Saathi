@@ -21,7 +21,7 @@ import {
   FileText,
 } from 'lucide-react';
 import { PageHeader, Segmented } from '../ui';
-import { Bill, DetectedProduct, Language, Product, PurchaseOrder, ReorderItem, ShelfScan, ShopProfile, StockStatus } from '../../types';
+import { Bill, DetectedProduct, Language, Product, PurchaseOrder, ReorderItem, ShelfScan, ShopProfile, StockStatus, Transaction } from '../../types';
 import { localeOf, pick } from '../../lib/i18n';
 import { analyzeShelfImage } from '../../services/api';
 import { createDistributorOrderText, createWhatsAppShareUrl, createWhatsAppUrl } from '../../utils/whatsapp';
@@ -37,13 +37,16 @@ import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
 import { marginPct } from '../../lib/margin';
 import { mergeDetections, type ShelfDetection } from '../../lib/shelf';
-import { DEFAULT_MIN_QTY, findByBarcode, isCounted, rateListText, stockInsights } from '../../lib/stockIntel';
+import { DEFAULT_MIN_QTY, findByBarcode, isCounted, khataSales, rateListText, stockInsights } from '../../lib/stockIntel';
+import { QtyStepper } from './QtyStepper';
 
 interface StockScreenProps {
   profile: ShopProfile;
   language: Language;
   catalog: Product[];
   bills: Bill[];
+  /** Khata entries (those with products count as sales). */
+  transactions?: Transaction[];
   scans: ShelfScan[];
   reorderList: ReorderItem[];
   latestChanges: ScanChange[];
@@ -72,6 +75,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   language,
   catalog,
   bills,
+  transactions = [],
   scans,
   reorderList,
   latestChanges,
@@ -124,7 +128,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   const [catFilter, setCatFilter] = useState<'all' | 'out' | 'low' | 'ok' | 'unknown'>('all');
   const [phoneDraft, setPhoneDraft] = useState<Record<string, string>>({});
 
-  const insights = useMemo(() => stockInsights(catalog, bills), [catalog, bills]);
+  /** Sales = bills + khata entries with products. */
+  const sales = useMemo(() => [...bills, ...khataSales(transactions)], [bills, transactions]);
+  const insights = useMemo(() => stockInsights(catalog, sales), [catalog, sales]);
   const insightOf = useMemo(() => new Map(insights.map((i) => [i.product.id, i])), [insights]);
 
   const counts = {
@@ -146,7 +152,6 @@ export const StockScreen: React.FC<StockScreenProps> = ({
     .sort((a, b) => STATUS_ORDER[a.stock_status] - STATUS_ORDER[b.stock_status] || a.name.localeCompare(b.name));
 
   const costOf = (productId: string) => catalog.find((p) => p.id === productId)?.cost_paise;
-  const setStatus = (p: Product, status: StockStatus) => onUpdateProduct(p.id, { stock_status: status, status_updated_at: new Date().toISOString() });
   const orderLine = (p: Product, qty: number): ReorderItem => ({
     product_id: p.id,
     product_name: p.name,
@@ -438,7 +443,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
         <StockHealth
           profile={profile}
           catalog={catalog}
-          bills={bills}
+          bills={sales}
           showExpiry={ui.expiry}
           inList={inList}
           L={L}
@@ -885,7 +890,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               </h3>
               <p className="text-xs text-muted">
                 {hasStock
-                  ? L('Ginti wale item har bill se apne aap kam hote hain. Baaki ke liye Khatam / Kam / OK dabayein.', 'Counted items go down with every bill. For the rest, tap Out / Low / OK.', 'गिनती वाले आइटम हर बिल से अपने आप कम होते हैं। बाकी के लिए ख़त्म / कम / OK दबाएँ।')
+                  ? L(`Kitne bache hain, number likhein ya − / + dabayein. Har bill aur khata entry se stock apne aap kam hoga, aur ${DEFAULT_MIN_QTY} ya kam bachne par alert aayega.`, `Type how many are left or tap − / +. Every bill and khata entry takes stock down, and you get an alert at ${DEFAULT_MIN_QTY} or fewer.`, `कितने बचे हैं, नंबर लिखें या − / + दबाएँ। हर बिल और खाता एंट्री से स्टॉक अपने आप कम होगा, और ${DEFAULT_MIN_QTY} या कम बचने पर अलर्ट आएगा।`)
                   : L('Inke rate bill mein apne aap aate hain.', 'Their prices fill in automatically on bills.', 'इनके रेट बिल में अपने आप आते हैं।')}
               </p>
             </div>
@@ -934,7 +939,6 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 const rate = prod.price_paise ?? prod.mrp_paise;
                 const ins = insightOf.get(prod.id);
                 const counted = isCounted(prod);
-                const qtyTone = prod.stock_status === 'out' ? 'text-rose-700 bg-rose-50 border-rose-200' : prod.stock_status === 'low' ? 'text-amber-800 bg-amber-50 border-amber-200' : 'text-emerald-800 bg-emerald-50 border-emerald-200';
                 return (
                   <li key={prod.id} className="grid grid-cols-1 md:grid-cols-[minmax(0,2fr)_auto_minmax(0,1.3fr)_auto] gap-x-4 gap-y-2 items-center px-4 py-3 hover:bg-surface-2">
                     <div className="min-w-0">
@@ -953,43 +957,21 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       </p>
                     </div>
                     {hasStock ? (
-                      counted ? (
-                        <div className="flex items-center gap-1.5">
-                          <div className={`flex items-center border rounded-lg overflow-hidden ${qtyTone}`}>
-                            <button onClick={() => onUpdateProduct(prod.id, { qty: Math.max(0, prod.qty - 1) })} className="px-2 py-1.5" aria-label={L('Ek kam', 'One less', 'एक कम')}>
-                              <Minus className="w-3 h-3" />
-                            </button>
-                            <span className="px-1.5 text-xs font-black tabular-nums min-w-[3.5rem] text-center">
-                              {prod.qty} {prod.unit}
-                            </span>
-                            <button onClick={() => onUpdateProduct(prod.id, { qty: prod.qty + 1 })} className="px-2 py-1.5" aria-label={L('Ek zyada', 'One more', 'एक ज़्यादा')}>
-                              <Plus className="w-3 h-3" />
-                            </button>
-                          </div>
-                          {ins?.daysLeft !== null && ins?.daysLeft !== undefined && (
-                            <span className={`text-[10px] font-bold ${ins.daysLeft <= 3 ? 'text-rose-600' : ins.daysLeft <= 7 ? 'text-amber-700' : 'text-muted'}`}>
-                              ~{L(`${ins.daysLeft} din`, `${ins.daysLeft}d`, `${ins.daysLeft} दिन`)}
-                            </span>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="flex gap-1 items-center" role="group" aria-label={`${prod.name} stock`}>
-                          {(
-                            [
-                              ['out', L('Khatam', 'Out', 'ख़त्म'), 'bg-rose-600 text-white', 'text-rose-700 border-rose-200'],
-                              ['low', L('Kam', 'Low', 'कम'), 'bg-amber-500 text-white', 'text-amber-800 border-amber-200'],
-                              ['ok', 'OK', 'bg-emerald-600 text-white', 'text-emerald-800 border-line-strong'],
-                            ] as const
-                          ).map(([st, label, on, off]) => (
-                            <button key={st} onClick={() => setStatus(prod, st)} aria-pressed={prod.stock_status === st} className={`w-14 py-1.5 rounded-lg text-[11px] font-black border ${prod.stock_status === st ? `${on} border-transparent` : `bg-white ${off}`}`}>
-                              {label}
-                            </button>
-                          ))}
-                          <button onClick={() => setStockInFor([prod.id])} className="ml-1 text-[10px] font-bold text-brand underline decoration-dotted whitespace-nowrap">
-                            {L('Ginti daalein', 'Count it', 'गिनती डालें')}
-                          </button>
-                        </div>
-                      )
+                      <div className="flex items-center gap-2 flex-wrap">
+                        <QtyStepper qty={counted ? prod.qty : undefined} unit={prod.unit} status={prod.stock_status} name={prod.name} onChange={(q) => onUpdateProduct(prod.id, { qty: q })} />
+                        {counted ? (
+                          <span className={`text-[10px] font-black px-2 py-0.5 rounded-full ${prod.stock_status === 'out' ? 'bg-rose-600 text-white' : prod.stock_status === 'low' ? 'bg-amber-100 text-amber-900' : 'bg-emerald-50 text-emerald-800'}`}>
+                            {prod.stock_status === 'out' ? L('Khatam', 'Out', 'ख़त्म') : prod.stock_status === 'low' ? L('Kam', 'Low', 'कम') : L('Theek', 'OK', 'ठीक')}
+                          </span>
+                        ) : (
+                          <span className="text-[10px] font-bold text-muted">{L('Ginti likhein', 'Type count', 'गिनती लिखें')}</span>
+                        )}
+                        {ins?.daysLeft !== null && ins?.daysLeft !== undefined && (
+                          <span className={`text-[10px] font-bold ${ins.daysLeft <= 3 ? 'text-rose-600' : ins.daysLeft <= 7 ? 'text-amber-700' : 'text-muted'}`}>
+                            ~{L(`${ins.daysLeft} din`, `${ins.daysLeft}d`, `${ins.daysLeft} दिन`)}
+                          </span>
+                        )}
+                      </div>
                     ) : (
                       <span />
                     )}

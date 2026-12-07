@@ -27,7 +27,8 @@ import {
   User,
 } from 'lucide-react';
 import { PageHeader } from '../ui';
-import { Bill, Book, Customer, Language, ReminderLog, ShopProfile, Transaction } from '../../types';
+import { Bill, Book, Customer, Language, Product, ReminderLog, ShopProfile, Transaction, TxItem } from '../../types';
+import { ProductPicker, itemsTotal } from './ProductPicker';
 import { ExpenseBook } from './ExpenseBook';
 import { ExcelExportButton } from '../common/ExcelExportButton';
 import type { NewCustomer, NewTransaction } from '../../hooks/useLedger';
@@ -50,6 +51,8 @@ interface KhataScreenProps {
   language: Language;
   customers: Customer[];
   transactions: Transaction[];
+  /** The shop's products, to pick what a customer took on credit. */
+  catalog?: Product[];
   customerBalances: Map<string, { balance: number; lastTxDate?: string }>;
   onAddTransaction: (tx: NewTransaction) => Transaction;
   onAddCustomer: (cust: NewCustomer) => Customer;
@@ -79,6 +82,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   language,
   customers,
   transactions,
+  catalog = [],
   customerBalances,
   onAddTransaction,
   onAddCustomer,
@@ -119,6 +123,16 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const [txType, setTxType] = useState<'credit' | 'payment'>('credit');
   const [txAmount, setTxAmount] = useState('');
   const [txNote, setTxNote] = useState('');
+  /** Products the customer took (credit entries). */
+  const [txItems, setTxItems] = useState<TxItem[]>([]);
+  React.useEffect(() => {
+    if (isAddTxOpen) setTxItems([]);
+  }, [isAddTxOpen]);
+  const changeItems = (next: TxItem[]) => {
+    setTxItems(next);
+    const total = itemsTotal(next);
+    setTxAmount(total > 0 ? String(total / 100) : '');
+  };
 
   // New customer form
   const [newCustName, setNewCustName] = useState('');
@@ -220,13 +234,17 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     }
     setFormError(null);
 
+    const items = txType === 'credit' ? txItems.filter((it) => it.qty > 0) : [];
+    const itemNote = items.map((it) => `${it.name} ×${it.qty}`).join(', ');
     onAddTransaction({
       customer_id: selectedCustomer.id,
       type: txType,
       amount_paise: amountPaise,
-      note: txNote.trim() || (txType === 'credit' ? L('Udhaar saman', 'Goods on credit', 'उधार सामान') : L('Payment jama', 'Payment received', 'पेमेंट जमा')),
+      note: txNote.trim() || itemNote || (txType === 'credit' ? L('Udhaar saman', 'Goods on credit', 'उधार सामान') : L('Payment jama', 'Payment received', 'पेमेंट जमा')),
       source: 'manual',
+      ...(items.length ? { items } : {}),
     });
+    setTxItems([]);
     setLastReceipt({
       customerId: selectedCustomer.id,
       type: txType,
@@ -458,84 +476,104 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         </div>
       </div>
 
-      {/* Customers: one per row */}
+      {/* Customers: cards */}
       {filteredCustomers.length > 0 && (
-        <div className="ds-card overflow-hidden">
-          <div className="hidden md:grid grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-3 px-4 py-2.5 bg-canvas text-[11px] font-bold text-muted uppercase tracking-wide">
-            <span>{L('Grahak', 'Customer', 'ग्राहक')}</span>
-            <span>{L('Haal', 'Status', 'स्थिति')}</span>
-            <span className="text-right">{L('Baaki', 'Due', 'बाकी')}</span>
-            <span className="w-[214px] text-right">{L('Jaldi entry', 'Quick entry', 'जल्दी एंट्री')}</span>
-          </div>
-          <ul className="divide-y divide-line">
-            {filteredCustomers.map((cust) => {
-              const info = customerBalances.get(cust.id);
-              const balance = info?.balance || 0;
-              const h = health.get(cust.id);
-              const days = h?.oldestDueDays ?? null;
-              const chip =
-                balance < 0
-                  ? { cls: 'bg-emerald-50 text-emerald-800', label: L('Advance', 'Advance', 'एडवांस') }
-                  : balance === 0
-                    ? { cls: 'bg-emerald-50 text-emerald-800', label: L('Chukta', 'Settled', 'चुकता') }
-                    : days !== null && days > 30
-                      ? { cls: 'bg-rose-50 text-rose-700', label: L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) }
-                      : days !== null && days > 15
-                        ? { cls: 'bg-amber-50 text-amber-800', label: L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) }
-                        : { cls: 'bg-sky-50 text-sky-800', label: days ? L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`) : L('Naya udhaar', 'New credit', 'नया उधार') };
-              const quick = (type: 'credit' | 'payment') => (e: React.MouseEvent) => {
-                e.stopPropagation();
-                setSelectedCustomer(cust);
-                setTxType(type);
-                setTxAmount('');
-                setTxNote('');
-                setIsAddTxOpen(true);
-              };
-              return (
-                <li
-                  key={cust.id}
+        <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {filteredCustomers.map((cust) => {
+            const info = customerBalances.get(cust.id);
+            const balance = info?.balance || 0;
+            const h = health.get(cust.id);
+            const days = h?.oldestDueDays ?? null;
+            const tone =
+              balance <= 0
+                ? { bar: 'bg-emerald-500', chip: 'bg-emerald-50 text-emerald-800 ring-emerald-200', amt: 'text-emerald-700' }
+                : days !== null && days > 30
+                  ? { bar: 'bg-rose-500', chip: 'bg-rose-50 text-rose-700 ring-rose-200', amt: 'text-rose-600' }
+                  : days !== null && days > 15
+                    ? { bar: 'bg-amber-500', chip: 'bg-amber-50 text-amber-800 ring-amber-200', amt: 'text-rose-600' }
+                    : { bar: 'bg-sky-500', chip: 'bg-sky-50 text-sky-800 ring-sky-200', amt: 'text-rose-600' };
+            const chipLabel =
+              balance < 0
+                ? L('Advance', 'Advance', 'एडवांस')
+                : balance === 0
+                  ? L('Chukta', 'Settled', 'चुकता')
+                  : days
+                    ? L(`${days} din se baaki`, `Due ${days} days`, `${days} दिन से बाकी`)
+                    : L('Naya udhaar', 'New credit', 'नया उधार');
+            const limit = cust.credit_limit_paise ?? 0;
+            const usedPct = limit > 0 && balance > 0 ? Math.min(100, Math.round((balance * 100) / limit)) : null;
+            const quick = (type: 'credit' | 'payment') => (e: React.MouseEvent) => {
+              e.stopPropagation();
+              setSelectedCustomer(cust);
+              setTxType(type);
+              setTxAmount('');
+              setTxNote('');
+              setIsAddTxOpen(true);
+            };
+            const initials = cust.name
+              .split(/\s+/)
+              .filter(Boolean)
+              .slice(0, 2)
+              .map((w) => w[0])
+              .join('')
+              .toUpperCase();
+            return (
+              <li key={cust.id}>
+                <div
+                  role="button"
+                  tabIndex={0}
                   onClick={() => setSelectedCustomer(cust)}
-                  className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,2.2fr)_minmax(0,1.2fr)_minmax(0,1fr)_auto] gap-x-3 gap-y-2 items-center px-4 py-3 hover:bg-surface-2 cursor-pointer"
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') setSelectedCustomer(cust);
+                  }}
+                  className="group relative h-full bg-white rounded-2xl border border-line shadow-xs hover:shadow-md hover:border-line-strong transition-all cursor-pointer overflow-hidden flex flex-col"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center font-black text-white text-xs shrink-0 ${cust.avatar_color || 'bg-emerald-700'}`}>
-                      {cust.name.substring(0, 2).toUpperCase()}
+                  <span className={`absolute left-0 top-0 bottom-0 w-1 ${tone.bar}`} aria-hidden="true" />
+                  <div className="flex items-start gap-3 p-3.5 pl-4">
+                    <div className={`w-11 h-11 rounded-full flex items-center justify-center font-black text-white text-sm shrink-0 ring-2 ring-white shadow-sm ${cust.avatar_color || 'bg-emerald-700'}`}>
+                      {initials || '?'}
                     </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-ink truncate">{cust.name}</p>
-                      <p className="text-[11px] text-muted truncate">
-                        {cust.note && cust.note !== 'General customer' ? cust.note : L('Grahak', 'Customer', 'ग्राहक')}
-                        {cust.phone ? ` • ${cust.phone}` : ''}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[15px] font-extrabold text-ink truncate leading-tight">{cust.name}</p>
+                      <p className="text-[11px] text-muted truncate mt-0.5">
+                        {cust.phone ? `📞 ${cust.phone}` : cust.note && cust.note !== 'General customer' ? cust.note : L('Number nahi', 'No phone', 'नंबर नहीं')}
                       </p>
+                      <div className="flex items-center gap-1.5 mt-1.5 flex-wrap">
+                        <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-inset ${tone.chip}`}>{chipLabel}</span>
+                        {h && h.badge !== 'Naya' && (
+                          <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ring-1 ring-inset ${h.score >= 60 ? 'bg-white text-emerald-700 ring-emerald-200' : 'bg-white text-rose-600 ring-rose-200'}`}>
+                            ★ {L('Bharosa', 'Trust', 'भरोसा')} {h.score}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <p className="text-[10px] font-semibold text-muted">{balance < 0 ? L('Advance', 'Advance', 'एडवांस') : L('Baaki', 'Due', 'बाकी')}</p>
+                      <p className={`text-lg font-black tabular-nums leading-tight ${tone.amt}`}>{formatPaise(Math.abs(balance))}</p>
+                      <p className="text-[10px] text-gray-400 mt-0.5">{info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : L('Koi entry nahi', 'No entries', 'कोई एंट्री नहीं')}</p>
                     </div>
                   </div>
-                  <div className="text-right md:hidden">
-                    <p className={`text-base font-black ${balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatPaise(balance)}</p>
-                  </div>
-                  <div className="flex items-center gap-2 flex-wrap min-w-0">
-                    <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${chip.cls}`}>{chip.label}</span>
-                    {h && h.badge !== 'Naya' && (
-                      <span className={`text-[10px] font-bold ${h.score >= 60 ? 'text-emerald-700' : 'text-rose-600'}`}>
-                        {L('Bharosa', 'Trust', 'भरोसा')} {h.score}
-                      </span>
-                    )}
-                    <span className="text-[10px] text-gray-400">{info?.lastTxDate ? formatRelativeDate(info.lastTxDate, language) : L('Koi entry nahi', 'No entries', 'कोई एंट्री नहीं')}</span>
-                  </div>
-                  <p className={`hidden md:block text-right text-base font-black ${balance > 0 ? 'text-rose-600' : 'text-emerald-700'}`}>{formatPaise(balance)}</p>
-                  <div className="flex items-center gap-1.5 justify-end">
-                    <button onClick={quick('credit')} className="px-2.5 py-1.5 rounded-lg bg-rose-50 text-rose-700 border border-rose-100 text-[11px] font-black hover:bg-rose-100">
-                      + {L('Udhaar', 'Credit', 'उधार')}
+                  {usedPct !== null && (
+                    <div className="px-4 -mt-1 pb-2">
+                      <div className="h-1.5 rounded-full bg-gray-100 overflow-hidden">
+                        <div className={`h-full rounded-full ${usedPct >= 100 ? 'bg-rose-500' : usedPct >= 80 ? 'bg-amber-500' : 'bg-emerald-500'}`} style={{ width: `${usedPct}%` }} />
+                      </div>
+                      <p className="text-[10px] text-muted mt-0.5">{L(`Seema ${formatPaise(limit)} ka ${usedPct}%`, `${usedPct}% of ${formatPaise(limit)} limit`, `सीमा ${formatPaise(limit)} का ${usedPct}%`)}</p>
+                    </div>
+                  )}
+                  <div className="mt-auto grid grid-cols-2 border-t border-line">
+                    <button onClick={quick('credit')} className="py-2.5 text-xs font-black text-rose-700 hover:bg-rose-50 flex items-center justify-center gap-1 border-r border-line">
+                      <ArrowUpRight className="w-3.5 h-3.5" /> {L('Udhaar', 'Credit', 'उधार')}
                     </button>
-                    <button onClick={quick('payment')} className="px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-line text-[11px] font-black hover:bg-emerald-100">
-                      + {L('Jama', 'Paid', 'जमा')}
+                    <button onClick={quick('payment')} className="py-2.5 text-xs font-black text-emerald-800 hover:bg-emerald-50 flex items-center justify-center gap-1">
+                      <ArrowDownLeft className="w-3.5 h-3.5" /> {L('Jama', 'Paid', 'जमा')}
                     </button>
-                    <ChevronRight className="w-4 h-4 text-gray-300 hidden sm:block" />
                   </div>
-                </li>
-              );
-            })}
-          </ul>
-        </div>
+                </div>
+              </li>
+            );
+          })}
+        </ul>
       )}
 
       {filteredCustomers.length === 0 && (
@@ -818,7 +856,16 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                             )}
                           </div>
                           <div>
-                            <p className="font-bold text-ink">{tx.note || L('Saman', 'Items', 'सामान')}</p>
+                            <p className="font-bold text-ink">{tx.items?.length ? L('Saman liya', 'Items taken', 'सामान लिया') : tx.note || L('Saman', 'Items', 'सामान')}</p>
+                            {tx.items?.length ? (
+                              <div className="flex flex-wrap gap-1 mt-0.5">
+                                {tx.items.map((it, k) => (
+                                  <span key={k} className="px-1.5 py-0.5 rounded-md bg-white border border-line text-[10px] font-semibold text-gray-700">
+                                    {it.name} ×{it.qty}
+                                  </span>
+                                ))}
+                              </div>
+                            ) : null}
                             <p className="text-[10px] text-gray-400">
                               {formatRelativeDate(tx.confirmed_at, language)} • {tx.source}
                             </p>
@@ -884,7 +931,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveTransaction}
-            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-4"
+            className="bg-white w-full max-w-md rounded-3xl shadow-xl border border-line p-5 space-y-4 max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm text-brand-900">
@@ -903,8 +950,18 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
               {L('Grahak', 'Customer', 'ग्राहक')}: <span className="font-bold text-ink">{selectedCustomer.name}</span>
             </p>
 
+            {txType === 'credit' && (
+              <div>
+                <label className="text-xs font-bold text-gray-700 block mb-1">{L('Kya saman liya? (catalog se)', 'What did they take? (from catalog)', 'क्या सामान लिया? (कैटलॉग से)')}</label>
+                <ProductPicker catalog={catalog} items={txItems} onChange={changeItems} />
+              </div>
+            )}
+
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Rashi', 'Amount', 'राशि')} (₹)</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">
+                {L('Rashi', 'Amount', 'राशि')} (₹)
+                {txItems.length > 0 && <span className="font-normal text-muted"> · {L('saman se bhara, badal sakte hain', 'filled from items, you can change it', 'सामान से भरा, बदल सकते हैं')}</span>}
+              </label>
               <input
                 type="text"
                 inputMode="decimal"
@@ -913,7 +970,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 onChange={(e) => setTxAmount(e.target.value)}
                 placeholder="₹ 500"
                 className="w-full p-2.5 rounded-xl border border-line-strong text-lg font-black text-brand-900 focus:outline-none focus:ring-2 focus:ring-wa"
-                autoFocus
+                autoFocus={txType !== 'credit' || !catalog.length}
               />
               <div className="flex flex-wrap gap-1.5 mt-2">
                 {(txType === 'payment' && selectedBalance > 0 ? [selectedBalance / 100, 100, 200, 500, 1000] : [50, 100, 200, 500, 1000, 2000]).map((r, i) => (
@@ -988,7 +1045,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
           <form
             onSubmit={handleSaveCustomer}
-            className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-4"
+            className="bg-white w-full max-w-md rounded-3xl shadow-xl border border-line p-5 space-y-4 max-h-[92vh] overflow-y-auto"
           >
             <div className="flex items-center justify-between">
               <h3 className="font-extrabold text-sm text-brand-900">{L('Naya grahak jodein', 'Add new customer', 'नया ग्राहक जोड़ें')}</h3>
@@ -1010,7 +1067,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                 onChange={(e) => setNewCustName(e.target.value)}
                 placeholder={L('jaise Rakesh Sharma (Gali 4)', 'e.g. Rakesh Sharma (Lane 4)', 'जैसे राकेश शर्मा (गली 4)')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-bold focus:outline-none focus:ring-2 focus:ring-wa"
-                autoFocus
+                autoFocus={txType !== 'credit' || !catalog.length}
               />
               {newCustName.trim() && duplicateOf(newCustName) && (
                 <p className="text-[11px] font-bold text-amber-700 mt-1">

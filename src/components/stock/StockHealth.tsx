@@ -7,7 +7,8 @@
  */
 import React, { useMemo } from 'react';
 import { AlertTriangle, CalendarClock, Flame, Hourglass, IndianRupee, Megaphone, PackagePlus, PackageX, Send, Snail, Sparkles, Zap } from 'lucide-react';
-import type { Bill, Product, ShopProfile } from '../../types';
+import type { Product, ShopProfile } from '../../types';
+import type { SaleItems } from '../../lib/stockIntel';
 import { formatPaise } from '../../lib/money';
 import { expiryStats, expiryTime } from '../../lib/businessKpi';
 import { COVER_DAYS, expiryAtRisk, isCounted, ItemInsight, stockInsights, stockValue } from '../../lib/stockIntel';
@@ -18,7 +19,7 @@ import type { Translate } from '../../lib/i18n';
 interface Props {
   profile: ShopProfile;
   catalog: Product[];
-  bills: Bill[];
+  bills: SaleItems[];
   showExpiry: boolean;
   inList: Set<string>;
   L: Translate;
