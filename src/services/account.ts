@@ -141,6 +141,8 @@ export const adminApi = {
   revokePremium: (id: string) => call<{ shop: PublicShop }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}/premium`),
   setTrial: (id: string, days: number) => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/trial`, { days }),
   payments: () => call<{ payments: AdminPayment[]; config: BillingConfig }>('GET', '/api/admin/payments'),
+  saveBilling: (p: { upi_id: string; upi_name: string; support_whatsapp: string; monthly_inr: number; yearly_inr: number }) =>
+    call<{ config: BillingConfig }>('PUT', '/api/admin/billing-settings', p),
   decidePayment: (id: string, action: 'approve' | 'reject', reply?: string) =>
     call<{ payment: PaymentRequest }>('POST', `/api/admin/payments/${encodeURIComponent(id)}`, { action, reply }),
   usage: () => call<{ model: string; usage: Record<string, { gemini_calls: number; handled_without_ai: number; avg_input_tokens: number; avg_output_tokens: number; est_usd_per_call: number | null }> }>('GET', '/api/usage'),

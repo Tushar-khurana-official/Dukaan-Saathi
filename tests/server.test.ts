@@ -343,3 +343,21 @@ test('paid app: trial unlocks, expiry locks writes and AI, UTR payment approved 
   await call('PATCH', `/api/admin/shops/${id}`, { status: 'suspended' }, admin.cookie);
   assert.equal((await call('POST', '/api/auth/login', { email: 'paid@example.test', password: 'vendor-pass-9' })).status, 403);
 });
+
+test('admin sets the premium UPI ID, help number and prices from the panel; shops see them', async () => {
+  const admin = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
+  const v = await call('POST', '/api/auth/signup', { email: 'upi@example.test', password: 'vendor-pass-7', shopName: 'UPI Shop', ownerName: 'U' });
+  assert.equal((await call('GET', '/api/billing', undefined, v.cookie)).json.config.upi_id, '');
+  const bad = await call('PUT', '/api/admin/billing-settings', { upi_id: 'not a upi', upi_name: 'X', support_whatsapp: '', monthly_inr: 299, yearly_inr: 2499 }, admin.cookie);
+  assert.equal(bad.status, 400);
+  assert.equal((await call('PUT', '/api/admin/billing-settings', { upi_id: 'owner@okaxis', upi_name: 'DS', support_whatsapp: '9000012345', monthly_inr: 0, yearly_inr: 1 }, admin.cookie)).status, 400);
+  assert.equal((await call('PUT', '/api/admin/billing-settings', { upi_id: 'owner@okaxis' }, v.cookie)).status, 401);
+  const ok = await call('PUT', '/api/admin/billing-settings', { upi_id: 'owner@okaxis', upi_name: 'DS', support_whatsapp: '+91 90000 12345', monthly_inr: 199, yearly_inr: 1999 }, admin.cookie);
+  assert.equal(ok.status, 200);
+  const cfg = (await call('GET', '/api/billing', undefined, v.cookie)).json.config;
+  assert.equal(cfg.upi_id, 'owner@okaxis');
+  assert.equal(cfg.support_whatsapp, '9000012345');
+  assert.equal(cfg.monthly_inr, 199);
+  const req = await call('POST', '/api/billing/request', { plan: 'monthly', utr: '512345678901' }, v.cookie);
+  assert.equal(req.json.payment.amount_inr, 199);
+});
