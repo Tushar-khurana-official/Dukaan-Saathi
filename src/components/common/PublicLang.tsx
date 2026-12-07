@@ -73,7 +73,7 @@ export const PublicLangSwitch: React.FC<{ lang: Language; onChange: (l: Language
     role="group"
     aria-label="Language / भाषा"
   >
-    <Languages className={`w-3.5 h-3.5 mx-1 ${light ? 'text-muted' : 'text-emerald-100'}`} aria-hidden="true" />
+    <Languages className={`w-3.5 h-3.5 mx-1 ${light ? 'text-muted' : 'text-white/80'}`} aria-hidden="true" />
     {LANGS.map((l) => (
       <button
         key={l.id}
@@ -81,7 +81,7 @@ export const PublicLangSwitch: React.FC<{ lang: Language; onChange: (l: Language
         onClick={() => onChange(l.id)}
         aria-pressed={lang === l.id}
         className={`px-2 py-1 rounded-lg text-[11px] font-bold ${
-          lang === l.id ? (light ? 'bg-brand-900 text-white' : 'bg-white text-brand-900') : light ? 'text-muted hover:bg-surface-2' : 'text-emerald-50 hover:bg-white/10'
+          lang === l.id ? (light ? 'bg-brand-900 text-white' : 'bg-white text-brand-900') : light ? 'text-muted hover:bg-surface-2' : 'text-white/90 hover:bg-white/10'
         }`}
       >
         {l.label}

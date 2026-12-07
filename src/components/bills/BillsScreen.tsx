@@ -7,6 +7,8 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { Plus, Trash2, ReceiptText, Send, Download, Printer, X, Search, Ban, Settings as SettingsIcon } from 'lucide-react';
 import { Segmented } from '../ui';
 import { useL } from '../../lib/i18n';
+import { PublicLangSwitch } from '../common/PublicLang';
+import type { Language } from '../../types';
 import type { Bill, BillItem, Customer, PaymentMode, Product, ShopProfile } from '../../types';
 import { BILL_TITLE, computeBill, GST_RATES } from '../../lib/gst';
 import { formatPaise, paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
@@ -358,6 +360,8 @@ const BillViewer: React.FC<{
   const ref = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [info, setInfo] = useState<string | null>(null);
+  /** Language printed on the bill (defaults to the customer message language). */
+  const [billLang, setBillLang] = useState<Language>(profile.reminder_settings.language ?? profile.language);
   const filename = `${bill.number}.pdf`;
   const shop = { name: profile.name, address: profile.address, phone: profile.owner_phone, upi_id: profile.upi_id, gst: profile.gst };
 
@@ -378,7 +382,7 @@ const BillViewer: React.FC<{
     }, 300);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [bill.id, bill.cancelled]);
+  }, [bill.id, bill.cancelled, billLang]);
 
   const download = async () => {
     setBusy('pdf');
@@ -455,13 +459,14 @@ const BillViewer: React.FC<{
           <span className="font-extrabold text-sm text-brand-900">
             {bill.number} • {formatPaise(bill.total_paise)}
           </span>
+          <PublicLangSwitch lang={billLang} onChange={setBillLang} light className="ml-auto mr-2" />
           <button onClick={onClose} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label="Band karein">
             <X className="w-4 h-4" />
           </button>
         </div>
         <div className="overflow-auto bg-gray-100 p-3 flex justify-center">
           <div className="shadow-md">
-            <BillDocument ref={ref} shop={shop} bill={bill} />
+            <BillDocument ref={ref} shop={shop} bill={bill} lang={billLang} />
           </div>
         </div>
         <div className="p-3 border-t border-gray-100 space-y-2">

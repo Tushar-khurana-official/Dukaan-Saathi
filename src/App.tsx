@@ -1,6 +1,7 @@
 import { LangProvider } from './lib/i18n';
 import React, { useState } from 'react';
 import { businessInfo, rememberLang } from './lib/business';
+import { businessUi } from './lib/businessUi';
 import { setBusinessContext } from './services/api';
 import { Header } from './components/common/Header';
 import { Navigation, NavTab } from './components/common/Navigation';
@@ -179,6 +180,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   const [joinQrOpen, setJoinQrOpen] = useState(false);
   const [joinsOpen, setJoinsOpen] = useState(false);
   const [khataFocus, setKhataFocus] = useState<{ id: string; nonce: number } | null>(null);
+  const [addCustomerNonce, setAddCustomerNonce] = useState(0);
   const openCustomer = (id: string) => {
     setSpace('business');
     setCurrentTab('khata');
@@ -231,6 +233,13 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   // The AI is told what kind of business this is (grocery, pharmacy, salon...).
   React.useEffect(() => {
     setBusinessContext(businessInfo(profile.business_type).ai);
+    // Colour theme and wording follow the business type (see index.css and lib/businessUi.ts).
+    const biz = businessInfo(profile.business_type).id;
+    document.documentElement.dataset.biz = biz;
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', businessUi(biz).themeColor);
+    return () => {
+      delete document.documentElement.dataset.biz;
+    };
   }, [profile.business_type]);
 
   const handleOpenUpiQr = (customerName: string, amountPaise: number) => {
@@ -318,6 +327,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           onTabChange={setCurrentTab}
           language={profile.language}
           hasStock={businessInfo(profile.business_type).hasStock}
+          voiceExample={businessUi(profile.business_type).voice}
           onQuickMicPress={() => {
             setCurrentTab('assistant');
             setExternalVoiceTrigger(true);
@@ -350,7 +360,10 @@ export default function App({ mode, shop, onLogout }: AppProps) {
                 setCurrentTab('assistant');
                 setExternalVoiceTrigger(true);
               }}
-              onOpenAddCustomer={() => setCurrentTab('khata')}
+              onOpenAddCustomer={() => {
+                setCurrentTab('khata');
+                setAddCustomerNonce(Date.now());
+              }}
               joinCount={joinApi.unseen}
               onOpenJoins={() => setJoinsOpen(true)}
               onOpenShopQr={() => setJoinQrOpen(true)}
@@ -377,6 +390,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           {currentTab === 'khata' && (
             <KhataScreen
               focus={khataFocus}
+              addCustomerNonce={addCustomerNonce}
               onOpenShopQr={() => setJoinQrOpen(true)}
               profile={profile}
               language={profile.language}
@@ -466,6 +480,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               customerBalances={customerBalances}
               catalog={catalog}
               onAddToReorder={addToReorder}
+              showFestivalPlan={['kirana', 'wholesale'].includes(businessInfo(profile.business_type).id)}
             />
           )}
 

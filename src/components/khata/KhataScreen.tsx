@@ -43,6 +43,8 @@ import { businessInfo } from '../../lib/business';
 interface KhataScreenProps {
   /** Open this customer (e.g. from a "new QR khata" notification). The nonce re-opens the same one. */
   focus?: { id: string; nonce: number } | null;
+  /** Changes when another screen asks to open the new-customer form. */
+  addCustomerNonce?: number;
   onOpenShopQr?: () => void;
   profile: ShopProfile;
   language: Language;
@@ -71,6 +73,7 @@ interface KhataScreenProps {
 
 export const KhataScreen: React.FC<KhataScreenProps> = ({
   focus,
+  addCustomerNonce,
   onOpenShopQr,
   profile,
   language,
@@ -109,6 +112,9 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
   // Modals
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  React.useEffect(() => {
+    if (addCustomerNonce) setIsAddCustomerOpen(true);
+  }, [addCustomerNonce]);
   const [isAddTxOpen, setIsAddTxOpen] = useState(false);
   const [txType, setTxType] = useState<'credit' | 'payment'>('credit');
   const [txAmount, setTxAmount] = useState('');

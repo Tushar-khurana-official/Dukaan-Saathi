@@ -128,6 +128,8 @@ export interface Product {
   /** GST rate in percent: 0, 5, 12, 18 or 28. */
   gst_rate?: number;
   hsn?: string;
+  /** Expiry as printed on the pack: "YYYY-MM" (end of that month) or "YYYY-MM-DD". Medicines, food. */
+  expiry_date?: string;
   /** Last status seen on a shelf photo. */
   stock_status: StockStatus;
   status_updated_at?: string;

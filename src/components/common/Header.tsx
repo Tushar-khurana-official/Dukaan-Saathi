@@ -3,6 +3,7 @@ import { PlayCircle, Store, Settings, MessageCircle, LogOut, Cloud, CloudOff, Lo
 import type { SyncStatus } from '../../hooks/useShopSync';
 import { Language, ShopProfile } from '../../types';
 import { pick } from '../../lib/i18n';
+import { businessUi } from '../../lib/businessUi';
 
 interface HeaderProps {
   space: 'business' | 'self';
@@ -50,6 +51,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenNotifications,
 }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
+  const ui = businessUi(profile.business_type);
   const [langOpen, setLangOpen] = useState(false);
   const langRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -94,7 +96,7 @@ export const Header: React.FC<HeaderProps> = ({
             </div>
             <p className="hidden sm:block text-xs text-muted truncate">
               {profile.owner ? `${profile.owner} · ` : ''}
-              {space === 'self' ? L('Apna hisaab', 'Personal money', 'अपना हिसाब') : L('Bolo. Photo kheencho. Paisa pao.', 'Speak. Snap. Get paid.', 'बोलो। फ़ोटो खींचो। पैसा पाओ।')}
+              {space === 'self' ? L('Apna hisaab', 'Personal money', 'अपना हिसाब') : L(...ui.tagline)}
             </p>
           </div>
         </div>

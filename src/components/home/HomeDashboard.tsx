@@ -14,6 +14,15 @@ import {
   QrCode,
   Sparkles,
   Users,
+  CalendarClock,
+  IndianRupee,
+  Trophy,
+  Repeat,
+  PackageX,
+  TrendingUp,
+  Megaphone,
+  Package,
+  UserPlus,
 } from 'lucide-react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
 import { Bill, Customer, Language, Product, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../../types';
@@ -23,6 +32,9 @@ import { addDays, isBusiness, RangeSummary, startOfDay, summarizeRange } from '.
 import { oldestUnpaidDays } from '../../lib/bharosa';
 import { upcomingFestivals } from '../../lib/festivals';
 import { localeOf, pick } from '../../lib/i18n';
+import { businessInfo } from '../../lib/business';
+import { ActionId, businessUi, KpiId, Tri } from '../../lib/businessUi';
+import { clientStats, deadStock, expiryStats, grossProfit, lapsedClients, orderStats, topItem } from '../../lib/businessKpi';
 
 type Period = 'today' | '7d' | '30d';
 
@@ -62,6 +74,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   topDebtors,
   transactions,
   bills,
+  catalog,
   cashFlow7Days,
   scans,
   joinCount = 0,
@@ -69,6 +82,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onOpenShopQr,
   onNavigate,
   onOpenQuickVoice,
+  onOpenAddCustomer,
 }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [period, setPeriod] = useState<Period>('today');
@@ -106,17 +120,40 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     return { count, paise };
   }, [transactions]);
 
-  const billsInPeriod = bills.filter((b) => !b.cancelled && new Date(b.date) >= from && new Date(b.date) < to).length;
+  const ui = businessUi(profile.business_type);
+  const T = (t: Tri) => L(...t);
+  const range = { from, to };
+  const orders = useMemo(() => orderStats(bills, transactions, range), [bills, transactions, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const todayOrders = useMemo(() => {
+    const d = startOfDay(new Date());
+    return orderStats(bills, transactions, { from: d, to: addDays(d, 1) });
+  }, [bills, transactions]);
+  const top = useMemo(() => topItem(bills, range), [bills, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const clients = useMemo(() => clientStats(bills, transactions, range), [bills, transactions, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const repeat30 = useMemo(() => {
+    const d = startOfDay(new Date());
+    return clientStats(bills, transactions, { from: addDays(d, -29), to: addDays(d, 1) });
+  }, [bills, transactions]);
+  const profit = useMemo(() => grossProfit(bills, catalog, range), [bills, catalog, from, to]); // eslint-disable-line react-hooks/exhaustive-deps
+  const dead = useMemo(() => deadStock(bills, catalog), [bills, catalog]);
+  const expiry = useMemo(() => expiryStats(catalog), [catalog]);
+  const lapsed = useMemo(() => (ui.kpis.includes('repeat') ? lapsedClients(bills, transactions) : []), [bills, transactions, ui]);
+
   const stockAlert = lowStockProducts.length + outOfStockProducts.length;
-  const fest = useMemo(() => upcomingFestivals(new Date(), 30).find((f) => !f.running), []);
+  const fest = useMemo(() => (ui.festivals ? upcomingFestivals(new Date(), 30).find((f) => !f.running) : undefined), [ui]);
+  const festPlanner = ['kirana', 'wholesale'].includes(businessInfo(profile.business_type).id);
   const latestScan = scans[0];
-  const scanStale = !latestScan || Date.now() - new Date(latestScan.created_at).getTime() > 3 * 86_400_000;
+  const scanStale = ui.shelf && (!latestScan || Date.now() - new Date(latestScan.created_at).getTime() > 3 * 86_400_000);
+  const shortName = (p: Product) => p.name.split(' (')[0];
+  const ordersWord = T(ui.orders);
+  const customersWord = T(ui.customers);
 
   const shareSummary = () => {
     const text = [
       `*${profile.name} — ${L('aaj ka hisaab', "today's summary", 'आज का हिसाब')}*`,
       '',
       `${L('Bikri', 'Sales', 'बिक्री')}: ${formatPaise(todaySummary.sales_paise)}`,
+      `${ordersWord}: ${todayOrders.count}`,
       `${L('Vasooli', 'Collected', 'वसूली')}: ${formatPaise(todaySummary.recovered_paise)}`,
       `${L('Naya udhaar', 'New credit', 'नया उधार')}: ${formatPaise(todaySummary.credit_given_paise)}`,
       `${L('Kul udhaar baaki', 'Total credit due', 'कुल उधार बाकी')}: ${formatPaise(totalUdhaar)}`,
@@ -124,77 +161,195 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     window.open(createWhatsAppShareUrl(text), '_blank', 'noopener');
   };
 
-  const kpis: Array<{ key: string; label: string; value: React.ReactNode; sub: string; icon: React.ReactNode; tone: string; go: () => void; wide?: boolean }> = [
-    {
-      key: 'due',
+  type Kpi = { label: string; value: React.ReactNode; sub: string; icon: React.ReactNode; tone: string; go: () => void; periodic: boolean };
+  const unit = (v: React.ReactNode, u: string) => (
+    <>
+      {v} <span className="text-sm font-bold text-gray-400">{u}</span>
+    </>
+  );
+  const KPI: Record<KpiId, () => Kpi> = {
+    due: () => ({
       label: L('Kul udhaar baaki', 'Total credit due', 'कुल उधार बाकी'),
       value: formatPaise(totalUdhaar),
       sub: overdue.count
-        ? L(`${overdue.count} grahak 30+ din se • ${formatPaise(overdue.paise)}`, `${overdue.count} customers 30+ days • ${formatPaise(overdue.paise)}`, `${overdue.count} ग्राहक 30+ दिन से • ${formatPaise(overdue.paise)}`)
+        ? L(`${overdue.count} ${customersWord} 30+ din se • ${formatPaise(overdue.paise)}`, `${overdue.count} ${customersWord.toLowerCase()} 30+ days • ${formatPaise(overdue.paise)}`, `${overdue.count} ${customersWord} 30+ दिन से • ${formatPaise(overdue.paise)}`)
         : L('Koi 30+ din purana nahi', 'Nothing older than 30 days', 'कोई 30+ दिन पुराना नहीं'),
       icon: <Wallet className="w-5 h-5" />,
       tone: 'bg-rose-50 text-rose-600',
       go: () => onNavigate('khata'),
-      wide: true,
-    },
-    {
-      key: 'sales',
+      periodic: false,
+    }),
+    sales: () => ({
       label: L('Bikri', 'Sales', 'बिक्री'),
       value: formatPaise(s.sales_paise),
-      sub: L(`${billsInPeriod} bill`, `${billsInPeriod} bills`, `${billsInPeriod} बिल`),
+      sub: `${orders.count} ${ordersWord.toLowerCase()}`,
       icon: <ShoppingCart className="w-5 h-5" />,
-      tone: 'bg-indigo-50 text-indigo-600',
+      tone: 'bg-brand-50 text-brand',
       go: () => onNavigate('bills'),
-    },
-    {
-      key: 'rec',
+      periodic: true,
+    }),
+    collected: () => ({
       label: L('Vasooli', 'Collected', 'वसूली'),
       value: formatPaise(s.recovered_paise),
       sub: L('Udhaar wapas aaya', 'Credit paid back', 'उधार वापस आया'),
       icon: <TrendingDown className="w-5 h-5" />,
       tone: 'bg-emerald-50 text-emerald-700',
       go: () => onNavigate('khata'),
-    },
-    {
-      key: 'credit',
+      periodic: true,
+    }),
+    newCredit: () => ({
       label: L('Naya udhaar', 'New credit', 'नया उधार'),
       value: formatPaise(s.credit_given_paise),
       sub: L(`${s.transaction_count} entry`, `${s.transaction_count} entries`, `${s.transaction_count} एंट्री`),
       icon: <BookOpen className="w-5 h-5" />,
       tone: 'bg-amber-50 text-amber-700',
       go: () => onNavigate('khata'),
-    },
-    {
-      key: 'stock',
+      periodic: true,
+    }),
+    stock: () => ({
       label: L('Stock alert', 'Stock alerts', 'स्टॉक अलर्ट'),
-      value: <>{stockAlert} <span className="text-sm font-bold text-gray-400">{L('item', 'items', 'आइटम')}</span></>,
+      value: unit(stockAlert, L('item', 'items', 'आइटम')),
       sub: L(`${outOfStockProducts.length} khatam • ${lowStockProducts.length} kam`, `${outOfStockProducts.length} out • ${lowStockProducts.length} low`, `${outOfStockProducts.length} खत्म • ${lowStockProducts.length} कम`),
       icon: <AlertTriangle className="w-5 h-5" />,
       tone: 'bg-orange-50 text-orange-600',
       go: () => onNavigate('stock'),
-    },
-  ];
+      periodic: false,
+    }),
+    expiry: () => ({
+      label: L('Expiry alert', 'Expiry alerts', 'एक्सपायरी अलर्ट'),
+      value: unit(expiry.expired.length + expiry.soon.length, L('item', 'items', 'आइटम')),
+      sub: expiry.tracked
+        ? L(`${expiry.expired.length} expire ho chuki • ${expiry.soon.length} 60 din mein`, `${expiry.expired.length} expired • ${expiry.soon.length} within 60 days`, `${expiry.expired.length} एक्सपायर • ${expiry.soon.length} 60 दिन में`)
+        : L('Item mein expiry date daalein', 'Add expiry dates to items', 'आइटम में एक्सपायरी तारीख़ डालें'),
+      icon: <CalendarClock className="w-5 h-5" />,
+      tone: 'bg-red-50 text-red-600',
+      go: () => onNavigate('stock'),
+      periodic: false,
+    }),
+    orders: () => ({
+      label: ordersWord,
+      value: orders.count,
+      sub: L(`kul ${formatPaise(orders.value_paise)}`, `worth ${formatPaise(orders.value_paise)}`, `कुल ${formatPaise(orders.value_paise)}`),
+      icon: <ReceiptText className="w-5 h-5" />,
+      tone: 'bg-brand-50 text-brand',
+      go: () => onNavigate('bills'),
+      periodic: true,
+    }),
+    avgBill: () => ({
+      label: L(`Average ${T(ui.order).toLowerCase()}`, `Average ${T(ui.order).toLowerCase()} value`, `औसत ${T(ui.order)}`),
+      value: orders.count ? formatPaise(orders.avg_paise) : '—',
+      sub: orders.count
+        ? L(`${orders.count} ${ordersWord.toLowerCase()} ka average`, `across ${orders.count} ${ordersWord.toLowerCase()}`, `${orders.count} ${ordersWord} का औसत`)
+        : L('Bill banane par dikhega', 'Shows once you make bills', 'बिल बनाने पर दिखेगा'),
+      icon: <IndianRupee className="w-5 h-5" />,
+      tone: 'bg-indigo-50 text-indigo-600',
+      go: () => onNavigate('bills'),
+      periodic: true,
+    }),
+    topItem: () => ({
+      label: L(`Sabse zyada bika`, 'Best seller', 'सबसे ज़्यादा बिका'),
+      value: <span className="text-lg leading-tight line-clamp-1">{top ? top.name : '—'}</span>,
+      sub: top ? `${top.qty} ${top.unit}` : L('Bill mein item jodne par dikhega', 'Shows once bills have items', 'बिल में आइटम जोड़ने पर दिखेगा'),
+      icon: <Trophy className="w-5 h-5" />,
+      tone: 'bg-amber-50 text-amber-600',
+      go: () => onNavigate('insights'),
+      periodic: true,
+    }),
+    clients: () => ({
+      label: L(`${customersWord} aaye`, `${customersWord} served`, `${customersWord} आए`),
+      value: clients.clients,
+      sub: L(`${clients.known} khate wale • baaki walk-in`, `${clients.known} with an account • rest walk-in`, `${clients.known} खाते वाले • बाकी वॉक-इन`),
+      icon: <Users className="w-5 h-5" />,
+      tone: 'bg-brand-50 text-brand',
+      go: () => onNavigate('khata'),
+      periodic: true,
+    }),
+    repeat: () => ({
+      label: L(`Dobara aane wale`, 'Repeat clients', 'दोबारा आने वाले'),
+      value: repeat30.repeat_pct === null ? '—' : `${repeat30.repeat_pct}%`,
+      sub: L(`30 din mein ${repeat30.repeat}/${repeat30.known}`, `${repeat30.repeat} of ${repeat30.known} in 30 days`, `30 दिन में ${repeat30.repeat}/${repeat30.known}`),
+      icon: <Repeat className="w-5 h-5" />,
+      tone: 'bg-pink-50 text-pink-600',
+      go: () => onNavigate('reminders'),
+      periodic: false,
+    }),
+    deadStock: () => ({
+      label: L('60 din se nahi bika', 'Not sold in 60 days', '60 दिन से नहीं बिका'),
+      value: dead.ready ? unit(dead.count, L('item', 'items', 'आइटम')) : '—',
+      sub: dead.ready
+        ? L('Sale / discount lagayein', 'Consider a sale or discount', 'सेल / डिस्काउंट लगाएँ')
+        : L('Bill banane par dikhega', 'Shows once you make bills', 'बिल बनाने पर दिखेगा'),
+      icon: <PackageX className="w-5 h-5" />,
+      tone: 'bg-slate-100 text-slate-600',
+      go: () => onNavigate('stock'),
+      periodic: false,
+    }),
+    profit: () => ({
+      label: L('Munafa (bill se)', 'Gross margin', 'मुनाफ़ा (बिल से)'),
+      value: profit.profit_paise === null ? '—' : formatPaise(profit.profit_paise),
+      sub:
+        profit.profit_paise === null
+          ? L('Item mein khareed rate daalein', 'Add cost prices to items', 'आइटम में ख़रीद रेट डालें')
+          : L(`${profit.margin_pct}% margin • ${profit.coverage_pct}% bill par rate pata`, `${profit.margin_pct}% margin • cost known for ${profit.coverage_pct}%`, `${profit.margin_pct}% मार्जिन • ${profit.coverage_pct}% बिल पर रेट पता`),
+      icon: <TrendingUp className="w-5 h-5" />,
+      tone: 'bg-emerald-50 text-emerald-700',
+      go: () => onNavigate('stock'),
+      periodic: true,
+    }),
+  };
+  const kpis = ui.kpis.map((id) => ({ key: id, ...KPI[id]() }));
 
   const todos: Array<{ text: string; sub: string; tone: string; icon: React.ReactNode; go: () => void }> = [];
   if (joinCount > 0 && onOpenJoins)
     todos.push({
-      text: L(`${joinCount} naye grahak QR se jude`, `${joinCount} new customers joined by QR`, `${joinCount} नए ग्राहक QR से जुड़े`),
+      text: L(`${joinCount} naye ${customersWord} QR se jude`, `${joinCount} new ${customersWord.toLowerCase()} joined by QR`, `${joinCount} नए ${customersWord} QR से जुड़े`),
       sub: L('Amount jodkar khata shuru karein', 'Add an amount to start their ledger', 'रकम जोड़कर खाता शुरू करें'),
       tone: 'bg-sky-50 border-sky-100 text-sky-900',
       icon: <QrCode className="w-4 h-4" />,
       go: onOpenJoins,
     });
+  if (ui.expiry && expiry.expired.length + expiry.soon.length > 0) {
+    const names = (ps: typeof expiry.soon) => ps.slice(0, 3).map(shortName).join(', ') + (ps.length > 3 ? '…' : '');
+    const ex = expiry.expired.length;
+    const so = expiry.soon.length;
+    todos.push({
+      text: ex
+        ? L(`${ex} item expire ho chuke: ${names(expiry.expired)}`, `${ex} item(s) expired: ${names(expiry.expired)}`, `${ex} आइटम एक्सपायर हो चुके: ${names(expiry.expired)}`) +
+          (so ? L(` • ${so} jaldi expire honge`, ` • ${so} expiring soon`, ` • ${so} जल्दी एक्सपायर होंगे`) : '')
+        : L(`${so} item 60 din mein expire: ${names(expiry.soon)}`, `${so} item(s) expire within 60 days: ${names(expiry.soon)}`, `${so} आइटम 60 दिन में एक्सपायर: ${names(expiry.soon)}`),
+      sub: L('Counter se hatayein ya supplier ko wapas karein', 'Remove from the counter or return to the supplier', 'काउंटर से हटाएँ या सप्लायर को वापस करें'),
+      tone: 'bg-red-50 border-red-100 text-red-900',
+      icon: <CalendarClock className="w-4 h-4" />,
+      go: () => onNavigate('stock'),
+    });
+  }
   if (overdue.count > 0)
     todos.push({
-      text: L(`${overdue.count} grahak se ${formatPaise(overdue.paise)} maangna hai`, `Ask ${overdue.count} customers for ${formatPaise(overdue.paise)}`, `${overdue.count} ग्राहकों से ${formatPaise(overdue.paise)} माँगना है`),
+      text: L(`${overdue.count} ${customersWord} se ${formatPaise(overdue.paise)} maangna hai`, `Ask ${overdue.count} ${customersWord.toLowerCase()} for ${formatPaise(overdue.paise)}`, `${overdue.count} ${customersWord} से ${formatPaise(overdue.paise)} माँगना है`),
       sub: L('30+ din purana udhaar • WhatsApp reminder bhejein', 'Credit older than 30 days • send a WhatsApp reminder', '30+ दिन पुराना उधार • व्हाट्सऐप रिमाइंडर भेजें'),
       tone: 'bg-rose-50 border-rose-100 text-rose-900',
       icon: <BellRing className="w-4 h-4" />,
       go: () => onNavigate('reminders'),
     });
-  if (outOfStockProducts.length > 0)
+  if (lapsed.length > 0)
     todos.push({
-      text: L(`${outOfStockProducts.length} item khatam: ${outOfStockProducts.slice(0, 3).map((p) => p.name.split(' (')[0]).join(', ')}`, `${outOfStockProducts.length} items out: ${outOfStockProducts.slice(0, 3).map((p) => p.name.split(' (')[0]).join(', ')}`, `${outOfStockProducts.length} आइटम खत्म: ${outOfStockProducts.slice(0, 3).map((p) => p.name.split(' (')[0]).join(', ')}`),
+      text: L(`${lapsed.length} ${customersWord} 45 din se nahi aaye`, `${lapsed.length} ${customersWord.toLowerCase()} have not visited in 45 days`, `${lapsed.length} ${customersWord} 45 दिन से नहीं आए`),
+      sub: L('Offer bhejkar wapas bulayein (campaign)', 'Send an offer to bring them back (campaign)', 'ऑफ़र भेजकर वापस बुलाएँ (कैंपेन)'),
+      tone: 'bg-pink-50 border-pink-100 text-pink-900',
+      icon: <Megaphone className="w-4 h-4" />,
+      go: () => onNavigate('reminders'),
+    });
+  if (ui.kpis.includes('deadStock') && dead.ready && dead.count > 0)
+    todos.push({
+      text: L(`${dead.count} item 60 din se nahi bike`, `${dead.count} items unsold for 60 days`, `${dead.count} आइटम 60 दिन से नहीं बिके`),
+      sub: L(`Jaise ${dead.items.slice(0, 2).map(shortName).join(', ')} • sale lagayein`, `e.g. ${dead.items.slice(0, 2).map(shortName).join(', ')} • run a sale`, `जैसे ${dead.items.slice(0, 2).map(shortName).join(', ')} • सेल लगाएँ`),
+      tone: 'bg-slate-50 border-slate-200 text-slate-900',
+      icon: <PackageX className="w-4 h-4" />,
+      go: () => onNavigate('reminders'),
+    });
+  if (businessInfo(profile.business_type).hasStock && outOfStockProducts.length > 0)
+    todos.push({
+      text: L(`${outOfStockProducts.length} item khatam: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} items out: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} आइटम खत्म: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`),
       sub: L('Supplier ko WhatsApp order bhejein', 'Send a WhatsApp order to the supplier', 'सप्लायर को व्हाट्सऐप ऑर्डर भेजें'),
       tone: 'bg-amber-50 border-amber-100 text-amber-900',
       icon: <AlertTriangle className="w-4 h-4" />,
@@ -202,28 +357,47 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     });
   if (fest)
     todos.push({
-      text: L(`${fest.name} ${fest.daysLeft} din mein — stock ki taiyaari`, `${fest.name} in ${fest.daysLeft} days — plan your stock`, `${fest.name} ${fest.daysLeft} दिन में — स्टॉक की तैयारी`),
-      sub: L('Kaunsa saman zyada bikega, Insights mein dekhein', 'See what will sell more in Insights', 'क्या ज़्यादा बिकेगा, इनसाइट्स में देखें'),
+      text: L(`${fest.name} ${fest.daysLeft} din mein — taiyaari karein`, `${fest.name} in ${fest.daysLeft} days — get ready`, `${fest.name} ${fest.daysLeft} दिन में — तैयारी करें`),
+      sub: festPlanner
+        ? L('Kya zyada bikega, Insights mein dekhein', 'See what will sell more in Insights', 'क्या ज़्यादा बिकेगा, इनसाइट्स में देखें')
+        : L(`${customersWord} ko tyohar ka offer bhejein`, `Send a festival offer to your ${customersWord.toLowerCase()}`, `${customersWord} को त्योहार का ऑफ़र भेजें`),
       tone: 'bg-violet-50 border-violet-100 text-violet-900',
       icon: <Sparkles className="w-4 h-4" />,
-      go: () => onNavigate('insights'),
+      go: () => onNavigate(festPlanner ? 'insights' : 'reminders'),
     });
   if (scanStale)
     todos.push({
       text: latestScan ? L('Shelf photo 3 din se purani hai', 'Shelf photo is older than 3 days', 'शेल्फ फ़ोटो 3 दिन से पुरानी है') : L('Abhi tak koi shelf photo nahi', 'No shelf photo yet', 'अभी तक कोई शेल्फ फ़ोटो नहीं'),
       sub: L('Photo lein, AI kam stock bata dega', 'Take photos and AI will spot low stock', 'फ़ोटो लें, एआई कम स्टॉक बताएगा'),
-      tone: 'bg-emerald-50 border-line text-emerald-900',
+      tone: 'bg-brand-50 border-brand-100 text-brand-900',
       icon: <Camera className="w-4 h-4" />,
       go: () => onNavigate('stock'),
     });
 
-  const actions = [
-    { label: L('Bolkar entry', 'Voice entry', 'बोलकर एंट्री'), icon: <Mic className="w-5 h-5" />, tone: 'bg-gradient-to-tr from-brand-900 to-wa text-white', go: onOpenQuickVoice },
-    { label: L('Naya bill', 'New bill', 'नया बिल'), icon: <ReceiptText className="w-5 h-5" />, tone: 'bg-indigo-50 text-indigo-600', go: () => onNavigate('bills') },
-    { label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: <BellRing className="w-5 h-5" />, tone: 'bg-rose-50 text-rose-600', go: () => onNavigate('reminders') },
-    { label: L('Shelf photo', 'Shelf photo', 'शेल्फ फ़ोटो'), icon: <Camera className="w-5 h-5" />, tone: 'bg-amber-50 text-amber-600', go: () => onNavigate('stock') },
-    ...(onOpenShopQr ? [{ label: L('Dukaan QR', 'Shop QR', 'दुकान QR'), icon: <QrCode className="w-5 h-5" />, tone: 'bg-sky-50 text-sky-700', go: onOpenShopQr }] : []),
-  ];
+  const ACTION: Record<ActionId, { label: string; icon: React.ReactNode; tone: string; go: () => void } | null> = {
+    voice: { label: L('Bolkar entry', 'Voice entry', 'बोलकर एंट्री'), icon: <Mic className="w-5 h-5" />, tone: 'bg-gradient-to-tr from-brand-900 to-brand text-white', go: onOpenQuickVoice },
+    bill: { label: L(`Naya ${T(ui.order).toLowerCase()}`, `New ${T(ui.order).toLowerCase()}`, `नया ${T(ui.order)}`), icon: <ReceiptText className="w-5 h-5" />, tone: 'bg-indigo-50 text-indigo-600', go: () => onNavigate('bills') },
+    reminder: { label: L('Reminder', 'Reminders', 'रिमाइंडर'), icon: <BellRing className="w-5 h-5" />, tone: 'bg-rose-50 text-rose-600', go: () => onNavigate('reminders') },
+    campaign: { label: L('Offer bhejein', 'Send offer', 'ऑफ़र भेजें'), icon: <Megaphone className="w-5 h-5" />, tone: 'bg-pink-50 text-pink-600', go: () => onNavigate('reminders') },
+    shelf: { label: L('Shelf photo', 'Shelf photo', 'शेल्फ फ़ोटो'), icon: <Camera className="w-5 h-5" />, tone: 'bg-amber-50 text-amber-600', go: () => onNavigate('stock') },
+    items: {
+      label: businessInfo(profile.business_type).hasStock ? L(`${T(ui.item)} list`, `${T(ui.item)} list`, `${T(ui.item)} सूची`) : L('Services', 'Services', 'सेवाएँ'),
+      icon: <Package className="w-5 h-5" />,
+      tone: 'bg-orange-50 text-orange-600',
+      go: () => onNavigate('stock'),
+    },
+    expiry: { label: L('Expiry check', 'Expiry check', 'एक्सपायरी जाँच'), icon: <CalendarClock className="w-5 h-5" />, tone: 'bg-red-50 text-red-600', go: () => onNavigate('stock') },
+    addCustomer: { label: L(`Naya ${T(ui.customer).toLowerCase()}`, `New ${T(ui.customer).toLowerCase()}`, `नया ${T(ui.customer)}`), icon: <UserPlus className="w-5 h-5" />, tone: 'bg-sky-50 text-sky-700', go: onOpenAddCustomer },
+    qr: onOpenShopQr ? { label: L('QR se judein', 'Join QR', 'QR से जुड़ें'), icon: <QrCode className="w-5 h-5" />, tone: 'bg-sky-50 text-sky-700', go: onOpenShopQr } : null,
+  };
+  const actions = ui.actions.map((id) => ACTION[id]).filter((a): a is NonNullable<typeof a> => Boolean(a));
+
+  // Hero line: today's numbers that matter for this business.
+  const heroBits: string[] = [];
+  heroBits.push(`${L('bikri', 'sales', 'बिक्री')} ${formatPaise(todaySummary.sales_paise)}`);
+  if (ui.kpis.includes('orders') || ui.kpis.includes('clients') || ui.kpis.includes('avgBill')) heroBits.push(`${todayOrders.count} ${ordersWord.toLowerCase()}`);
+  heroBits.push(`${L('vasooli', 'collected', 'वसूली')} ${formatPaise(todaySummary.recovered_paise)}`);
+  if (ui.kpis.includes('due') || ui.kpis.includes('newCredit')) heroBits.push(`${L('naya udhaar', 'new credit', 'नया उधार')} ${formatPaise(todaySummary.credit_given_paise)}`);
 
   const chartData = cashFlow7Days.map((d) => ({ label: d.label, sales: d.sales_paise / 100, credit: d.credit_given_paise / 100, payment: d.recovered_paise / 100 }));
   const hour = new Date().getHours();
@@ -236,15 +410,17 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand text-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs text-emerald-200">
-              {new Date().toLocaleDateString(localeOf(language), { weekday: 'long', day: 'numeric', month: 'long' })}
+            <p className="text-xs text-white/70 flex items-center gap-1.5">
+              <span aria-hidden="true">{businessInfo(profile.business_type).emoji}</span>
+              <span>{L(...businessInfo(profile.business_type).label)}</span>
+              <span aria-hidden="true">·</span>
+              <span>{new Date().toLocaleDateString(localeOf(language), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
             </p>
             <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">
-              {hello}, {profile.owner || L('Dukaandar ji', 'there', 'दुकानदार जी')} 🙏
+              {hello}, {profile.owner || L('ji', 'there', 'जी')} 🙏
             </h2>
-            <p className="text-sm text-emerald-100 mt-1">
-              {L('Aaj', 'Today', 'आज')}: {L('bikri', 'sales', 'बिक्री')} <b>{formatPaise(todaySummary.sales_paise)}</b> • {L('vasooli', 'collected', 'वसूली')}{' '}
-              <b>{formatPaise(todaySummary.recovered_paise)}</b> • {L('naya udhaar', 'new credit', 'नया उधार')} <b>{formatPaise(todaySummary.credit_given_paise)}</b>
+            <p className="text-sm text-white/85 mt-1">
+              {L('Aaj', 'Today', 'आज')}: {heroBits.join(' • ')}
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-2 shrink-0">
@@ -254,7 +430,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
                   key={p}
                   onClick={() => setPeriod(p)}
                   aria-pressed={period === p}
-                  className={`px-3 py-1.5 rounded-lg ${period === p ? 'bg-white text-brand-900' : 'text-emerald-100 hover:text-white'}`}
+                  className={`px-3 py-1.5 rounded-lg ${period === p ? 'bg-white text-brand-900' : 'text-white/80 hover:text-white'}`}
                 >
                   {periodLabel[p]}
                 </button>
@@ -268,22 +444,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       </section>
 
       {/* 5 main KPIs */}
-      <section className="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-3">
+      <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <button
             key={k.key}
             onClick={k.go}
-            className={`text-left bg-white p-4 rounded-2xl border border-line shadow-xs hover:border-emerald-300 hover:shadow-md transition-all ${k.wide ? 'col-span-2 md:col-span-1' : ''}`}
+            className="text-left bg-white p-4 sm:p-5 rounded-2xl border border-line shadow-xs hover:border-brand-400 hover:shadow-md transition-all min-w-0"
           >
             <div className="flex items-center justify-between gap-2">
-              <span className="text-xs font-bold text-muted">
+              <span className="text-xs font-bold text-muted leading-snug">
                 {k.label}
-                {k.key !== 'due' && k.key !== 'stock' && <span className="font-semibold text-gray-400"> • {periodLabel[period]}</span>}
+                {k.periodic && <span className="font-semibold text-gray-400"> • {periodLabel[period]}</span>}
               </span>
               <span className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 ${k.tone}`}>{k.icon}</span>
             </div>
-            <div className="text-2xl font-black text-brand-900 tracking-tight mt-1.5">{k.value}</div>
-            <p className="text-[11px] text-muted mt-0.5 truncate">{k.sub}</p>
+            <div className="text-2xl sm:text-[28px] font-black text-ink tracking-tight mt-2 tabular-nums">{k.value}</div>
+            <p className="text-[11px] text-muted mt-1 line-clamp-2">{k.sub}</p>
           </button>
         ))}
       </section>
@@ -291,7 +467,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       {/* Quick actions */}
       <section className={`grid gap-2.5 ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>
         {actions.map((a) => (
-          <button key={a.label} onClick={a.go} className="ds-card flex flex-col sm:flex-row items-center gap-2 p-2.5 sm:p-3 hover:border-emerald-300">
+          <button key={a.label} onClick={a.go} className="ds-card flex flex-col sm:flex-row items-center gap-2 p-2.5 sm:p-3 hover:border-brand-400">
             <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${a.tone}`}>{a.icon}</span>
             <span className="text-[11px] sm:text-xs font-bold text-ink text-center sm:text-left leading-tight">{a.label}</span>
           </button>

@@ -57,7 +57,7 @@ export const BillPage: React.FC<{ token: string }> = ({ token }) => {
             )}
           </div>
           <div className="overflow-x-auto max-w-full shadow-md">
-            <BillDocument ref={ref} shop={data.shop} bill={data.bill} />
+            <BillDocument ref={ref} shop={data.shop} bill={data.bill} lang={lang} />
           </div>
         </>
       )}
