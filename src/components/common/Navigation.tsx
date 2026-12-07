@@ -30,9 +30,11 @@ interface NavigationProps {
   isRecording?: boolean;
   /** false for service businesses: the Stock tab lists services. */
   hasStock?: boolean;
+  /** Example sentence for the voice card (depends on the business type). */
+  voiceExample?: [string, string, string];
 }
 
-export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange, language, onQuickMicPress, isRecording = false, hasStock = true }) => {
+export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange, language, onQuickMicPress, isRecording = false, hasStock = true, voiceExample }) => {
   const t = translations[language].tabs;
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [isMoreOpen, setIsMoreOpen] = useState(false);
@@ -109,14 +111,16 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
             <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
             <div className="flex items-center gap-2 mb-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />
-              <span className="text-[11px] font-bold text-emerald-100 uppercase tracking-wider">{L('AI voice khata', 'AI voice ledger', 'एआई वॉइस खाता')}</span>
+              <span className="text-[11px] font-bold text-white/80 uppercase tracking-wider">{L('AI voice khata', 'AI voice ledger', 'एआई वॉइस खाता')}</span>
             </div>
-            <p className="text-xs text-emerald-50/90 mb-3 leading-relaxed">
-              {L('"Sharma ji ko 500 udhaar" boliye — khata turant update.', 'Say "Sharma ji ko 500 udhaar" — the ledger updates instantly.', '"शर्मा जी को 500 उधार" बोलिए — खाता तुरंत अपडेट।')}
+            <p className="text-xs text-white/85 mb-3 leading-relaxed">
+              {voiceExample
+                ? L(...voiceExample)
+                : L('"Sharma ji ko 500 udhaar" boliye — khata turant update.', 'Say "Sharma ji ko 500 udhaar" — the ledger updates instantly.', '"शर्मा जी को 500 उधार" बोलिए — खाता तुरंत अपडेट।')}
             </p>
             <button
               onClick={voice}
-              className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors ${isRecording ? 'bg-rose-500 text-white animate-pulse' : 'bg-white text-brand-900 hover:bg-emerald-50'}`}
+              className={`w-full py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-2 transition-colors ${isRecording ? 'bg-rose-500 text-white animate-pulse' : 'bg-white text-brand-900 hover:bg-brand-50'}`}
             >
               <Mic className="w-4 h-4" />
               {isRecording ? L('Sun raha hoon...', 'Listening...', 'सुन रहा हूँ...') : L('Bolkar entry karein', 'Add by voice', 'बोलकर एंट्री करें')}

@@ -16,11 +16,13 @@ interface InsightsScreenProps {
   customerBalances: Map<string, { balance: number; lastTxDate?: string }>;
   catalog: Product[];
   onAddToReorder: (item: ReorderItem) => void;
+  /** The festival stock planner lists grocery items; shown for grocery and wholesale businesses. */
+  showFestivalPlan?: boolean;
 }
 
 const SHOW = 5;
 
-export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, customers, transactions, customerBalances, catalog, onAddToReorder }) => {
+export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, customers, transactions, customerBalances, catalog, onAddToReorder, showFestivalPlan = true }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [showAllTop, setShowAllTop] = useState(false);
   const [showAllSlow, setShowAllSlow] = useState(false);
@@ -253,7 +255,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
         </div>
       </div>
 
-      {fest && (
+      {showFestivalPlan && fest && (
         <div className="ds-card p-5 space-y-4">
           <div className="flex items-start gap-3">
             <div className="w-9 h-9 rounded-xl bg-amber text-brand-900 flex items-center justify-center shrink-0">
@@ -265,7 +267,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
               </h3>
               <p className="text-xs text-muted flex items-center gap-1">
                 <CalendarDays className="w-3.5 h-3.5" />
-                {fest.running ? 'Season chal raha hai' : `${shortDate(fest.date)} • ${fest.daysLeft === 0 ? 'aaj' : `${fest.daysLeft} din baaki`}`}
+                {fest.running ? L('Season chal raha hai', 'Season is on', 'सीज़न चल रहा है') : `${shortDate(fest.date)} • ${fest.daysLeft === 0 ? L('aaj', 'today', 'आज') : L(`${fest.daysLeft} din baaki`, `${fest.daysLeft} days left`, `${fest.daysLeft} दिन बाकी`)}`}
               </p>
             </div>
           </div>

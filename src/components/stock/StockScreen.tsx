@@ -37,6 +37,8 @@ import { pick } from '../../lib/i18n';
 import { analyzeShelfImage } from '../../services/api';
 import { createDistributorOrderText, createWhatsAppUrl } from '../../utils/whatsapp';
 import { ProductEditModal } from './ProductEditModal';
+import { businessUi } from '../../lib/businessUi';
+import { expiryTime } from '../../lib/businessKpi';
 import type { ScanChange } from '../../lib/shelf';
 import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
@@ -1066,6 +1068,17 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       </p>
                       <p className="truncate text-gray-400">
                         {prod.supplier_name || L('Supplier nahi', 'No supplier', 'सप्लायर नहीं')} • {L('Order', 'Order', 'ऑर्डर')} {prod.low_stock_threshold} {prod.unit}
+                        {prod.expiry_date && (() => {
+                          const t = expiryTime(prod.expiry_date);
+                          if (t === null) return null;
+                          const days = Math.floor((t - Date.now()) / 86_400_000);
+                          return (
+                            <b className={days < 0 ? 'text-red-600' : days <= 60 ? 'text-amber-700' : 'text-gray-500'}>
+                              {' • '}
+                              {days < 0 ? L('Expire ho gaya', 'Expired', 'एक्सपायर') : `${L('Exp', 'Exp', 'एक्स.')} ${prod.expiry_date}`}
+                            </b>
+                          );
+                        })()}
                       </p>
                     </div>
                     <div className="flex items-center gap-1.5 md:justify-end">
@@ -1100,6 +1113,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
       {editingProduct && (
         <ProductEditModal
           product={editingProduct}
+          showExpiry={businessUi(profile.business_type).expiry}
           onClose={() => setEditingProduct(null)}
           onSave={(patch) => {
             onUpdateProduct(editingProduct.id, patch);

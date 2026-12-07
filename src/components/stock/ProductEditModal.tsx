@@ -11,7 +11,9 @@ export const ProductEditModal: React.FC<{
   product: Product;
   onClose: () => void;
   onSave: (patch: Partial<Product>) => void;
-}> = ({ product, onClose, onSave }) => {
+  /** Show the expiry field (medicines, food, groceries). */
+  showExpiry?: boolean;
+}> = ({ product, onClose, onSave, showExpiry = false }) => {
   const L = useL();
   const [name, setName] = useState(product.name);
   const [aliases, setAliases] = useState(product.aliases.join(', '));
@@ -25,6 +27,7 @@ export const ProductEditModal: React.FC<{
   const [reorder, setReorder] = useState(String(product.low_stock_threshold));
   const [supplier, setSupplier] = useState(product.supplier_name);
   const [phone, setPhone] = useState(product.supplier_phone);
+  const [expiry, setExpiry] = useState(product.expiry_date ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const save = (e: React.FormEvent) => {
@@ -43,6 +46,7 @@ export const ProductEditModal: React.FC<{
       gst_rate: gst,
       hsn: hsn.trim().replace(/\D/g, '').slice(0, 8) || undefined,
       low_stock_threshold: Math.max(1, Math.round(Number(reorder) || 1)),
+      expiry_date: /^\d{4}-\d{2}(-\d{2})?$/.test(expiry) ? expiry : undefined,
       supplier_name: supplier.trim(),
       supplier_phone: digits,
     });
@@ -83,7 +87,15 @@ export const ProductEditModal: React.FC<{
           </label>
           <label className={label}>HSN code<input inputMode="numeric" value={hsn} onChange={(e) => setHsn(e.target.value)} className={input} /></label>
         </div>
-        <label className={label}>{L('Reorder size (kitna mangana)', 'Reorder quantity', 'कितना मँगाना है')}<input inputMode="numeric" value={reorder} onChange={(e) => setReorder(e.target.value)} className={input} /></label>
+        <div className={showExpiry ? 'grid grid-cols-2 gap-2' : ''}>
+          <label className={label}>{L('Reorder size (kitna mangana)', 'Reorder quantity', 'कितना मँगाना है')}<input inputMode="numeric" value={reorder} onChange={(e) => setReorder(e.target.value)} className={input} /></label>
+          {showExpiry && (
+            <label className={label}>
+              {L('Expiry (mahina)', 'Expiry (month)', 'एक्सपायरी (महीना)')}
+              <input type="month" value={expiry.slice(0, 7)} onChange={(e) => setExpiry(e.target.value)} className={input} />
+            </label>
+          )}
+        </div>
         <div className="grid grid-cols-2 gap-2">
           <label className={label}>{L('Supplier', 'Supplier', 'सप्लायर')}<input value={supplier} onChange={(e) => setSupplier(e.target.value)} className={input} /></label>
           <label className={label}>{L('Supplier mobile', 'Supplier mobile', 'सप्लायर मोबाइल')}<input type="tel" value={phone} onChange={(e) => setPhone(e.target.value)} className={input} /></label>

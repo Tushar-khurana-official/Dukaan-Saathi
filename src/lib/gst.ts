@@ -130,3 +130,36 @@ export function amountInWords(paise: number): string {
   const r = parts.join(' ');
   return `Rupees ${r || 'Zero'}${p ? ` and ${upTo99(p)} Paise` : ''} Only`;
 }
+
+/* Hindi number words 0-99 (they are irregular, so a table). */
+const HI_0_99 = (
+  'शून्य एक दो तीन चार पाँच छह सात आठ नौ दस ग्यारह बारह तेरह चौदह पंद्रह सोलह सत्रह अठारह उन्नीस ' +
+  'बीस इक्कीस बाईस तेईस चौबीस पच्चीस छब्बीस सत्ताईस अट्ठाईस उनतीस तीस इकतीस बत्तीस तैंतीस चौंतीस पैंतीस छत्तीस सैंतीस अड़तीस उनतालीस ' +
+  'चालीस इकतालीस बयालीस तैंतालीस चवालीस पैंतालीस छियालीस सैंतालीस अड़तालीस उनचास पचास इक्यावन बावन तिरपन चौवन पचपन छप्पन सत्तावन अट्ठावन उनसठ ' +
+  'साठ इकसठ बासठ तिरसठ चौंसठ पैंसठ छियासठ सड़सठ अड़सठ उनहत्तर सत्तर इकहत्तर बहत्तर तिहत्तर चौहत्तर पचहत्तर छिहत्तर सतहत्तर अठहत्तर उन्यासी ' +
+  'अस्सी इक्यासी बयासी तिरासी चौरासी पचासी छियासी सत्तासी अट्ठासी नवासी नब्बे इक्यानबे बानबे तिरानबे चौरानबे पचानबे छियानबे सत्तानबे अट्ठानबे निन्यानबे'
+).split(' ');
+
+export const HINDI_NUMBER_WORDS = HI_0_99;
+
+/** "एक सौ पचास रुपये मात्र" style amount in words for Hindi bills (Indian lakh/crore grouping). */
+export function amountInWordsHindi(paise: number): string {
+  const rupees = Math.floor(Math.abs(paise) / 100);
+  const p = Math.abs(paise) % 100;
+  const upTo999h = (n: number) => {
+    const h = Math.floor(n / 100);
+    const r = n % 100;
+    return [h ? `${HI_0_99[h]} सौ` : '', r ? HI_0_99[r] : ''].filter(Boolean).join(' ');
+  };
+  const parts: string[] = [];
+  const crore = Math.floor(rupees / 1e7);
+  const lakh = Math.floor((rupees % 1e7) / 1e5);
+  const thousand = Math.floor((rupees % 1e5) / 1e3);
+  const rest = rupees % 1e3;
+  if (crore) parts.push(`${upTo999h(crore)} करोड़`);
+  if (lakh) parts.push(`${HI_0_99[lakh]} लाख`);
+  if (thousand) parts.push(`${HI_0_99[thousand]} हज़ार`);
+  if (rest) parts.push(upTo999h(rest));
+  const r = parts.join(' ') || HI_0_99[0];
+  return `${r} रुपये${p ? ` और ${HI_0_99[p]} पैसे` : ''} मात्र`;
+}

@@ -52,6 +52,102 @@
   color-scheme: light;
 }
 
+
+/*
+ * Theme per business type (set as <html data-biz="...">). Only the brand scale changes; every
+ * bg-brand-*, text-brand-* and border-brand-* class follows. Kirana and "other" keep emerald.
+ */
+:root[data-biz='medical'] {
+  /* Medical: clinical teal */
+  --color-brand-950: #083344;
+  --color-brand-900: #164E63;
+  --color-brand-800: #155E75;
+  --color-brand: #0891B2;
+  --color-brand-400: #22D3EE;
+  --color-brand-100: #CFFAFE;
+  --color-brand-50: #ECFEFF;
+}
+:root[data-biz='clothing'] {
+  /* Clothing / boutique: berry pink */
+  --color-brand-950: #500724;
+  --color-brand-900: #831843;
+  --color-brand-800: #9D174D;
+  --color-brand: #DB2777;
+  --color-brand-400: #F472B6;
+  --color-brand-100: #FCE7F3;
+  --color-brand-50: #FDF2F8;
+}
+:root[data-biz='electronics'] {
+  /* Electronics: indigo */
+  --color-brand-950: #1E1B4B;
+  --color-brand-900: #312E81;
+  --color-brand-800: #3730A3;
+  --color-brand: #4F46E5;
+  --color-brand-400: #818CF8;
+  --color-brand-100: #E0E7FF;
+  --color-brand-50: #EEF2FF;
+}
+:root[data-biz='hardware'] {
+  /* Hardware / paint: burnt orange */
+  --color-brand-950: #431407;
+  --color-brand-900: #7C2D12;
+  --color-brand-800: #9A3412;
+  --color-brand: #EA580C;
+  --color-brand-400: #FB923C;
+  --color-brand-100: #FFEDD5;
+  --color-brand-50: #FFF7ED;
+}
+:root[data-biz='food'] {
+  /* Restaurant / sweets: saffron */
+  --color-brand-950: #451A03;
+  --color-brand-900: #78350F;
+  --color-brand-800: #92400E;
+  --color-brand: #D97706;
+  --color-brand-400: #FBBF24;
+  --color-brand-100: #FEF3C7;
+  --color-brand-50: #FFFBEB;
+}
+:root[data-biz='beauty'] {
+  /* Salon / beauty: purple */
+  --color-brand-950: #3B0764;
+  --color-brand-900: #581C87;
+  --color-brand-800: #6B21A8;
+  --color-brand: #9333EA;
+  --color-brand-400: #C084FC;
+  --color-brand-100: #F3E8FF;
+  --color-brand-50: #FAF5FF;
+}
+:root[data-biz='stationery'] {
+  /* Stationery: sky blue */
+  --color-brand-950: #082F49;
+  --color-brand-900: #0C4A6E;
+  --color-brand-800: #075985;
+  --color-brand: #0284C7;
+  --color-brand-400: #38BDF8;
+  --color-brand-100: #E0F2FE;
+  --color-brand-50: #F0F9FF;
+}
+:root[data-biz='services'] {
+  /* Services: slate + teal */
+  --color-brand-950: #020617;
+  --color-brand-900: #1E293B;
+  --color-brand-800: #334155;
+  --color-brand: #0F766E;
+  --color-brand-400: #2DD4BF;
+  --color-brand-100: #CCFBF1;
+  --color-brand-50: #F0FDFA;
+}
+:root[data-biz='wholesale'] {
+  /* Wholesale: olive */
+  --color-brand-950: #1A2E05;
+  --color-brand-900: #365314;
+  --color-brand-800: #3F6212;
+  --color-brand: #65A30D;
+  --color-brand-400: #A3E635;
+  --color-brand-100: #ECFCCB;
+  --color-brand-50: #F7FEE7;
+}
+
 @layer base {
   html {
     -webkit-tap-highlight-color: transparent;
