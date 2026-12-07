@@ -33,3 +33,10 @@ test('starter catalog fits the business and has no made-up prices', () => {
   assert.deepEqual(starterCatalog('other', 's', initialProducts), []);
   assert.ok(starterCatalog('services', 's', initialProducts).every((p) => p.low_stock_threshold === 0));
 });
+
+test('every translated server message still exists word for word on the server', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { SERVER_MESSAGES } = await import('../src/components/common/PublicLang');
+  const server = ['src/server/join.ts', 'src/server/accounts.ts'].map((f) => readFileSync(f, 'utf8')).join('\n');
+  for (const msg of Object.keys(SERVER_MESSAGES)) assert.ok(server.includes(`'${msg}'`), msg);
+});
