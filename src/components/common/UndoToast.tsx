@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { Undo2, CheckCircle2, X } from 'lucide-react';
 import { Transaction } from '../../types';
 import { formatPaise } from '../../lib/money';
+import { useL } from '../../lib/i18n';
 
 interface UndoToastProps {
   lastAction: {
@@ -21,6 +22,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
   customerName = 'Customer',
 }) => {
   const [progress, setProgress] = useState(100);
+  const L = useL();
 
   useEffect(() => {
     if (!lastAction) return;
@@ -64,14 +66,14 @@ export const UndoToast: React.FC<UndoToastProps> = ({
             <div className="min-w-0">
               <p className="text-xs font-semibold text-emerald-100 truncate">
                 {isCredit
-                  ? 'Udhaar likha gaya'
+                  ? L('Udhaar likha gaya', 'Credit added', 'उधार लिखा गया')
                   : transaction.type === 'payment'
-                    ? 'Jama ho gaya'
+                    ? L('Jama ho gaya', 'Payment received', 'जमा हो गया')
                     : transaction.type === 'sale'
-                      ? 'Bikri likhi gayi'
+                      ? L('Bikri likhi gayi', 'Sale recorded', 'बिक्री लिखी गई')
                       : transaction.book === 'self'
-                        ? 'Apna (Self) kharcha likha'
-                        : 'Dukaan kharcha likha'}
+                        ? L('Apna kharcha likha', 'Personal expense added', 'अपना ख़र्चा लिखा')
+                        : L('Business kharcha likha', 'Business expense added', 'बिज़नेस ख़र्चा लिखा')}
               </p>
               <p className="text-sm font-bold text-white truncate">
                 {customerName}: {formatPaise(transaction.amount_paise)}
@@ -85,7 +87,7 @@ export const UndoToast: React.FC<UndoToastProps> = ({
               className="flex items-center gap-1 px-3 py-1.5 bg-amber hover:bg-amber-dark text-brand-900 text-xs font-bold rounded-lg shadow-xs active:scale-95 transition-all"
             >
               <Undo2 className="w-3.5 h-3.5" />
-              <span>Undo</span>
+              <span>{L('Wapas lo', 'Undo', 'वापस लें')}</span>
             </button>
             <button
               onClick={onDismiss}

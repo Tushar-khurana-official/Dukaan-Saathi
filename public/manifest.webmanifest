@@ -1,7 +1,7 @@
 {
   "name": "Dukaan Saathi",
   "short_name": "Dukaan Saathi",
-  "description": "Voice khata, UPI reminders and shelf scanner for kirana shops",
+  "description": "Voice khata, UPI reminders and shelf scanner for every small business",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

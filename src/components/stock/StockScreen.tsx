@@ -382,7 +382,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
       {/* What changed since the previous photo */}
       {latestChanges.some((c) => c.trend === 'worse' || c.trend === 'better') && (
         <div className="ds-card p-3.5 text-xs">
-          <p className="font-extrabold text-brand-900 mb-1.5">Pichli photo se badlav</p>
+          <p className="font-extrabold text-brand-900 mb-1.5">{L('Pichli photo se badlav', 'Changes since last photo', 'पिछली फ़ोटो से बदलाव')}</p>
           <ul className="space-y-1">
             {latestChanges
               .filter((c) => c.trend === 'worse' || c.trend === 'better')
@@ -419,12 +419,12 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           </p>
           {/* Which rack: photos of the same rack are compared with each other */}
           <div className="bg-white p-3 rounded-2xl border border-line flex flex-col sm:flex-row sm:items-center gap-2 text-xs">
-            <label className="font-bold text-ink shrink-0">Kaunsa rack / section?</label>
+            <label className="font-bold text-ink shrink-0">{L('Kaunsa rack / section?', 'Which rack / section?', 'कौन सा रैक / सेक्शन?')}</label>
             <input
               list="shelf-sections"
               value={section}
               onChange={(e) => setSection(e.target.value)}
-              placeholder="jaise: Masala rack, Tel-ghee, Counter ke peeche"
+              placeholder={L('jaise: Masala rack, Counter ke peeche', 'e.g. Front rack, behind the counter', 'जैसे: मसाला रैक, काउंटर के पीछे')}
               className="flex-1 p-2 rounded-lg border border-line-strong"
             />
             <datalist id="shelf-sections">
@@ -432,7 +432,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 <option key={x} value={x} />
               ))}
             </datalist>
-            <span className="text-[10px] text-muted">Isi rack ki pichli photo se tulna hogi.</span>
+            <span className="text-[10px] text-muted">{L('Isi rack ki pichli photo se tulna hogi.', 'Compared with the last photo of this rack.', 'इसी रैक की पिछली फ़ोटो से तुलना होगी।')}</span>
           </div>
 
           {/* Action Row: Camera / Upload */}
@@ -553,7 +553,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                   <div className="absolute inset-0 bg-brand-900/40 backdrop-blur-xs flex flex-col items-center justify-center text-white">
                     <div className="w-12 h-12 rounded-full border-4 border-wa border-t-transparent animate-spin mb-3" />
                     <p className="text-sm font-bold">{t.scanning}</p>
-                    <p className="text-xs text-emerald-200">Detecting shelf gaps & low inventory</p>
+                    <p className="text-xs text-emerald-200">{L('Khali jagah aur kam stock dhoondh raha hai', 'Detecting shelf gaps & low stock', 'खाली जगह और कम स्टॉक ढूँढ रहा है')}</p>
                   </div>
                 )}
 
@@ -593,7 +593,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               {/* Scan Notes */}
               {scanNotes && (
                 <div className="mt-3.5 p-3 rounded-2xl bg-canvas border border-line text-xs">
-                  <span className="font-bold text-brand-900 block mb-0.5">AI Inspection Summary:</span>
+                  <span className="font-bold text-brand-900 block mb-0.5">{L('AI ki jaanch', 'AI inspection summary', 'AI की जाँच')}:</span>
                   <p className="text-ink font-devanagari">{scanNotes}</p>
                 </div>
               )}
@@ -790,7 +790,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 <button
                   onClick={handleDownloadCsv}
                   className="p-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold"
-                  title="CSV Download"
+                  title={L('CSV download', 'Download CSV', 'CSV डाउनलोड')}
                 >
                   <Download className="w-4 h-4" />
                 </button>
@@ -823,14 +823,14 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                               inputMode="numeric"
                               value={phoneDraft[supplier] ?? ''}
                               onChange={(e) => setPhoneDraft((d) => ({ ...d, [supplier]: e.target.value }))}
-                              placeholder="Supplier ka WhatsApp no."
+                              placeholder={L('Supplier ka WhatsApp no.', 'Supplier WhatsApp no.', 'सप्लायर का व्हाट्सऐप नंबर')}
                               aria-label={`${supplier} ka number`}
                               className="w-40 px-2 py-1 rounded-lg border border-line-strong text-[11px]"
                             />
                             <button
                               onClick={() => {
                                 const d = (phoneDraft[supplier] ?? '').replace(/\D/g, '').slice(-10);
-                                if (!/^[6-9]\d{9}$/.test(d)) return alert('10 digit ka mobile number daaliye');
+                                if (!/^[6-9]\d{9}$/.test(d)) return alert(L('10 ank ka mobile number daaliye', 'Enter a 10-digit mobile number', '10 अंक का मोबाइल नंबर डालिए'));
                                 onSetSupplierPhone(supplier, d);
                               }}
                               className="px-2 py-1 rounded-lg bg-brand-900 text-white text-[11px] font-bold"
@@ -944,9 +944,9 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           ) : (
             <div className="p-8 text-center bg-gray-50 rounded-2xl border border-gray-100 space-y-2">
               <Package className="w-8 h-8 text-gray-400 mx-auto" />
-              <p className="text-sm font-bold text-ink">Reorder list khali hai</p>
+              <p className="text-sm font-bold text-ink">{L('Reorder list khali hai', 'Reorder list is empty', 'रीऑर्डर सूची खाली है')}</p>
               <p className="text-xs text-muted">
-                Scanner se ya catalog se low stock items add karein.
+                {L('Scanner se ya catalog se low stock items add karein.', 'Add low-stock items from the scanner or catalog.', 'स्कैनर या कैटलॉग से कम स्टॉक वाले आइटम जोड़ें।')}
               </p>
             </div>
           )}
@@ -1024,7 +1024,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
               ))}
             </div>
           </div>
-          {shownCatalog.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">Is filter mein koi item nahi.</p>}
+          {shownCatalog.length === 0 && <p className="text-xs text-gray-400 italic text-center py-6">{L('Is filter mein koi item nahi.', 'No items in this filter.', 'इस फ़िल्टर में कोई आइटम नहीं।')}</p>}
 
           {shownCatalog.length > 0 && (
             <ul className="rounded-2xl border border-line divide-y divide-line overflow-hidden">
@@ -1168,7 +1168,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             className="bg-white w-full max-w-sm rounded-3xl shadow-xl overflow-hidden border border-line p-5 space-y-3.5"
           >
             <div className="flex items-center justify-between">
-              <h3 className="font-extrabold text-sm text-brand-900">Naya Product SKU Add Karein</h3>
+              <h3 className="font-extrabold text-sm text-brand-900">{L('Naya item jodein', 'Add new item', 'नया आइटम जोड़ें')}</h3>
               <button
                 type="button"
                 onClick={() => setIsAddSkuOpen(false)}
@@ -1179,31 +1179,31 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Product Name</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Item ka naam', 'Item name', 'आइटम का नाम')}</label>
               <input
                 type="text"
                 required
                 value={newSkuName}
                 onChange={(e) => setNewSkuName(e.target.value)}
-                placeholder="e.g. Haldiram Bhujia 1kg"
+                placeholder={L('jaise Haldiram Bhujia 1kg', 'e.g. Haldiram Bhujia 1kg', 'जैसे हल्दीराम भुजिया 1kg')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs font-bold"
               />
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Dusre naam (comma se)</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Dusre naam (comma se)', 'Other names (comma separated)', 'दूसरे नाम (कॉमा से)')}</label>
               <input
                 type="text"
                 value={newSkuAliases}
                 onChange={(e) => setNewSkuAliases(e.target.value)}
-                placeholder="e.g. bhujia, namkeen"
+                placeholder={L('jaise bhujia, namkeen', 'e.g. bhujia, namkeen', 'जैसे भुजिया, नमकीन')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
               />
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <div>
-                <label className="text-xs font-bold text-gray-700 block mb-1">Reorder qty</label>
+                <label className="text-xs font-bold text-gray-700 block mb-1">{L('Kitna mangana', 'Reorder qty', 'कितना मँगाना')}</label>
                 <input
                   type="number"
                   value={newSkuMin}
@@ -1212,7 +1212,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 />
               </div>
               <div>
-                <label className="text-xs font-bold text-gray-700 block mb-1">Unit</label>
+                <label className="text-xs font-bold text-gray-700 block mb-1">{L('Unit', 'Unit', 'इकाई')}</label>
                 <input
                   type="text"
                   value={newSkuUnit}
@@ -1224,12 +1224,12 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             </div>
 
             <div>
-              <label className="text-xs font-bold text-gray-700 block mb-1">Supplier / Distributor</label>
+              <label className="text-xs font-bold text-gray-700 block mb-1">{L('Supplier / Distributor', 'Supplier / distributor', 'सप्लायर / डिस्ट्रीब्यूटर')}</label>
               <input
                 type="text"
                 value={newSkuSupplier}
                 onChange={(e) => setNewSkuSupplier(e.target.value)}
-                placeholder="Supplier name"
+                placeholder={L('Supplier ka naam', 'Supplier name', 'सप्लायर का नाम')}
                 className="w-full p-2.5 rounded-xl border border-line-strong text-xs"
               />
             </div>
@@ -1239,14 +1239,14 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                 type="submit"
                 className="flex-1 py-2.5 rounded-xl bg-brand-900 text-white font-bold text-xs"
               >
-                Save SKU
+                {L('Item save karein', 'Save item', 'आइटम सेव करें')}
               </button>
               <button
                 type="button"
                 onClick={() => setIsAddSkuOpen(false)}
                 className="px-4 py-2.5 rounded-xl bg-gray-100 text-gray-600 font-bold text-xs"
               >
-                Cancel
+                {L('Cancel', 'Cancel', 'रद्द करें')}
               </button>
             </div>
           </form>

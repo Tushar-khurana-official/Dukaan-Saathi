@@ -221,7 +221,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
             <span className="text-[10px] font-bold text-rose-600">Score &lt; {GOOD_SCORE}</span>
           </div>
           {stats.slow.length === 0 ? (
-            <p className="text-xs text-gray-400 italic p-3">Koi slow payer nahi. 👍</p>
+            <p className="text-xs text-gray-400 italic p-3">{L('Koi der se dene wala nahi. 👍', 'No slow payers. 👍', 'कोई देर से देने वाला नहीं। 👍')}</p>
           ) : (
             <div className="space-y-2">
               <p className="text-[11px] text-rose-700 font-semibold">
@@ -239,7 +239,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
                   </div>
                   <div className="text-right shrink-0">
                     <span className="font-extrabold text-rose-700 bg-rose-100 px-2 py-0.5 rounded-full text-[10px]">Score: {c.score}</span>
-                    <span className="text-[10px] text-rose-600 block mt-0.5">Dhyaan do</span>
+                    <span className="text-[10px] text-rose-600 block mt-0.5">{L('Dhyaan do', 'Watch out', 'ध्यान दें')}</span>
                   </div>
                 </div>
               ))}
@@ -284,11 +284,11 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
                     </div>
                     <p className="text-[11px] text-muted mt-1">{item.why}</p>
                     <p className="text-[11px] mt-1">
-                      Munafa ~<b className="text-brand-900">{item.margin}%</b>
+                      {L('Munafa', 'Margin', 'मुनाफ़ा')} ~<b className="text-brand-900">{item.margin}%</b>
                       {item.product ? (
-                        <span className="text-gray-500"> • aapke paas: {item.product.name}{item.qty ? ` • ${item.qty} ${item.product.unit} mangwayein` : ''}</span>
+                        <span className="text-gray-500"> • {L('aapke paas', 'you stock', 'आपके पास')}: {item.product.name}{item.qty ? ` • ${item.qty} ${item.product.unit} ${L('mangwayein', 'to order', 'मँगवाएँ')}` : ''}</span>
                       ) : (
-                        <span className="text-gray-500"> • naya item, thoda trial stock</span>
+                        <span className="text-gray-500"> • {L('naya item, thoda trial stock', 'new item, try a small stock', 'नया आइटम, थोड़ा ट्रायल स्टॉक')}</span>
                       )}
                     </p>
                     {item.tags.length > 0 && (
@@ -306,7 +306,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
                     disabled={done}
                     className={`w-full py-1.5 rounded-xl font-bold text-xs border transition-colors flex items-center justify-center gap-1 ${done ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white hover:bg-emerald-100 text-brand-900 border-line-strong'}`}
                   >
-                    {done ? <><Check className="w-3.5 h-3.5" /> Reorder list mein</> : '+ Reorder list'}
+                    {done ? <><Check className="w-3.5 h-3.5" /> {L('Reorder list mein', 'In reorder list', 'रीऑर्डर सूची में')}</> : `+ ${L('Reorder list', 'Reorder list', 'रीऑर्डर सूची')}`}
                   </button>
                 </div>
               );
@@ -319,7 +319,7 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
 
           {upcoming.length > 1 && (
             <div className="text-xs text-muted border-t border-gray-100 pt-3">
-              <span className="font-bold">Iske baad: </span>
+              <span className="font-bold">{L('Iske baad', 'After this', 'इसके बाद')}: </span>
               {upcoming
                 .filter((f) => f.id !== fest.id)
                 .slice(0, 4)
@@ -327,16 +327,16 @@ export const InsightsScreen: React.FC<InsightsScreenProps> = ({ language, custom
                   <React.Fragment key={f.id + f.date.toISOString()}>
                     {i > 0 && ' • '}
                     <button onClick={() => setFestId(f.id)} className="underline decoration-dotted hover:text-brand-900">
-                      {f.name} ({f.running ? 'abhi' : `${f.daysLeft} din`})
+                      {f.name} ({f.running ? L('abhi', 'now', 'अभी') : `${f.daysLeft} ${L('din', 'days', 'दिन')}`})
                     </button>
                   </React.Fragment>
                 ))}
               {festId && (
-                <button onClick={() => setFestId(null)} className="ml-2 font-bold text-brand">← sabse paas wala</button>
+                <button onClick={() => setFestId(null)} className="ml-2 font-bold text-brand">← {L('sabse paas wala', 'nearest', 'सबसे पास वाला')}</button>
               )}
             </div>
           )}
-          <p className="text-[10px] text-gray-400">Tyohar ki tareekh lagbhag hai (±1 din). Munafa ek aam kirana ka andaaza hai; apne rate se milayein.</p>
+          <p className="text-[10px] text-gray-400">{L('Tyohar ki tareekh lagbhag hai (±1 din). Munafa ek aam andaaza hai; apne rate se milayein.', 'Festival dates are approximate (±1 day). Margins are typical estimates; check against your prices.', 'त्योहार की तारीख़ लगभग है (±1 दिन)। मुनाफ़ा एक आम अंदाज़ा है; अपने रेट से मिलाएँ।')}</p>
         </div>
       )}
     </div>

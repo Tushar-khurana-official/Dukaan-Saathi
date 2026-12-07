@@ -8,6 +8,7 @@ import { Plus, Trash2, ChevronLeft, ChevronRight, Wallet } from 'lucide-react';
 import type { Book, Transaction } from '../../types';
 import type { NewTransaction } from '../../hooks/useLedger';
 import { formatPaise, parseRupeeInput } from '../../lib/money';
+import { useL } from '../../lib/i18n';
 
 export const SELF_CATEGORIES = ['Ghar ka saman', 'Khana-peena', 'Bijli/Gas/Paani', 'Phone/Internet', 'Bachche/Padhai', 'Dawai/Doctor', 'Petrol/Travel', 'Kapde', 'Tyohar/Gift', 'EMI/Loan', 'Other'];
 export const INCOME_CATEGORIES = ['Salary', 'Business se', 'Kiraya mila', 'Bonus', 'Byaj', 'Gift mila', 'Other'];
@@ -37,6 +38,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
   const [date, setDate] = useState(() => new Date().toISOString().slice(0, 10));
   const [month, setMonth] = useState(() => monthKey(new Date()));
   const [error, setError] = useState<string | null>(null);
+  const L = useL();
 
   const expenses = useMemo(
     () =>
@@ -78,7 +80,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
   const add = (e: React.FormEvent) => {
     e.preventDefault();
     const paise = parseRupeeInput(amount);
-    if (!paise || paise <= 0) return setError('Rashi daaliye');
+    if (!paise || paise <= 0) return setError(L('Rashi daaliye', 'Enter an amount', 'राशि डालिए'));
     setError(null);
     const now = new Date();
     const d = new Date(`${date}T${now.toTimeString().slice(0, 8)}`);
@@ -103,16 +105,17 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
     <div className="space-y-4">
       {book === 'self' && !income && (
         <p className="text-[11px] text-muted bg-white border border-line rounded-2xl p-3">
-          🔒 Yeh aapka <b>apna kharcha</b> hai — dukaan ki bikri, udhaar, reports aur admin totals mein kabhi nahi gina jata.
+          🔒{' '}
+          {L('Yeh aapka apna kharcha hai — business ki bikri, udhaar, reports aur admin totals mein kabhi nahi gina jata.', 'This is your personal spending — never counted in business sales, credit, reports or admin totals.', 'यह आपका अपना ख़र्चा है — बिज़नेस की बिक्री, उधार, रिपोर्ट और एडमिन टोटल में कभी नहीं गिना जाता।')}
         </p>
       )}
 
       {/* Add */}
       <form onSubmit={add} className="ds-card p-4 space-y-3">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder="₹ Rashi" className={`${input} text-base font-black`} aria-label="Rashi" />
-          <input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className={input} aria-label="Tareekh" />
-          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="Note (optional)" className={`${input} col-span-2`} />
+          <input inputMode="decimal" value={amount} onChange={(e) => setAmount(e.target.value)} placeholder={`₹ ${L('Rashi', 'Amount', 'राशि')}`} className={`${input} text-base font-black`} aria-label={L('Rashi', 'Amount', 'राशि')} />
+          <input type="date" value={date} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setDate(e.target.value)} className={input} aria-label={L('Tareekh', 'Date', 'तारीख़')} />
+          <input value={note} onChange={(e) => setNote(e.target.value)} placeholder={L('Note (zaroori nahi)', 'Note (optional)', 'नोट (ज़रूरी नहीं)')} className={`${input} col-span-2`} />
         </div>
         <div className="flex flex-wrap gap-1.5">
           {categories.map((c) => (
@@ -128,25 +131,25 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
         </div>
         {error && <p className="text-xs font-bold text-rose-600">{error}</p>}
         <button type="submit" className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center justify-center gap-1.5">
-          <Plus className="w-4 h-4" /> {income ? 'Aamdani jodein' : 'Kharcha jodein'}
+          <Plus className="w-4 h-4" /> {income ? L('Aamdani jodein', 'Add income', 'आमदनी जोड़ें') : L('Kharcha jodein', 'Add expense', 'ख़र्चा जोड़ें')}
         </button>
       </form>
 
       {/* Month summary */}
       <div className="ds-card p-4 space-y-3">
         <div className="flex items-center justify-between">
-          <button onClick={() => shiftMonth(-1)} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label="Pichla mahina">
+          <button onClick={() => shiftMonth(-1)} className="p-1.5 rounded-lg hover:bg-gray-100" aria-label={L('Pichla mahina', 'Previous month', 'पिछला महीना')}>
             <ChevronLeft className="w-4 h-4" />
           </button>
           <div className="text-center">
             <p className="text-xs font-bold text-muted">{monthLabel}</p>
             <p className="text-2xl font-black text-brand-900">{formatPaise(total)}</p>
             <p className="text-[10px] text-gray-500">
-              {inMonth.length} {income ? 'entries' : 'kharche'} • pichle mahine {formatPaise(prevTotal)}
+              {inMonth.length} {income ? L('entries', 'entries', 'एंट्री') : L('kharche', 'expenses', 'ख़र्चे')} • {L('pichle mahine', 'last month', 'पिछले महीने')} {formatPaise(prevTotal)}
               {prevTotal > 0 && total > 0 ? ` (${total >= prevTotal ? '+' : '−'}${Math.round(Math.abs(total - prevTotal) * 100 / prevTotal)}%)` : ''}
             </p>
           </div>
-          <button onClick={() => shiftMonth(1)} disabled={month >= monthKey(new Date())} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-30" aria-label="Agla mahina">
+          <button onClick={() => shiftMonth(1)} disabled={month >= monthKey(new Date())} className="p-1.5 rounded-lg hover:bg-gray-100 disabled:opacity-30" aria-label={L('Agla mahina', 'Next month', 'अगला महीना')}>
             <ChevronRight className="w-4 h-4" />
           </button>
         </div>
@@ -173,7 +176,7 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
       <div className="ds-card p-4 space-y-3">
         {byDay.length === 0 && (
           <p className="text-xs text-gray-400 italic text-center py-6 flex flex-col items-center gap-2">
-            <Wallet className="w-6 h-6" /> Is mahine {income ? 'koi aamdani' : 'koi kharcha'} nahi likha.
+            <Wallet className="w-6 h-6" /> {income ? L('Is mahine koi aamdani nahi likhi.', 'No income recorded this month.', 'इस महीने कोई आमदनी नहीं लिखी।') : L('Is mahine koi kharcha nahi likha.', 'No expenses recorded this month.', 'इस महीने कोई ख़र्चा नहीं लिखा।')}
           </p>
         )}
         {byDay.map(([day, list]) => (
@@ -192,9 +195,9 @@ export const ExpenseBook: React.FC<Props> = ({ book, kind = 'expense', transacti
                   <div className="flex items-center gap-1.5 shrink-0">
                     <span className={`font-black ${income ? 'text-emerald-700' : 'text-rose-600'}`}>{income ? '+' : '−'}{formatPaise(t.amount_paise)}</span>
                     <button
-                      onClick={() => confirm('Yeh entry delete karein?') && onDelete(t.id)}
+                      onClick={() => confirm(L('Yeh entry delete karein?', 'Delete this entry?', 'यह एंट्री डिलीट करें?')) && onDelete(t.id)}
                       className="p-1 rounded-lg text-gray-300 hover:text-rose-600 hover:bg-rose-50"
-                      aria-label="Kharcha delete karein"
+                      aria-label={L('Entry delete karein', 'Delete entry', 'एंट्री डिलीट करें')}
                     >
                       <Trash2 className="w-3.5 h-3.5" />
                     </button>

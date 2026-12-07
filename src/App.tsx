@@ -1,5 +1,7 @@
 import { LangProvider } from './lib/i18n';
 import React, { useState } from 'react';
+import { businessInfo, rememberLang } from './lib/business';
+import { setBusinessContext } from './services/api';
 import { Header } from './components/common/Header';
 import { Navigation, NavTab } from './components/common/Navigation';
 import { UndoToast } from './components/common/UndoToast';
@@ -223,7 +225,13 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
   const handleLanguageChange = (lang: Language) => {
     setProfile({ ...profile, language: lang });
+    rememberLang(lang);
   };
+
+  // The AI is told what kind of business this is (grocery, pharmacy, salon...).
+  React.useEffect(() => {
+    setBusinessContext(businessInfo(profile.business_type).ai);
+  }, [profile.business_type]);
 
   const handleOpenUpiQr = (customerName: string, amountPaise: number) => {
     setUpiQrState({ isOpen: true, customerName, amountPaise: Math.max(100, amountPaise) });
@@ -309,6 +317,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           currentTab={currentTab}
           onTabChange={setCurrentTab}
           language={profile.language}
+          hasStock={businessInfo(profile.business_type).hasStock}
           onQuickMicPress={() => {
             setCurrentTab('assistant');
             setExternalVoiceTrigger(true);
