@@ -3,7 +3,7 @@
  * They are already in the khata (with the amount they entered); here the owner sees who, and can jump to them.
  */
 import React from 'react';
-import { X, UserPlus, Phone, QrCode, ShieldCheck, ChevronRight } from 'lucide-react';
+import { X, UserPlus, Phone, QrCode, ShieldCheck, ChevronRight, Bell } from 'lucide-react';
 import type { JoinEvent } from '../../hooks/useJoins';
 import { formatRelativeDate } from '../../utils/formatters';
 import { formatPaise } from '../../lib/money';
@@ -16,7 +16,11 @@ export const JoinActivity: React.FC<{
   onOpenCustomer: (customerId: string) => void;
   onOpenQr: () => void;
   onClose: () => void;
-}> = ({ events, enabled, onOpenCustomer, onOpenQr, onClose }) => {
+  /** Other alerts shown above the QR list (stock alerts). */
+  top?: React.ReactNode;
+  /** false = hide the QR section (demo). */
+  showJoins?: boolean;
+}> = ({ events, enabled, onOpenCustomer, onOpenQr, onClose, top, showJoins = true }) => {
   const L = useL();
   const lang = useLang();
   return (
@@ -24,22 +28,24 @@ export const JoinActivity: React.FC<{
       <div
         role="dialog"
         aria-modal="true"
-        aria-label={L('Naye khate', 'New accounts', 'नए खाते')}
+        aria-label={L('Notification', 'Notifications', 'सूचनाएँ')}
         className="bg-white w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl p-5 space-y-4 max-h-[88vh] overflow-y-auto text-sm shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between">
           <h3 className="text-base font-extrabold text-[var(--ds-ink)] flex items-center gap-2">
-            <UserPlus className="w-5 h-5 text-[var(--ds-brand)]" /> {L('QR se naye khate', 'New accounts via QR', 'QR से नए खाते')}
+            {top ? <Bell className="w-5 h-5 text-[var(--ds-brand)]" /> : <UserPlus className="w-5 h-5 text-[var(--ds-brand)]" />} {top ? L('Notification', 'Notifications', 'सूचनाएँ') : L('QR se naye khate', 'New accounts via QR', 'QR से नए खाते')}
           </h3>
           <button onClick={onClose} aria-label={L('Band karein', 'Close', 'बंद करें')} className="ds-icon-btn">
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {enabled && <PushToggle />}
+        {top}
+        {top && showJoins && <h4 className="text-xs font-black uppercase tracking-wide text-[var(--ds-muted)] pt-2 border-t border-[var(--ds-line)]">{L('QR se naye khate', 'New accounts via QR', 'QR से नए खाते')}</h4>}
+        {showJoins && enabled && <PushToggle />}
 
-        {events.length === 0 ? (
+        {!showJoins ? null : events.length === 0 ? (
           <div className="text-center py-8 space-y-3">
             <div className="w-14 h-14 rounded-2xl bg-[var(--ds-brand-soft)] text-[var(--ds-brand)] mx-auto flex items-center justify-center">
               <QrCode className="w-7 h-7" />

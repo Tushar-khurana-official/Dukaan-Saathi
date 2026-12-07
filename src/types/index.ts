@@ -104,6 +104,17 @@ export interface Transaction {
   category?: string;
   /** The bill this entry came from, if any. */
   bill_id?: string;
+  /** Catalog items taken on this credit entry (owner picked them). Counted items' stock goes down by these. */
+  items?: TxItem[];
+}
+
+/** One product on a khata entry. */
+export interface TxItem {
+  product_id?: string;
+  name: string;
+  qty: number;
+  unit: string;
+  rate_paise: number;
 }
 
 export type StockStatus = ShelfStatus;

@@ -2,6 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
   applyBillToStock,
+  checkStockAlerts,
+  khataSales,
   expiryAtRisk,
   findByBarcode,
   rateListText,
@@ -128,4 +130,41 @@ test('personal money tips follow the chosen language', () => {
   assert.ok(hi.some((s) => s.includes('खाना-पीना')), hi.join(' | '));
   const hg = selfInsights(log, { 'Khana-peena': 300_000 }, [], NOW);
   assert.ok(hg.some((s) => s.includes('Khana-peena ka budget')));
+});
+
+test('low-stock alerts fire at 5 and again at every lower level down to 0', () => {
+  let levels: Record<string, number> = {};
+  const seen: number[] = [];
+  for (const q of [8, 6, 5, 5, 4, 3, 2, 1, 0, 0]) {
+    const r = checkStockAlerts([prod({ id: 'a', qty: q })], levels);
+    levels = r.levels;
+    for (const d of r.due) seen.push(d.qty);
+  }
+  assert.deepEqual(seen, [5, 4, 3, 2, 1, 0]);
+  const last = checkStockAlerts([prod({ id: 'a', qty: 0 })], { a: 1 });
+  assert.equal(last.due[0].out, true);
+});
+
+test('alerts re-arm after restock and respect min_qty; uncounted items never alert', () => {
+  let r = checkStockAlerts([prod({ id: 'a', qty: 3 })], {});
+  assert.equal(r.due.length, 1);
+  r = checkStockAlerts([prod({ id: 'a', qty: 20 })], r.levels);
+  assert.equal(r.due.length, 0);
+  assert.equal(r.levels.a, undefined);
+  r = checkStockAlerts([prod({ id: 'a', qty: 5 })], r.levels);
+  assert.equal(r.due.length, 1);
+  assert.equal(checkStockAlerts([prod({ id: 'b', qty: 8, min_qty: 10 })], {}).due.length, 1);
+  assert.equal(checkStockAlerts([prod({ id: 'c', qty: undefined })], {}).due.length, 0);
+});
+
+test('khata entries with products count as sales and reduce stock', () => {
+  const p = prod({ id: 'atta', name: 'Atta 5kg', qty: 10 });
+  const tx = { type: 'credit' as const, confirmed_at: daysAgo(1), items: [{ product_id: 'atta', name: 'Atta 5kg', qty: 3, unit: 'pc', rate_paise: 25000 }] };
+  const sales = khataSales([tx, { type: 'payment', confirmed_at: daysAgo(1) }, { ...tx, bill_id: 'b1' }]);
+  assert.equal(sales.length, 1);
+  const ins = stockInsights([p], sales, NOW);
+  assert.equal(ins[0].sold30, 3);
+  const after = applyBillToStock([p], tx.items, 1);
+  assert.equal(after[0].qty, 7);
+  assert.equal(applyBillToStock(after, tx.items, -1)[0].qty, 10);
 });

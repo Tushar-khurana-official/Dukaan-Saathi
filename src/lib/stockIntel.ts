@@ -5,7 +5,7 @@
  * Counting is optional per item: `qty` undefined means the owner only marks Khatam / Kam / OK (or uses the
  * shelf photo). Once an item has a count, bills reduce it automatically and the status follows the count.
  */
-import type { BillItem, Bill, Product, StockStatus } from '../types';
+import type { BillItem, Bill, Product, StockStatus, Transaction } from '../types';
 import { expiryTime } from './businessKpi';
 
 const DAY = 86_400_000;
@@ -76,7 +76,17 @@ export function receiveStock(p: Product, input: { qty: number; cost_paise?: numb
 }
 
 /** Units sold per catalog item in the last `days` days (bills only; cancelled bills ignored). */
-export function unitsSold(bills: Bill[], catalog: Product[], now = new Date(), days = 30): Map<string, number> {
+/** Anything that sold items: a bill, or a khata entry with products on it. */
+export type SaleItems = { date: string; cancelled?: boolean; items: Pick<BillItem, 'product_id' | 'name' | 'qty'>[] };
+
+/** Khata entries with products, as sales (so "sold in 30 days", speed and reorder include them). */
+export function khataSales(transactions: Pick<Transaction, 'type' | 'confirmed_at' | 'items' | 'bill_id'>[]): SaleItems[] {
+  return transactions
+    .filter((t) => t.type === 'credit' && !t.bill_id && t.items?.length)
+    .map((t) => ({ date: t.confirmed_at, items: t.items! }));
+}
+
+export function unitsSold(bills: SaleItems[], catalog: Product[], now = new Date(), days = 30): Map<string, number> {
   const since = now.getTime() - days * DAY;
   const out = new Map<string, number>();
   for (const b of bills) {
@@ -110,7 +120,7 @@ export interface ItemInsight {
 /** Days of cover the reorder suggestion aims for. */
 export const COVER_DAYS = 14;
 
-export function stockInsights(catalog: Product[], bills: Bill[], now = new Date()): ItemInsight[] {
+export function stockInsights(catalog: Product[], bills: SaleItems[], now = new Date()): ItemInsight[] {
   const live = bills.filter((b) => !b.cancelled);
   const hasSales = live.length > 0;
   const s30 = unitsSold(live, catalog, now, 30);
@@ -154,7 +164,7 @@ export function stockValue(catalog: Product[]) {
 }
 
 /** Sell-through for counted items over the last `days`: sold / (sold + on hand). */
-export function sellThrough(catalog: Product[], bills: Bill[], now = new Date(), days = 30): { pct: number | null; counted: number } {
+export function sellThrough(catalog: Product[], bills: SaleItems[], now = new Date(), days = 30): { pct: number | null; counted: number } {
   const sold = unitsSold(bills, catalog, now, days);
   let s = 0;
   let onHand = 0;
@@ -207,4 +217,42 @@ export function rateListText(shopName: string, catalog: Product[], title: string
   }
   lines.push(footer);
   return lines.join('\n');
+}
+
+/* ------------------------------ low-stock alerts ------------------------------ */
+
+export interface StockAlert {
+  id: string;
+  product_id: string;
+  name: string;
+  qty: number;
+  unit: string;
+  /** true when the item ran out (0 left). */
+  out: boolean;
+  at: string;
+  seen?: boolean;
+}
+
+/**
+ * Which counted items need a fresh "running low" alert.
+ * An item alerts when its count is at or below its alert level (default 5), and again every time it drops
+ * to a lower whole number (5, 4, 3, 2, 1, 0 = out). `levels` remembers the last whole number seen per item;
+ * once the item is restocked above its alert level the memory is cleared, so the next drop alerts again.
+ */
+export function checkStockAlerts(
+  catalog: Product[],
+  levels: Record<string, number>,
+): { due: Array<{ product: Product; qty: number; out: boolean }>; levels: Record<string, number> } {
+  const next: Record<string, number> = {};
+  const due: Array<{ product: Product; qty: number; out: boolean }> = [];
+  for (const p of catalog) {
+    if (!isCounted(p)) continue;
+    const limit = p.min_qty ?? DEFAULT_MIN_QTY;
+    if (p.qty > limit) continue;
+    const level = Math.max(0, Math.floor(p.qty));
+    const prev = levels[p.id];
+    if (prev === undefined || level < prev) due.push({ product: p, qty: p.qty, out: p.qty <= 0 });
+    next[p.id] = level;
+  }
+  return { due, levels: next };
 }

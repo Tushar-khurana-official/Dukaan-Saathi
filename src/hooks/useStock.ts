@@ -24,6 +24,20 @@ export function useStock(shopId: string) {
   const [orders, setOrders] = useState<PurchaseOrder[]>(() => safeGet(KEYS.ORDERS, []));
 
   useEffect(() => safeSet(KEYS.CATALOG, rawCatalog), [rawCatalog]);
+  // Real time across tabs on this phone/computer: a sale in one tab updates the stock shown in the others.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== KEYS.CATALOG || !e.newValue) return;
+      try {
+        const next = JSON.parse(e.newValue) as Product[];
+        if (Array.isArray(next)) setCatalog(next);
+      } catch {
+        // ignore a bad value
+      }
+    };
+    window.addEventListener('storage', onStorage);
+    return () => window.removeEventListener('storage', onStorage);
+  }, []);
   useEffect(() => safeSet(KEYS.SCANS, scans), [scans]);
   useEffect(() => safeSet(KEYS.REORDER, reorderList), [reorderList]);
   useEffect(() => safeSet(KEYS.ORDERS, orders), [orders]);
@@ -99,7 +113,7 @@ export function useStock(shopId: string) {
   }, []);
 
   /** A bill was made (sign 1) or cancelled (sign -1): adjust counted items. */
-  const applyBillStock = useCallback((items: BillItem[], sign: 1 | -1) => {
+  const applyBillStock = useCallback((items: Pick<BillItem, 'product_id' | 'name' | 'qty'>[], sign: 1 | -1) => {
     setCatalog((prev) => applyBillToStock(prev, items, sign));
   }, []);
 
