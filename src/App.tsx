@@ -34,6 +34,8 @@ import { ShopJoinQr } from './components/join/ShopJoinQr';
 import { JoinActivity } from './components/join/JoinRequests';
 import type { JoinRequest } from './hooks/useJoins';
 import type { ImportedContact } from './lib/campaign';
+import { PremiumScreen } from './components/premium/PremiumScreen';
+import { Crown } from 'lucide-react';
 
 interface AppProps {
   /** 'shop' = logged in, data synced to the server; 'demo' = sample data in this browser only. */
@@ -133,6 +135,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   };
 
   const [currentTab, setCurrentTab] = useState<NavTab>('home');
+  const [premiumOpen, setPremiumOpen] = useState(false);
+  const trial = mode === 'shop' && shop?.access?.state === 'trial' ? shop.access : null;
 
   // Two spaces in one app: the shop (business) and the owner's own money (self). Remembered on this phone.
   const [space, setSpaceState] = useState<'business' | 'self'>(() => {
@@ -315,6 +319,18 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         notifCount={mode === 'shop' ? joinApi.unseen : 0}
         onOpenNotifications={mode === 'shop' ? () => setJoinsOpen(true) : undefined}
       />
+
+      {trial && (
+        <div className="bg-amber-50 border-b border-amber-200 px-4 py-2 flex items-center justify-center gap-3 text-xs">
+          <span className="font-bold text-amber-900">
+            {AL(`Free trial: ${trial.days_left} din baaki`, `Free trial: ${trial.days_left} day(s) left`, `फ़्री ट्रायल: ${trial.days_left} दिन बाकी`)}
+          </span>
+          <button onClick={() => setPremiumOpen(true)} className="px-3 py-1 rounded-full bg-brand-900 text-white font-bold flex items-center gap-1">
+            <Crown className="w-3.5 h-3.5 text-wa" /> {AL('Premium lein', 'Go premium', 'प्रीमियम लें')}
+          </button>
+        </div>
+      )}
+      {premiumOpen && shop && <PremiumScreen shop={shop} lang={profile.language} onClose={() => setPremiumOpen(false)} onLogout={onLogout} />}
 
       {/* Main Body Layout */}
       {space === 'self' ? (

@@ -12,6 +12,7 @@
  */
 import type { Express, Response } from 'express';
 import { AuthedRequest, requireRole } from './auth.js';
+import { requireAccess } from './accounts.js';
 
 const GRAPH = 'https://graph.facebook.com/v21.0';
 const MAX_RECIPIENTS = 300;
@@ -45,7 +46,7 @@ export function registerWhatsAppRoutes(app: Express) {
     res.json({ enabled: whatsappApiEnabled() });
   });
 
-  app.post('/api/whatsapp/send-template', shop, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/whatsapp/send-template', shop, requireAccess, async (req: AuthedRequest, res: Response) => {
     if (!whatsappApiEnabled()) return res.status(400).json({ error: 'WhatsApp Business API set nahi hai' });
     const template = String(req.body?.template ?? '').trim();
     const language = String(req.body?.language ?? 'hi').trim();

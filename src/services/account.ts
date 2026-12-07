@@ -1,5 +1,6 @@
 /** Browser client for login, the shop's data sync and the admin API. Cookies carry the session. */
 import type { LocalShopData } from '../lib/storage';
+import type { Access, BillingConfig, PaymentRequest, PremiumPlan } from '../lib/access';
 
 export interface PublicShop {
   id: string;
@@ -14,6 +15,10 @@ export interface PublicShop {
   created_at: string;
   updated_at: string;
   last_sync_at: string | null;
+  trial_ends_at?: string | null;
+  premium_until?: string | null;
+  /** Trial / premium / expired, computed by the server. Missing on very old cached copies. */
+  access?: Access;
   stats: null | {
     customers: number;
     customers_with_phone: number;
@@ -26,8 +31,30 @@ export interface PublicShop {
     reminders_opened: number;
     shelf_scans: number;
     products_low_or_out: number;
+    bills_30d?: number;
     last_activity_at: string | null;
+    business_type?: string;
+    language?: string;
+    gst_registered?: boolean;
+    products?: number;
+    products_counted?: number;
+    stock_value_paise?: number;
+    bills_total?: number;
+    bill_sales_30d_paise?: number;
+    expenses_30d_paise?: number;
+    campaigns?: number;
+    active_days_30d?: number;
+    first_activity_at?: string | null;
   };
+}
+
+export type AdminPayment = PaymentRequest & { shop_name: string; shop_email: string };
+
+export interface AdminShopDetail {
+  shop: PublicShop;
+  profile: null | { business_type: string; language: string; address: string; owner_phone: string; gstin: string; gst_scheme: string; created_at: string | null };
+  pending_joins: number;
+  payments: PaymentRequest[];
 }
 
 export type Me = { role: 'admin' } | { role: 'shop'; shop: PublicShop } | { role: null; signupAllowed?: boolean };
@@ -70,6 +97,8 @@ export const account = {
   loadData: () => call<{ shop: PublicShop; data: LocalShopData | null; updated_at: string | null }>('GET', '/api/shop/data'),
   saveData: (data: LocalShopData) => call<{ ok: boolean; saved_at: string }>('PUT', '/api/shop/data', { data }),
   changePassword: (current: string, next: string) => call<{ ok: boolean }>('POST', '/api/shop/password', { current, next }),
+  billing: () => call<{ access: Access; config: BillingConfig; payments: PaymentRequest[] }>('GET', '/api/billing'),
+  reportPayment: (p: { plan: PremiumPlan; utr: string; note?: string }) => call<{ payment: PaymentRequest }>('POST', '/api/billing/request', p),
 };
 
 export interface AdminOverview {
@@ -88,6 +117,14 @@ export interface AdminOverview {
   pending_paise_total: number;
   sales_30d_paise_total: number;
   recovered_30d_paise_total: number;
+  access?: { trial: number; premium: number; expired: number; suspended: number; trial_ending_24h: number };
+  payments_pending?: number;
+  revenue_approved_inr?: number;
+  revenue_30d_inr?: number;
+  products_total?: number;
+  bills_30d_total?: number;
+  signups_7d?: number;
+  by_business?: Record<string, number>;
 }
 
 export const adminApi = {
@@ -99,5 +136,12 @@ export const adminApi = {
     call<{ shop: PublicShop }>('PATCH', `/api/admin/shops/${encodeURIComponent(id)}`, p),
   resetPassword: (id: string, password: string) => call<{ ok: boolean }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/password`, { password }),
   deleteShop: (id: string) => call<{ ok: boolean }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}`),
+  shopDetail: (id: string) => call<AdminShopDetail>('GET', `/api/admin/shops/${encodeURIComponent(id)}`),
+  grantPremium: (id: string, months: number | 'lifetime') => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/premium`, { months }),
+  revokePremium: (id: string) => call<{ shop: PublicShop }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}/premium`),
+  setTrial: (id: string, days: number) => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/trial`, { days }),
+  payments: () => call<{ payments: AdminPayment[]; config: BillingConfig }>('GET', '/api/admin/payments'),
+  decidePayment: (id: string, action: 'approve' | 'reject', reply?: string) =>
+    call<{ payment: PaymentRequest }>('POST', `/api/admin/payments/${encodeURIComponent(id)}`, { action, reply }),
   usage: () => call<{ model: string; usage: Record<string, { gemini_calls: number; handled_without_ai: number; avg_input_tokens: number; avg_output_tokens: number; est_usd_per_call: number | null }> }>('GET', '/api/usage'),
 };

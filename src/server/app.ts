@@ -18,7 +18,7 @@ import { rupeesToPaise } from '../lib/money.js';
 import { confirmationText, ReplyLanguage } from '../lib/replies.js';
 import { sanitizeDetections, stripUnitCounts } from '../lib/shelf.js';
 import { adminConfigured, requireLogin, requireRole } from './auth.js';
-import { registerAccountRoutes } from './accounts.js';
+import { registerAccountRoutes, requireAccess } from './accounts.js';
 import { registerWhatsAppRoutes } from './whatsapp.js';
 import { registerJoinRoutes } from './join.js';
 import { registerPushRoutes } from './push.js';
@@ -208,7 +208,7 @@ function businessOf(req: Request): string {
   return clean || 'kirana (grocery / general store)';
 }
 
-app.post('/api/gemini/parse-khata', requireLogin, async (req: Request, res: Response) => {
+app.post('/api/gemini/parse-khata', requireLogin, requireAccess, async (req: Request, res: Response) => {
   const started = Date.now();
   const { text, audioBase64, audioMimeType } = req.body ?? {};
   const customers = customerRefs(req.body?.customers);
@@ -293,7 +293,7 @@ Write the transcript exactly as spoken (Latin or Devanagari script). Do not inve
 /* 2. Shelf photo: gaps and low stock, never unit counts                */
 /* ------------------------------------------------------------------ */
 
-app.post('/api/gemini/analyze-shelf', requireLogin, async (req: Request, res: Response) => {
+app.post('/api/gemini/analyze-shelf', requireLogin, requireAccess, async (req: Request, res: Response) => {
   const started = Date.now();
   const { imageBase64, imageMimeType = 'image/jpeg', previousScanSummary } = req.body ?? {};
   if (!imageBase64) return res.status(400).json({ error: 'imageBase64 is required' });
@@ -381,7 +381,7 @@ Set image_quality_warning if the photo is dark, blurry or badly angled.`;
 /* 3. Festival stock planner (no customer data involved)               */
 /* ------------------------------------------------------------------ */
 
-app.post('/api/gemini/festival-stock', requireLogin, async (req: Request, res: Response) => {
+app.post('/api/gemini/festival-stock', requireLogin, requireAccess, async (req: Request, res: Response) => {
   const started = Date.now();
   const festival = typeof req.body?.festival === 'string' ? req.body.festival.slice(0, 40) : 'Diwali';
   if (!ai) return res.json(demoFestivalStock(festival));

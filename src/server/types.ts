@@ -1,3 +1,4 @@
+import { computeAccess, DEFAULT_TRIAL_DAYS, type Access, type PaymentRequest } from '../lib/access.js';
 import type { SelfData, Bill, Campaign, Customer, Product, PurchaseOrder, ReminderLog, ReorderItem, ShelfScan, ShopProfile, Transaction } from '../types';
 
 /** Everything one shop keeps. Synced from the shop's browser; only that shop reads it back. */
@@ -31,6 +32,20 @@ export interface ShopStats {
   products_low_or_out: number;
   bills_30d: number;
   last_activity_at: string | null;
+  /* Added later (older records may not have them). Still shop-level only: no customer details. */
+  business_type?: string;
+  language?: string;
+  gst_registered?: boolean;
+  products?: number;
+  products_counted?: number;
+  stock_value_paise?: number;
+  bills_total?: number;
+  bill_sales_30d_paise?: number;
+  expenses_30d_paise?: number;
+  campaigns?: number;
+  /** Days with at least one entry or bill in the last 30 days (how regularly the app is used). */
+  active_days_30d?: number;
+  first_activity_at?: string | null;
 }
 
 export type ShopStatus = 'active' | 'suspended';
@@ -52,15 +67,27 @@ export interface ShopRecord {
   updated_at: string;
   last_sync_at: string | null;
   stats: ShopStats | null;
+  /** End of the free trial. Missing on old records: then created_at + trial days. */
+  trial_ends_at?: string | null;
+  /** Premium paid / granted until this time (LIFETIME for no end). Only the admin sets it. */
+  premium_until?: string | null;
 }
 
 /** What the admin API returns for a vendor (never the password hash or the shop's khata). */
-export type PublicShop = Omit<ShopRecord, 'password_hash'>;
+export type PublicShop = Omit<ShopRecord, 'password_hash'> & { access: Access };
 
-export function publicShop(r: ShopRecord): PublicShop {
+export function publicShop(r: ShopRecord, now = new Date()): PublicShop {
   const { password_hash: _ignored, ...rest } = r;
-  return rest;
+  return { ...rest, access: computeAccess(r, now, trialDays()) };
 }
+
+/** Free trial length in days (TRIAL_DAYS env, default 2). */
+export function trialDays(): number {
+  const n = Number(process.env.TRIAL_DAYS);
+  return Number.isFinite(n) && n >= 0 && n <= 365 ? n : DEFAULT_TRIAL_DAYS;
+}
+
+export type { PaymentRequest };
 
 /** A customer who scanned the shop's QR / NFC tag and filled their details. The owner accepts it into the khata. */
 export interface JoinRequest {

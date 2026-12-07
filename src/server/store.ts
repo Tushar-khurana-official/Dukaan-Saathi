@@ -7,7 +7,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import type { JoinRequest, ShopData, ShopRecord } from './types';
+import type { JoinRequest, PaymentRequest, ShopData, ShopRecord } from './types';
 
 export interface Store {
   kind: 'postgres' | 'file';
@@ -35,6 +35,11 @@ export interface Store {
   /** Small server settings (e.g. the Web Push keys). setKv keeps an existing value and returns the stored one. */
   getKv(key: string): Promise<string | null>;
   setKvOnce(key: string, value: string): Promise<string>;
+  /** Premium payments reported by shops (newest first). Without shopId: all shops. */
+  addPayment(p: PaymentRequest): Promise<void>;
+  listPayments(shopId?: string): Promise<PaymentRequest[]>;
+  getPayment(id: string): Promise<PaymentRequest | null>;
+  updatePayment(id: string, patch: Partial<PaymentRequest>): Promise<PaymentRequest | null>;
 }
 
 export interface PushSub {
@@ -50,6 +55,7 @@ interface FileShape {
   joins?: Record<string, JoinRequest[]>;
   push?: Record<string, PushSub[]>;
   kv?: Record<string, string>;
+  payments?: PaymentRequest[];
 }
 
 class FileStore implements Store {
@@ -118,7 +124,29 @@ class FileStore implements Store {
       delete s.shops[id];
       delete s.data[id];
       if (s.joins) delete s.joins[id];
+      if (s.payments) s.payments = s.payments.filter((p) => p.shop_id !== id);
     });
+  }
+  async addPayment(p: PaymentRequest) {
+    await this.write((s) => {
+      (s.payments ??= []).push(p);
+    });
+  }
+  async listPayments(shopId?: string) {
+    return (this.load().payments ?? []).filter((p) => !shopId || p.shop_id === shopId).sort((a, b) => b.created_at.localeCompare(a.created_at));
+  }
+  async getPayment(id: string) {
+    return (this.load().payments ?? []).find((p) => p.id === id) ?? null;
+  }
+  async updatePayment(id: string, patch: Partial<PaymentRequest>) {
+    let out: PaymentRequest | null = null;
+    await this.write((s) => {
+      const i = (s.payments ?? []).findIndex((p) => p.id === id);
+      if (i < 0) return;
+      s.payments![i] = { ...s.payments![i], ...patch, id };
+      out = s.payments![i];
+    });
+    return out;
   }
   async getData(id: string) {
     return this.load().data[id] ?? null;
@@ -196,7 +224,7 @@ type PgPool = {
 
 const COLUMNS = [
   'id', 'email', 'password_hash', 'name', 'owner', 'phone', 'upi_id', 'status', 'plan', 'admin_notes',
-  'created_at', 'updated_at', 'last_sync_at', 'stats',
+  'created_at', 'updated_at', 'last_sync_at', 'stats', 'trial_ends_at', 'premium_until',
 ] as const;
 
 function rowToShop(r: Record<string, unknown>): ShopRecord {
@@ -216,6 +244,8 @@ function rowToShop(r: Record<string, unknown>): ShopRecord {
     updated_at: iso(r.updated_at) ?? new Date().toISOString(),
     last_sync_at: iso(r.last_sync_at),
     stats: (r.stats as ShopRecord['stats']) ?? null,
+    trial_ends_at: iso(r.trial_ends_at),
+    premium_until: iso(r.premium_until),
   };
 }
 
@@ -255,6 +285,17 @@ class PgStore implements Store {
       )
       .then(() => this.pool.query('CREATE INDEX IF NOT EXISTS ds_join_requests_shop ON ds_join_requests (shop_id, created_at DESC)'))
       .then(() => this.pool.query('ALTER TABLE ds_join_requests ADD COLUMN IF NOT EXISTS claimed_at timestamptz'))
+      .then(() => this.pool.query('ALTER TABLE ds_shops ADD COLUMN IF NOT EXISTS trial_ends_at timestamptz'))
+      .then(() => this.pool.query('ALTER TABLE ds_shops ADD COLUMN IF NOT EXISTS premium_until timestamptz'))
+      .then(() =>
+        this.pool.query(`
+          CREATE TABLE IF NOT EXISTS ds_payments (
+            id text PRIMARY KEY,
+            shop_id text NOT NULL REFERENCES ds_shops(id) ON DELETE CASCADE,
+            created_at timestamptz NOT NULL DEFAULT now(),
+            body jsonb NOT NULL
+          )`),
+      )
       .then(() => this.pool.query('CREATE TABLE IF NOT EXISTS ds_kv (key text PRIMARY KEY, value text NOT NULL)'))
       .then(() =>
         this.pool.query(`
@@ -357,6 +398,26 @@ class PgStore implements Store {
   }
   async deletePushSub(endpoint: string) {
     await this.q('DELETE FROM ds_push_subs WHERE endpoint = $1', [endpoint]);
+  }
+  async addPayment(p: PaymentRequest) {
+    await this.q('INSERT INTO ds_payments (id, shop_id, created_at, body) VALUES ($1, $2, $3, $4)', [p.id, p.shop_id, p.created_at, JSON.stringify(p)]);
+  }
+  async listPayments(shopId?: string) {
+    const rows = shopId
+      ? await this.q('SELECT body FROM ds_payments WHERE shop_id = $1 ORDER BY created_at DESC LIMIT 100', [shopId])
+      : await this.q('SELECT body FROM ds_payments ORDER BY created_at DESC LIMIT 500');
+    return rows.map((r) => r.body as PaymentRequest);
+  }
+  async getPayment(id: string) {
+    const rows = await this.q('SELECT body FROM ds_payments WHERE id = $1', [id]);
+    return (rows[0]?.body as PaymentRequest | undefined) ?? null;
+  }
+  async updatePayment(id: string, patch: Partial<PaymentRequest>) {
+    const cur = await this.getPayment(id);
+    if (!cur) return null;
+    const next = { ...cur, ...patch, id };
+    await this.q('UPDATE ds_payments SET body = $2 WHERE id = $1', [id, JSON.stringify(next)]);
+    return next;
   }
 }
 
