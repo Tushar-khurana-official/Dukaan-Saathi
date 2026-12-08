@@ -21,7 +21,7 @@ const AVATAR_COLORS = [
 ];
 
 export type NewTransaction = Pick<Transaction, 'customer_id' | 'type' | 'amount_paise' | 'note' | 'source'> &
-  Partial<Pick<Transaction, 'book' | 'category' | 'bill_id' | 'confirmed_at' | 'items'>>;
+  Partial<Pick<Transaction, 'book' | 'category' | 'bill_id' | 'confirmed_at' | 'items' | 'reward'>>;
 export type NewCustomer = Pick<Customer, 'name' | 'phone' | 'note' | 'consent_given_at'> &
   Partial<Pick<Customer, 'email' | 'source' | 'marketing_opt_in' | 'receipts_opt_in'>>;
 

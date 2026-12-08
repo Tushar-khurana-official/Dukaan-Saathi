@@ -104,12 +104,12 @@ export const PremiumScreen: React.FC<{
     : null;
 
   const features = [
-    L('Awaaz se udhaar / jama, AI ke saath', 'Voice entries for credit / payments, with AI', 'आवाज़ से उधार / जमा, AI के साथ'),
-    L('GST bill, PDF aur WhatsApp par bhejna', 'GST bills, PDF and WhatsApp sharing', 'GST बिल, PDF और WhatsApp पर भेजना'),
-    L('Smart stock: ginti, expiry, kab khatam hoga, order list', 'Smart stock: counts, expiry, run-out days, order list', 'स्मार्ट स्टॉक: गिनती, एक्सपायरी, कब ख़त्म होगा, ऑर्डर लिस्ट'),
-    L('UPI reminders, QR khata, grahak statement', 'UPI reminders, QR khata, customer statements', 'UPI रिमाइंडर, QR खाता, ग्राहक स्टेटमेंट'),
-    L('Har phone par sync, Excel report', 'Sync on every phone, Excel reports', 'हर फ़ोन पर सिंक, Excel रिपोर्ट'),
+    L('💬 WhatsApp Saathi: WhatsApp se likh/bolkar khata, app khole bina', '💬 WhatsApp Saathi: run the khata from WhatsApp, no app needed', '💬 व्हाट्सऐप साथी: व्हाट्सऐप से लिखकर/बोलकर खाता, ऐप खोले बिना'),
+    L('🌙 Roz raat 9 baje WhatsApp par report + kal ka kaam', '🌙 Nightly 9 pm WhatsApp report + tomorrow\'s to-do', '🌙 रोज़ रात 9 बजे व्हाट्सऐप पर रिपोर्ट + कल का काम'),
+    L('🎤 Awaaz se entry (AI) aur 📷 shelf photo se stock check', '🎤 Voice entries (AI) and 📷 shelf-photo stock check', '🎤 आवाज़ से एंट्री (AI) और 📷 शेल्फ़ फ़ोटो से स्टॉक जाँच'),
+    L('🛒 AI festival stock plan aur WhatsApp bulk campaign', '🛒 AI festival stock plan and WhatsApp bulk campaigns', '🛒 AI त्योहार स्टॉक प्लान और व्हाट्सऐप बल्क कैंपेन'),
   ];
+  const freeList = L('Free hamesha: khata, UPI reminder, bill, stock ginti, alerts, supplier hisaab, report (app mein)', 'Always free: khata, UPI reminders, bills, stock counts, alerts, supplier dues, in-app report', 'हमेशा फ़्री: खाता, UPI रिमाइंडर, बिल, स्टॉक गिनती, अलर्ट, सप्लायर हिसाब, रिपोर्ट (ऐप में)');
 
   const statusChip = (p: PaymentRequest) =>
     p.status === 'approved' ? (
@@ -130,7 +130,7 @@ export const PremiumScreen: React.FC<{
         )}
         <div className="flex items-center gap-2 text-wa font-black text-xs uppercase tracking-wider">
           {locked ? <Lock className="w-4 h-4" /> : <Crown className="w-4 h-4" />}
-          {access?.state === 'premium' ? L('Premium chalu hai', 'Premium is on', 'प्रीमियम चालू है') : locked ? L('Free trial khatam', 'Free trial ended', 'फ़्री ट्रायल ख़त्म') : L('Free trial', 'Free trial', 'फ़्री ट्रायल')}
+          {access?.state === 'premium' ? L('Premium chalu hai', 'Premium is on', 'प्रीमियम चालू है') : access?.state === 'expired' ? L('Free plan', 'Free plan', 'फ़्री प्लान') : L('Free trial', 'Free trial', 'फ़्री ट्रायल')}
         </div>
         <h1 className="text-xl font-black mt-1">{shop.name}</h1>
         <p className="text-xs text-emerald-100 mt-1">
@@ -141,9 +141,9 @@ export const PremiumScreen: React.FC<{
             : access?.state === 'trial'
               ? L(`Trial ke ${access.days_left} din baaki (${date(access.trial_ends_at)} tak)`, `${access.days_left} day(s) of trial left (until ${date(access.trial_ends_at)})`, `ट्रायल के ${access.days_left} दिन बाकी (${date(access.trial_ends_at)} तक)`)
               : L(
-                  'Aapka saara data surakshit hai. Premium lete hi sab wapas khul jayega.',
-                  'All your data is safe. Everything opens again as soon as premium is on.',
-                  'आपका सारा डेटा सुरक्षित है। प्रीमियम लेते ही सब वापस खुल जाएगा।',
+                  'Khata, reminder aur bill free chalte rahenge. Premium se AI aur WhatsApp wale features khulte hain.',
+                  'Khata, reminders and bills stay free. Premium unlocks the AI and WhatsApp features.',
+                  'खाता, रिमाइंडर और बिल फ़्री चलते रहेंगे। प्रीमियम से AI और व्हाट्सऐप वाले फ़ीचर खुलते हैं।',
                 )}
         </p>
         <ul className="mt-3 space-y-1">
@@ -151,6 +151,7 @@ export const PremiumScreen: React.FC<{
             <li key={f} className="text-xs flex gap-2"><CheckCircle2 className="w-4 h-4 text-wa shrink-0" /> {f}</li>
           ))}
         </ul>
+        <p className="mt-3 text-[11px] text-emerald-100/90 border-t border-white/15 pt-2">✓ {freeList}</p>
       </div>
 
       {pending ? (

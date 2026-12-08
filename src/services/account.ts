@@ -89,6 +89,20 @@ async function call<T>(method: string, url: string, body?: unknown): Promise<T> 
   return json as T;
 }
 
+export interface WaStatus {
+  enabled: boolean;
+  bot_number: string;
+  link: { phone: string; linked_at: string; report: boolean } | null;
+  report_template: boolean;
+}
+
+export const waApi = {
+  status: () => call<WaStatus>('GET', '/api/shop/whatsapp'),
+  code: () => call<{ code: string; expires_at: string; bot_number: string; url: string }>('POST', '/api/shop/whatsapp/code', {}),
+  setReport: (on: boolean) => call<{ ok: boolean }>('POST', '/api/shop/whatsapp/report', { on }),
+  unlink: () => call<{ ok: boolean }>('POST', '/api/shop/whatsapp/unlink', {}),
+};
+
 export const account = {
   me: () => call<Me>('GET', '/api/auth/me'),
   login: (email: string, password: string) => call<Me>('POST', '/api/auth/login', { email, password }),

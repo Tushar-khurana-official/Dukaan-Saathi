@@ -4,7 +4,7 @@
  * the result says so (null / coverage) and the dashboard shows a hint instead of a number.
  */
 import type { Bill, Product, Transaction } from '../types';
-import { isBusiness } from './ledger';
+import { isBusiness } from './ledger.js';
 
 export interface Range {
   from: Date;

@@ -37,7 +37,8 @@ import { formatPaise } from '../../lib/money';
 import { preparePhoto } from '../../lib/image';
 import { marginPct } from '../../lib/margin';
 import { mergeDetections, type ShelfDetection } from '../../lib/shelf';
-import { DEFAULT_MIN_QTY, findByBarcode, isCounted, khataSales, rateListText, stockInsights } from '../../lib/stockIntel';
+import { DEFAULT_MIN_QTY, findByBarcode, isCounted, khataSales, rateListText, stockInsights, supplierDues } from '../../lib/stockIntel';
+import { parseRupeeInput } from '../../lib/money';
 import { QtyStepper } from './QtyStepper';
 
 interface StockScreenProps {
@@ -63,7 +64,8 @@ interface StockScreenProps {
   onExportReorderCsv: () => string;
   orders: PurchaseOrder[];
   onMarkSupplierOrdered: (supplier: string) => void;
-  onMarkSupplierReceived: (supplier: string) => void;
+  onMarkSupplierReceived: (supplier: string, amountPaise?: number) => void;
+  onPaySupplier?: (supplier: string, amountPaise: number) => void;
   onRepeatOrder: (orderId: string) => void;
   onSetSupplierPhone: (supplier: string, phone: string) => void;
 }
@@ -93,6 +95,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   orders,
   onMarkSupplierOrdered,
   onMarkSupplierReceived,
+  onPaySupplier,
   onRepeatOrder,
   onSetSupplierPhone,
 }) => {
@@ -131,6 +134,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   /** Sales = bills + khata entries with products. */
   const sales = useMemo(() => [...bills, ...khataSales(transactions)], [bills, transactions]);
   const insights = useMemo(() => stockInsights(catalog, sales), [catalog, sales]);
+  const dues = useMemo(() => supplierDues(orders), [orders]);
   const insightOf = useMemo(() => new Map(insights.map((i) => [i.product.id, i])), [insights]);
 
   const counts = {
@@ -793,7 +797,17 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                           </button>
                           <button
                             onClick={() => {
-                              if (confirm(L(`${supplier} ka maal aa gaya? Ginti wale items mein maal jud jayega, baaki "Stock OK" ho jayenge.`, `Goods from ${supplier} arrived? Counted items go up by the ordered quantity, others become "In stock".`, `${supplier} का माल आ गया? गिनती वाले आइटम में माल जुड़ जाएगा, बाकी "स्टॉक ठीक" हो जाएँगे।`))) onMarkSupplierReceived(supplier);
+                              const v = prompt(
+                                L(
+                                  `${supplier} ka maal aa gaya? Ginti wale items mein maal jud jayega.\n\nSupplier ka bill kitne ka hai (₹)? Yeh "paisa dena" mein likha jayega. Khaali chhodein to sirf stock badhega.`,
+                                  `Goods from ${supplier} arrived? Counted items go up by the ordered quantity.\n\nSupplier's bill amount (₹)? It is added to "to pay". Leave empty to only add stock.`,
+                                  `${supplier} का माल आ गया? गिनती वाले आइटम में माल जुड़ जाएगा।\n\nसप्लायर का बिल कितने का है (₹)? यह "पैसा देना" में लिखा जाएगा। ख़ाली छोड़ें तो सिर्फ़ स्टॉक बढ़ेगा।`,
+                                ),
+                                total ? String(Math.round(total / 100)) : '',
+                              );
+                              if (v === null) return;
+                              const amt = parseRupeeInput(v);
+                              onMarkSupplierReceived(supplier, amt && amt > 0 ? amt : undefined);
                             }}
                             className="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-white border border-emerald-300 text-brand-900 font-bold text-xs"
                           >
@@ -853,6 +867,41 @@ export const StockScreen: React.FC<StockScreenProps> = ({
             </div>
           )}
 
+          {dues.some((d) => d.due_paise > 0) && (
+            <div className="pt-3 border-t border-line space-y-2">
+              <div className="flex items-center justify-between">
+                <h4 className="text-xs font-bold text-ink uppercase tracking-wider">{L('Supplier ko paisa dena', 'To pay suppliers', 'सप्लायर को पैसा देना')}</h4>
+                <span className="text-sm font-black text-rose-600">{formatPaise(dues.reduce((s, d) => s + d.due_paise, 0))}</span>
+              </div>
+              {dues
+                .filter((d) => d.due_paise > 0)
+                .map((d) => (
+                  <div key={d.supplier} className="p-3 rounded-xl bg-rose-50/60 border border-rose-100 flex items-center justify-between gap-2 text-xs">
+                    <div className="min-w-0">
+                      <p className="font-bold text-ink truncate">{d.supplier}</p>
+                      <p className="text-[10px] text-muted">
+                        {L('Kul bill', 'Billed', 'कुल बिल')} {formatPaise(d.billed_paise)}
+                        {d.oldest ? ` • ${L('sabse purana', 'oldest', 'सबसे पुराना')} ${dateFmt(d.oldest)}` : ''}
+                      </p>
+                    </div>
+                    <span className="font-black text-rose-600 tabular-nums">{formatPaise(d.due_paise)}</span>
+                    {onPaySupplier && (
+                      <button
+                        onClick={() => {
+                          const v = prompt(L(`${d.supplier} ko kitna diya (₹)?`, `How much did you pay ${d.supplier} (₹)?`, `${d.supplier} को कितना दिया (₹)?`), String(Math.round(d.due_paise / 100)));
+                          const amt = v === null ? null : parseRupeeInput(v);
+                          if (amt && amt > 0) onPaySupplier(d.supplier, Math.min(amt, d.due_paise));
+                        }}
+                        className="px-2.5 py-1.5 rounded-lg bg-brand-900 text-white text-[11px] font-black whitespace-nowrap"
+                      >
+                        {L('Paisa diya', 'Paid', 'पैसा दिया')}
+                      </button>
+                    )}
+                  </div>
+                ))}
+            </div>
+          )}
+
           {orders.length > 0 && (
             <div className="pt-3 border-t border-line">
               <h4 className="text-xs font-bold text-ink uppercase tracking-wider mb-2">{L(`Pichle orders (${orders.length})`, `Past orders (${orders.length})`, `पिछले ऑर्डर (${orders.length})`)}</h4>
@@ -867,6 +916,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       <p className="text-[10px] text-gray-500">
                         {L('Bheja', 'Sent', 'भेजा')} {dateFmt(o.ordered_at)}
                         {o.received_at ? ` • ${L('Aaya', 'Received', 'आया')} ${dateFmt(o.received_at)}` : ''}
+                        {o.amount_paise ? ` • ${L('Bill', 'Bill', 'बिल')} ${formatPaise(o.amount_paise)}${(o.paid_paise ?? 0) >= o.amount_paise ? ` ✓ ${L('chukta', 'paid', 'चुकता')}` : ` • ${L('baaki', 'due', 'बाकी')} ${formatPaise(o.amount_paise - (o.paid_paise ?? 0))}`}` : ''}
                       </p>
                     </div>
                     <button onClick={() => onRepeatOrder(o.id)} className="px-3 py-1.5 rounded-lg bg-white border border-line-strong font-bold text-brand shrink-0">

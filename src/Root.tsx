@@ -106,8 +106,15 @@ function cachedShop(): PublicShop | null {
   }
 }
 
-/** Trial over without premium (the server decides; offline, the cached dates are used). */
-function isLocked(shop: PublicShop): boolean {
+/**
+ * The app itself is never locked any more: after the trial a shop moves to the free plan (khata, reminders,
+ * bills). Only premium features ask for premium. Kept for reference by older cached sessions.
+ */
+function isLocked(_shop: PublicShop): boolean {
+  return false;
+}
+// eslint-disable-next-line @typescript-eslint/no-unused-vars
+function premiumOver(shop: PublicShop): boolean {
   const access = shop.access ?? computeAccess({ status: shop.status, created_at: shop.created_at, trial_ends_at: shop.trial_ends_at, premium_until: shop.premium_until });
   if (!shop.access) return !access.allowed;
   // A cached copy can be stale: re-check its dates against today's clock.

@@ -11,7 +11,7 @@ import type { Product, ShopProfile } from '../../types';
 import type { SaleItems } from '../../lib/stockIntel';
 import { formatPaise } from '../../lib/money';
 import { expiryStats, expiryTime } from '../../lib/businessKpi';
-import { COVER_DAYS, expiryAtRisk, isCounted, ItemInsight, stockInsights, stockValue } from '../../lib/stockIntel';
+import { COVER_DAYS, expiryAtRisk, expiryDiscount, isCounted, ItemInsight, stockInsights, stockValue } from '../../lib/stockIntel';
 import { createWhatsAppShareUrl } from '../../lib/reminders';
 import { createWhatsAppUrl } from '../../utils/whatsapp';
 import type { Translate } from '../../lib/i18n';
@@ -284,12 +284,38 @@ export const StockHealth: React.FC<Props> = ({ profile, catalog, bills, showExpi
                       {items.map((p) => {
                         const t = expiryTime(p.expiry_date!) ?? 0;
                         const days = Math.floor((t - Date.now()) / 86_400_000);
+                        const disc = expiryDiscount(p, days);
+                        const offer =
+                          disc && disc.pct > 0
+                            ? L(
+                                `🎉 ${profile.name} mein offer: ${p.name} par ${disc.pct}% chhoot${disc.price_paise ? ` — sirf ${formatPaise(disc.price_paise)}` : ''}! Jaldi aaiye, stock seemit hai.`,
+                                `🎉 Offer at ${profile.name}: ${disc.pct}% off on ${p.name}${disc.price_paise ? ` — only ${formatPaise(disc.price_paise)}` : ''}! Limited stock.`,
+                                `🎉 ${profile.name} में ऑफ़र: ${p.name} पर ${disc.pct}% छूट${disc.price_paise ? ` — सिर्फ़ ${formatPaise(disc.price_paise)}` : ''}! जल्दी आइए, स्टॉक सीमित है।`,
+                              )
+                            : null;
                         return (
-                          <li key={p.id} className="flex items-center justify-between gap-2 text-[11px]">
-                            <button onClick={() => onEdit(p)} className="truncate text-left text-ink">{p.name}</button>
-                            <span className={`ds-chip shrink-0 ${days < 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
-                              {days < 0 ? L('Expire ho gaya', 'Expired', 'एक्सपायर') : L(`${days} din`, `${days} days`, `${days} दिन`)} • {p.expiry_date}
-                            </span>
+                          <li key={p.id} className="text-[11px] space-y-1">
+                            <div className="flex items-center justify-between gap-2">
+                              <button onClick={() => onEdit(p)} className="truncate text-left text-ink">{p.name}</button>
+                              <span className={`ds-chip shrink-0 ${days < 0 ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-800'}`}>
+                                {days < 0 ? L('Expire ho gaya', 'Expired', 'एक्सपायर') : L(`${days} din`, `${days} days`, `${days} दिन`)} • {p.expiry_date}
+                              </span>
+                            </div>
+                            {disc === null ? (
+                              <p className="text-red-700 font-bold">{L('↩️ Bechein nahi — supplier ko wapas karein.', '↩️ Do not sell — return it to the supplier.', '↩️ बेचें नहीं — सप्लायर को वापस करें।')}</p>
+                            ) : disc.pct > 0 ? (
+                              <div className="flex items-center justify-between gap-2 p-1.5 rounded-lg bg-white border border-amber-200">
+                                <span className="text-amber-900">
+                                  💡 {L(`${disc.pct}% discount par nikaal dein`, `Sell at ${disc.pct}% off`, `${disc.pct}% डिस्काउंट पर निकाल दें`)}
+                                  {disc.price_paise ? <b> → {formatPaise(disc.price_paise)}</b> : null}
+                                </span>
+                                {offer && (
+                                  <a href={createWhatsAppShareUrl(offer)} target="_blank" rel="noreferrer" className="px-2 py-1 rounded-md bg-wa text-brand-900 font-black whitespace-nowrap">
+                                    {L('Offer bhejein', 'Share offer', 'ऑफ़र भेजें')}
+                                  </a>
+                                )}
+                              </div>
+                            ) : null}
                           </li>
                         );
                       })}

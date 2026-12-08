@@ -6,7 +6,7 @@
  * shelf photo). Once an item has a count, bills reduce it automatically and the status follows the count.
  */
 import type { BillItem, Bill, Product, StockStatus, Transaction } from '../types';
-import { expiryTime } from './businessKpi';
+import { expiryTime } from './businessKpi.js';
 
 const DAY = 86_400_000;
 const nameKey = (s: string) => `n:${s.toLowerCase().trim()}`;
@@ -82,7 +82,7 @@ export type SaleItems = { date: string; cancelled?: boolean; items: Pick<BillIte
 /** Khata entries with products, as sales (so "sold in 30 days", speed and reorder include them). */
 export function khataSales(transactions: Pick<Transaction, 'type' | 'confirmed_at' | 'items' | 'bill_id'>[]): SaleItems[] {
   return transactions
-    .filter((t) => t.type === 'credit' && !t.bill_id && t.items?.length)
+    .filter((t) => (t.type === 'credit' || t.type === 'sale') && !t.bill_id && t.items?.length)
     .map((t) => ({ date: t.confirmed_at, items: t.items! }));
 }
 
@@ -255,4 +255,41 @@ export function checkStockAlerts(
     next[p.id] = level;
   }
   return { due, levels: next };
+}
+
+/* ------------------------------ supplier hisaab ------------------------------ */
+
+/** What the shop still owes each supplier (from received orders with a bill amount). */
+export function supplierDues(orders: Array<Pick<import('../types').PurchaseOrder, 'supplier_name' | 'supplier_phone' | 'amount_paise' | 'paid_paise' | 'received_at'>>) {
+  const map = new Map<string, { supplier: string; phone: string; due_paise: number; billed_paise: number; oldest: string | null }>();
+  for (const o of orders) {
+    if (!o.amount_paise) continue;
+    const due = o.amount_paise - (o.paid_paise ?? 0);
+    const e = map.get(o.supplier_name) ?? { supplier: o.supplier_name, phone: o.supplier_phone, due_paise: 0, billed_paise: 0, oldest: null };
+    e.billed_paise += o.amount_paise;
+    if (due > 0) {
+      e.due_paise += due;
+      if (o.received_at && (!e.oldest || o.received_at < e.oldest)) e.oldest = o.received_at;
+    }
+    map.set(o.supplier_name, e);
+  }
+  return [...map.values()].sort((a, b) => b.due_paise - a.due_paise);
+}
+
+/**
+ * Discount to clear stock before it expires: deeper as the date comes closer, never below the purchase rate
+ * when it is known. Expired stock is not sold (null = return it to the supplier).
+ */
+export function expiryDiscount(p: Pick<Product, 'price_paise' | 'mrp_paise' | 'cost_paise'>, daysLeft: number): { pct: number; price_paise: number | null } | null {
+  if (daysLeft < 0) return null;
+  let pct = daysLeft <= 15 ? 25 : daysLeft <= 30 ? 15 : daysLeft <= 60 ? 10 : 0;
+  if (!pct) return { pct: 0, price_paise: null };
+  const rate = p.price_paise ?? p.mrp_paise;
+  if (!rate) return { pct, price_paise: null };
+  if (p.cost_paise && p.cost_paise < rate) {
+    // Keep at least the purchase price: cap the discount there.
+    const maxPct = Math.floor(((rate - p.cost_paise) * 100) / rate);
+    pct = Math.max(0, Math.min(pct, maxPct));
+  }
+  return { pct, price_paise: Math.round((rate * (100 - pct)) / 100) };
 }

@@ -20,6 +20,8 @@ export interface LedgerTx {
   note?: string;
   book?: 'business' | 'self';
   category?: string;
+  /** Paid with reward points, not cash. */
+  reward?: boolean;
 }
 
 export interface CustomerBalance {
@@ -92,7 +94,7 @@ export function summarizeRange(transactions: LedgerTx[], from: Date, to: Date): 
     summary.transaction_count++;
     if (tx.type === 'sale') summary.sales_paise += tx.amount_paise;
     else if (tx.type === 'credit') summary.credit_given_paise += tx.amount_paise;
-    else if (tx.type === 'payment') summary.recovered_paise += tx.amount_paise;
+    else if (tx.type === 'payment' && !tx.reward) summary.recovered_paise += tx.amount_paise;
     else if (tx.type === 'expense') summary.expenses_paise += tx.amount_paise;
   }
   return summary;

@@ -1,8 +1,23 @@
 # Dukaan Saathi
 
-A WhatsApp-style web app for small Indian kirana shops. The owner records udhaar (credit), payments and sales by
-voice or text in Hindi, English or Hinglish, sends UPI payment reminders through WhatsApp, checks shelf gaps
-from a photo, and sees a simple daily dashboard.
+> **Dukaan Saathi is a digital assistant for small Indian shops.** It replaces the paper khata and the guesswork
+> about stock with one simple phone app that speaks Hinglish, Hindi or English.
+
+## About
+
+Most kirana stores, medical shops and small businesses in India still run on a paper notebook: who owes how much,
+what was sold and what needs ordering. Dukaan Saathi puts all of that on the owner's phone:
+
+- **Khata (udhaar book):** credit and payments by voice or text, with the products each customer took.
+  Customers can open their own account by scanning the shop's QR code.
+- **Payment collection:** WhatsApp reminders with a UPI link and QR code, plus a trust score for each customer.
+- **Stock that keeps itself up to date:** every bill and khata entry takes items off the shelf. The owner gets an
+  alert at 5 units and at every lower count, and shelf photos and barcodes help add products.
+- **GST bills, expenses and a daily dashboard** with the numbers that matter to a small shop.
+- **A personal space** for the owner's own household money, kept separate from the shop's books.
+
+It is a paid app: every new shop gets a 2-day free trial, then pays by UPI to unlock premium. An admin panel
+approves shops and payments, and it never shows customers' personal data.
 
 **Status:** a working prototype following *Dukaan Saathi: App Build Spec* (10 Nov 2026). Phase 1 is done in
 code; from Phase 2 there is now email login, per-shop data on the server and an admin dashboard (built on
@@ -168,6 +183,10 @@ The API runs as one Vercel function (`api/index.ts`, routed by `vercel.json`); t
    - `GEMINI_API_KEY` — needed for voice notes and shelf photos
    - `PREMIUM_UPI_ID` — UPI ID that receives premium payments; `SUPPORT_WHATSAPP` — 10-digit help number
    - optional: `TRIAL_DAYS` (default 2), `PREMIUM_PRICE_MONTHLY` (299), `PREMIUM_PRICE_YEARLY` (2499)
+   - WhatsApp Saathi: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+     `WHATSAPP_BOT_NUMBER`, `CRON_SECRET`; optional `WHATSAPP_REPORT_TEMPLATE`, `WHATSAPP_REPORT_LANG`
+     (see `.env.example`). In the Meta app set the webhook to `https://<your-site>/api/whatsapp/webhook`.
+     The 9 pm report runs from Vercel Cron (`vercel.json`, 15:30 UTC).
 3. Open `https://<your-site>/admin`, log in, and create vendors (or let shops sign up).
 
 Without `DATABASE_URL` the API still runs but stores data in `/tmp`, which Vercel wipes; the admin dashboard

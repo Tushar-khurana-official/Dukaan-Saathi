@@ -40,6 +40,7 @@ import { businessInfo } from '../../lib/business';
 import { ActionId, businessUi, KpiId, Tri } from '../../lib/businessUi';
 import { clientStats, daysToCollect, deadStock, expiryStats, grossProfit, lapsedClients, orderStats, topItem } from '../../lib/businessKpi';
 import { expiryAtRisk, sellThrough, stockValue } from '../../lib/stockIntel';
+import { DailyReportCard } from './DailyReportCard';
 
 type Period = 'today' | '7d' | '30d';
 
@@ -67,6 +68,9 @@ interface HomeDashboardProps {
   onNavigate: (tab: any) => void;
   onOpenQuickVoice: () => void;
   onOpenAddCustomer: () => void;
+  /** Open the WhatsApp Saathi settings (bot + 9 pm report). */
+  onSetupWhatsApp?: () => void;
+  reportAutoOn?: boolean;
 }
 
 export const HomeDashboard: React.FC<HomeDashboardProps> = ({
@@ -88,6 +92,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onNavigate,
   onOpenQuickVoice,
   onOpenAddCustomer,
+  onSetupWhatsApp,
+  reportAutoOn,
+  customers,
 }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [period, setPeriod] = useState<Period>('today');
@@ -525,6 +532,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </button>
         ))}
       </section>
+
+      <DailyReportCard profile={profile} customers={customers} transactions={transactions} catalog={catalog} autoOn={reportAutoOn} onSetupAuto={onSetupWhatsApp} />
 
       {/* Quick actions */}
       <section className={`grid gap-2.5 ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>

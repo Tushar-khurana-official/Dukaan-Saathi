@@ -29,6 +29,7 @@ import {
 import { PageHeader } from '../ui';
 import { Bill, Book, Customer, Language, Product, ReminderLog, ShopProfile, Transaction, TxItem } from '../../types';
 import { ProductPicker, itemsTotal } from './ProductPicker';
+import { rewardState } from '../../lib/rewards';
 import { ExpenseBook } from './ExpenseBook';
 import { ExcelExportButton } from '../common/ExcelExportButton';
 import type { NewCustomer, NewTransaction } from '../../hooks/useLedger';
@@ -330,7 +331,9 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
       tone: profile.reminder_settings.default_tone,
       origin: window.location.origin,
       customTemplate: profile.reminder_settings.use_custom ? profile.reminder_settings.custom_template : null,
-    });
+    }) + (profile.rewards?.on
+      ? '\n\n' + pick(profile.reminder_settings.language, `🎁 ${profile.rewards.days} din ke andar chukaane par ${profile.rewards.pct}% inaam milta hai!`, `🎁 Pay within ${profile.rewards.days} days and get ${profile.rewards.pct}% back as a reward!`, `🎁 ${profile.rewards.days} दिन के अंदर चुकाने पर ${profile.rewards.pct}% इनाम मिलता है!`)
+      : '');
     const url =
       (selectedCustomer.phone && selectedCustomer.consent_given_at && createWhatsAppUrl(selectedCustomer.phone, text)) ||
       createWhatsAppShareUrl(text);
@@ -356,6 +359,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
   const bharosa = useMemo(() => {
     return calculateBharosaScore(selectedTxHistory);
   }, [selectedTxHistory]);
+  const reward = useMemo(() => rewardState(selectedTxHistory, profile.rewards), [selectedTxHistory, profile.rewards]);
 
   const overdue = useMemo(() => {
     return getOverdueSeverity(selectedInfo?.lastTxDate, selectedBalance);
@@ -689,6 +693,32 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
                   <p className="text-[10px] text-gray-500 mt-1">{L('Score', 'Score', 'स्कोर')}: {bharosa.score}/100</p>
                 </div>
               </div>
+
+              {profile.rewards?.on && (reward.earned_paise > 0 || selectedBalance > 0) && (
+                <div className="flex items-center gap-3 p-3 rounded-2xl bg-gradient-to-r from-amber-50 to-white border border-amber-200">
+                  <span className="text-2xl">🎁</span>
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-black text-amber-900">
+                      {L(`Inaam: ${formatPaise(reward.points_paise)}`, `Rewards: ${formatPaise(reward.points_paise)}`, `इनाम: ${formatPaise(reward.points_paise)}`)}
+                    </p>
+                    <p className="text-[10px] text-amber-800/80">
+                      {L(`${profile.rewards.days} din mein chukaane par ${profile.rewards.pct}% • ab tak ${formatPaise(reward.earned_paise)} kamaya`, `${profile.rewards.pct}% for paying within ${profile.rewards.days} days • ${formatPaise(reward.earned_paise)} earned so far`, `${profile.rewards.days} दिन में चुकाने पर ${profile.rewards.pct}% • अब तक ${formatPaise(reward.earned_paise)} कमाया`)}
+                    </p>
+                  </div>
+                  {reward.points_paise > 0 && selectedBalance > 0 && (
+                    <button
+                      onClick={() => {
+                        const use = Math.min(reward.points_paise, selectedBalance);
+                        if (!confirm(L(`${formatPaise(use)} inaam baaki mein se kaat dein?`, `Use ${formatPaise(use)} of rewards against the balance?`, `${formatPaise(use)} इनाम बाकी में से काट दें?`))) return;
+                        onAddTransaction({ customer_id: selectedCustomer.id, type: 'payment', amount_paise: use, note: L('Inaam (reward) se', 'Paid with rewards', 'इनाम से'), source: 'manual', reward: true });
+                      }}
+                      className="px-3 py-1.5 rounded-lg bg-amber-500 text-white text-[11px] font-black whitespace-nowrap"
+                    >
+                      {L('Use karein', 'Use', 'इस्तेमाल करें')}
+                    </button>
+                  )}
+                </div>
+              )}
 
               {/* Action Buttons Row */}
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
