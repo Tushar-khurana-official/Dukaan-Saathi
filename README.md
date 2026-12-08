@@ -1,8 +1,23 @@
 # Dukaan Saathi
 
-A WhatsApp-style web app for small Indian kirana shops. The owner records udhaar (credit), payments and sales by
-voice or text in Hindi, English or Hinglish, sends UPI payment reminders through WhatsApp, checks shelf gaps
-from a photo, and sees a simple daily dashboard.
+> **Dukaan Saathi is a digital assistant for small Indian shops.** It replaces the paper khata and the guesswork
+> about stock with one simple phone app that speaks Hinglish, Hindi or English.
+
+## About
+
+Most kirana stores, medical shops and small businesses in India still run on a paper notebook: who owes how much,
+what was sold and what needs ordering. Dukaan Saathi puts all of that on the owner's phone:
+
+- **Khata (udhaar book):** credit and payments by voice or text, with the products each customer took.
+  Customers can open their own account by scanning the shop's QR code.
+- **Payment collection:** WhatsApp reminders with a UPI link and QR code, plus a trust score for each customer.
+- **Stock that keeps itself up to date:** every bill and khata entry takes items off the shelf. The owner gets an
+  alert at 5 units and at every lower count, and shelf photos and barcodes help add products.
+- **GST bills, expenses and a daily dashboard** with the numbers that matter to a small shop.
+- **A personal space** for the owner's own household money, kept separate from the shop's books.
+
+It is a paid app: every new shop gets a 2-day free trial, then pays by UPI to unlock premium. An admin panel
+approves shops and payments, and it never shows customers' personal data.
 
 **Status:** a working prototype following *Dukaan Saathi: App Build Spec* (10 Nov 2026). Phase 1 is done in
 code; from Phase 2 there is now email login, per-shop data on the server and an admin dashboard (built on
