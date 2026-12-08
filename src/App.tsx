@@ -1,5 +1,5 @@
 import { LangProvider, pick } from './lib/i18n';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { businessInfo, rememberLang } from './lib/business';
 import { businessUi } from './lib/businessUi';
 import { setBusinessContext } from './services/api';
@@ -27,6 +27,7 @@ import { createDistributorOrderText, createWhatsAppUrl } from './utils/whatsapp'
 import { useWaInbox, type WaEntry } from './hooks/useWaInbox';
 import { WhatsAppSaathi } from './components/settings/WhatsAppSaathi';
 import { RewardsCard } from './components/settings/RewardsCard';
+import { TestimonialCard } from './components/settings/TestimonialCard';
 import type { WaStatus } from './services/account';
 import { StockAlertList, StockAlertToast } from './components/stock/StockAlerts';
 import { useStock } from './hooks/useStock';
@@ -44,6 +45,7 @@ import type { JoinRequest } from './hooks/useJoins';
 import type { ImportedContact } from './lib/campaign';
 import { PremiumScreen } from './components/premium/PremiumScreen';
 import { Crown } from 'lucide-react';
+import { recoveryStats } from './lib/recovery';
 
 interface AppProps {
   /** 'shop' = logged in, data synced to the server; 'demo' = sample data in this browser only. */
@@ -194,6 +196,11 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     stockAlerts.markSeen();
   };
   const [premiumOpen, setPremiumOpen] = useState(false);
+  // "Saathi ne is mahine ₹X wapas dilaya": payments within 7 days of a reminder, this calendar month.
+  const recoveredThisMonth = useMemo(() => {
+    const d = new Date();
+    return recoveryStats(transactions, reminders, new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)).via_reminder_paise;
+  }, [transactions, reminders]);
   const trial = mode === 'shop' && shop?.access?.state === 'trial' ? shop.access : null;
   const freePlan = mode === 'shop' && shop?.access?.state === 'expired';
   React.useEffect(() => {
@@ -438,7 +445,15 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           </button>
         </div>
       )}
-      {premiumOpen && shop && <PremiumScreen shop={shop} lang={profile.language} onClose={() => setPremiumOpen(false)} onLogout={onLogout} />}
+      {premiumOpen && shop && (
+        <PremiumScreen
+          shop={shop}
+          lang={profile.language}
+          onClose={() => setPremiumOpen(false)}
+          onLogout={onLogout}
+          recoveredPaise={recoveredThisMonth}
+        />
+      )}
 
       {/* Main Body Layout */}
       {space === 'self' ? (
@@ -646,6 +661,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
                 <>
                   <WhatsAppSaathi mode={mode} onStatus={setWaStatus} onNeedPremium={() => setPremiumOpen(true)} />
                   <RewardsCard profile={profile} onUpdateProfile={setProfile} />
+                  <TestimonialCard mode={mode} shopName={profile.name} ownerName={profile.owner} recoveredPaise={recoveredThisMonth} />
                 </>
               }
             />

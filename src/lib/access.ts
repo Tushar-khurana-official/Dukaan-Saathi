@@ -89,6 +89,8 @@ export interface BillingConfig {
   upi_name: string;
   /** WhatsApp number for payment help (SUPPORT_WHATSAPP, 10 digits). */
   support_whatsapp: string;
+  /** Optional offer line set by the admin, e.g. a founding-member price or a refundable first month. */
+  offer_note?: string;
 }
 
 export const DEFAULT_PRICES = { monthly_inr: 299, yearly_inr: 2499 };

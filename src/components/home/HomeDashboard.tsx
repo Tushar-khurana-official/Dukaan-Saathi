@@ -41,6 +41,7 @@ import { ActionId, businessUi, KpiId, Tri } from '../../lib/businessUi';
 import { clientStats, daysToCollect, deadStock, expiryStats, grossProfit, lapsedClients, orderStats, topItem } from '../../lib/businessKpi';
 import { expiryAtRisk, sellThrough, stockValue } from '../../lib/stockIntel';
 import { DailyReportCard } from './DailyReportCard';
+import { RecoveryCard } from './RecoveryCard';
 
 type Period = 'today' | '7d' | '30d';
 
@@ -95,6 +96,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   onSetupWhatsApp,
   reportAutoOn,
   customers,
+  reminders,
 }) => {
   const L = (h: string, e: string, hi?: string) => pick(language, h, e, hi);
   const [period, setPeriod] = useState<Period>('today');
@@ -511,6 +513,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </div>
         </div>
       </section>
+
+      {/* The number the shop judges the app on. */}
+      <RecoveryCard language={language} transactions={transactions} reminders={reminders} onOpenReminders={() => onNavigate('reminders')} />
 
       {/* 5 main KPIs */}
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">

@@ -46,6 +46,14 @@ export interface ShopStats {
   /** Days with at least one entry or bill in the last 30 days (how regularly the app is used). */
   active_days_30d?: number;
   first_activity_at?: string | null;
+  /** Payments that came within 7 days of a reminder (last 30 days). */
+  recovered_via_reminder_30d_paise?: number;
+  reminders_30d?: number;
+  /** Voice / typed entries saved from the confirm card in the last 30 days, and how many needed no fix. */
+  voice_checked_30d?: number;
+  voice_ok_30d?: number;
+  text_checked_30d?: number;
+  text_ok_30d?: number;
 }
 
 export type ShopStatus = 'active' | 'suspended';

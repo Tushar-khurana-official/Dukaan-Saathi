@@ -1,4 +1,5 @@
 import { addDays, isBusiness, pendingAsOf, startOfDay, summarizeRange } from '../lib/ledger.js';
+import { parseAccuracy, recoveryStats } from '../lib/recovery.js';
 import type { ShopData, ShopStats } from './types';
 
 /** Compute the aggregate numbers the admin may see. Pure, so it can be tested. */
@@ -15,6 +16,8 @@ export function computeShopStats(data: ShopData, now = new Date()): ShopStats {
   ].sort();
   const bills = (data.bills ?? []).filter((b) => !b.cancelled);
   const bills30 = bills.filter((b) => new Date(b.date).getTime() >= from.getTime());
+  const rec = recoveryStats(business, data.reminders, from, to);
+  const acc = parseAccuracy(business, from);
   const counted = data.catalog.filter((p) => typeof p.qty === 'number' && Number.isFinite(p.qty));
   return {
     customers: data.customers.length,
@@ -48,6 +51,12 @@ export function computeShopStats(data: ShopData, now = new Date()): ShopStats {
         .map((iso) => iso.slice(0, 10)),
     ).size,
     first_activity_at: times.length ? times[0] : null,
+    recovered_via_reminder_30d_paise: rec.via_reminder_paise,
+    reminders_30d: rec.reminders_sent,
+    voice_checked_30d: acc.voice.total,
+    voice_ok_30d: acc.voice.ok,
+    text_checked_30d: acc.text.total,
+    text_ok_30d: acc.text.ok,
   };
 }
 
