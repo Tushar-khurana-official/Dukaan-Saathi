@@ -168,7 +168,7 @@ export const ProductPicker: React.FC<{
             );
           })}
           <li className="px-2.5 py-1.5 flex items-center justify-between text-xs">
-            <span className="text-muted">{L(`${items.length} item`, `${items.length} item(s)`, `${items.length} आइटम`)}</span>
+            <span className="text-muted">{L(`${items.length} item`, `${items.length} ${(items.length) === 1 ? 'item' : 'items'}`, `${items.length} आइटम`)}</span>
             <b className="text-ink">{L('Kul', 'Total', 'कुल')} {formatPaise(itemsTotal(items))}</b>
           </li>
         </ul>

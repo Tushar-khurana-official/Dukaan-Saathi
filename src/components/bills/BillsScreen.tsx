@@ -318,7 +318,7 @@ export const BillsScreen: React.FC<Props> = ({ profile, mode, customers, catalog
                     {b.cancelled && <span className="ml-1 text-rose-600">({L('cancel', 'cancelled', 'रद्द')})</span>}
                   </p>
                   <p className="text-[10px] text-gray-500">
-                    {new Date(b.date).toLocaleString(localeOf(lang), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} • {L(`${b.items.length} item`, `${b.items.length} items`, `${b.items.length} आइटम`)} •{' '}
+                    {new Date(b.date).toLocaleString(localeOf(lang), { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })} • {L(`${b.items.length} item`, `${b.items.length} ${(b.items.length) === 1 ? 'item' : 'items'}`, `${b.items.length} आइटम`)} •{' '}
                     {b.payment_mode === 'udhaar' ? L('Udhaar', 'Credit', 'उधार') : b.payment_mode === 'upi' ? 'UPI' : L('Cash', 'Cash', 'नकद')}
                   </p>
                 </div>

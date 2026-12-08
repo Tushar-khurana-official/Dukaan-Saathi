@@ -490,21 +490,21 @@ export const RemindersScreen: React.FC<RemindersScreenProps> = ({
           {reminders.slice(0, 5).map((log) => (
             <div
               key={log.id}
-              className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-center justify-between text-xs"
+              className="p-3 rounded-xl bg-gray-50 border border-gray-100 flex items-start justify-between gap-3 text-xs"
             >
-              <div>
-                <span className="font-bold text-ink">
+              <div className="min-w-0 flex-1">
+                <span className="font-bold text-ink break-words">
                   {customers.find((c) => c.id === log.customer_id)?.name ?? L('Grahak', 'Customer', 'ग्राहक')}
                 </span>
                 <span className="text-gray-400 text-[10px] ml-2">
                   ({formatRelativeDate(log.link_opened_at, language)})
                 </span>
-                <p className="text-[11px] text-gray-500 truncate max-w-sm mt-0.5">"{log.text.substring(0, 50)}..."</p>
+                <p className="text-[11px] text-gray-500 truncate mt-0.5">"{log.text.replace(/\s+/g, ' ').substring(0, 60)}…"</p>
               </div>
 
-              <div className="text-right">
-                <span className="font-bold text-rose-600 block">{formatPaise(log.amount_paise)}</span>
-                <span className="text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-line">
+              <div className="text-right shrink-0">
+                <span className="font-bold text-rose-600 block whitespace-nowrap">{formatPaise(log.amount_paise)}</span>
+                <span className="inline-block mt-1 whitespace-nowrap text-[10px] font-semibold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-md border border-line">
                   {L('WhatsApp khola', 'WhatsApp opened', 'व्हाट्सऐप खोला')}
                 </span>
               </div>

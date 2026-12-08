@@ -267,3 +267,9 @@
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 .pb-safe { padding-bottom: env(safe-area-inset-bottom); }
+
+/* Phones: one wide element must never make the whole page (and the fixed bottom bar) scroll sideways. */
+html,
+body {
+  overflow-x: clip;
+}

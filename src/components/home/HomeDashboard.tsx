@@ -336,7 +336,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       label: L('Stock ki keemat', 'Stock value', 'स्टॉक की क़ीमत'),
       value: stockVal.counted ? formatPaise(stockVal.value_paise) : '—',
       sub: stockVal.counted
-        ? L(`${stockVal.counted}/${stockVal.total} item gine`, `${stockVal.counted}/${stockVal.total} items counted`, `${stockVal.counted}/${stockVal.total} आइटम गिने`)
+        ? L(`${stockVal.counted}/${stockVal.total} item gine`, `${stockVal.counted}/${stockVal.total} ${(stockVal.total) === 1 ? 'item' : 'items'} counted`, `${stockVal.counted}/${stockVal.total} आइटम गिने`)
         : L('Stock mein "Maal aaya" se ginti daalein', 'Count stock with "Goods received"', 'स्टॉक में "माल आया" से गिनती डालें'),
       icon: <Boxes className="w-5 h-5" />,
       tone: 'bg-indigo-50 text-indigo-600',
@@ -385,9 +385,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     const so = expiry.soon.length;
     todos.push({
       text: ex
-        ? L(`${ex} item expire ho chuke: ${names(expiry.expired)}`, `${ex} item(s) expired: ${names(expiry.expired)}`, `${ex} आइटम एक्सपायर हो चुके: ${names(expiry.expired)}`) +
+        ? L(`${ex} item expire ho chuke: ${names(expiry.expired)}`, `${ex} ${(ex) === 1 ? 'item' : 'items'} expired: ${names(expiry.expired)}`, `${ex} आइटम एक्सपायर हो चुके: ${names(expiry.expired)}`) +
           (so ? L(` • ${so} jaldi expire honge`, ` • ${so} expiring soon`, ` • ${so} जल्दी एक्सपायर होंगे`) : '')
-        : L(`${so} item 60 din mein expire: ${names(expiry.soon)}`, `${so} item(s) expire within 60 days: ${names(expiry.soon)}`, `${so} आइटम 60 दिन में एक्सपायर: ${names(expiry.soon)}`),
+        : L(`${so} item 60 din mein expire: ${names(expiry.soon)}`, `${so} ${(so) === 1 ? 'item' : 'items'} expire within 60 days: ${names(expiry.soon)}`, `${so} आइटम 60 दिन में एक्सपायर: ${names(expiry.soon)}`),
       sub: L('Counter se hatayein ya supplier ko wapas karein', 'Remove from the counter or return to the supplier', 'काउंटर से हटाएँ या सप्लायर को वापस करें'),
       tone: 'bg-red-50 border-red-100 text-red-900',
       icon: <CalendarClock className="w-4 h-4" />,
@@ -412,7 +412,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     });
   if (ui.kpis.includes('deadStock') && dead.ready && dead.count > 0)
     todos.push({
-      text: L(`${dead.count} item 60 din se nahi bike`, `${dead.count} items unsold for 60 days`, `${dead.count} आइटम 60 दिन से नहीं बिके`),
+      text: L(`${dead.count} item 60 din se nahi bike`, `${dead.count} ${(dead.count) === 1 ? 'item' : 'items'} unsold for 60 days`, `${dead.count} आइटम 60 दिन से नहीं बिके`),
       sub: L(`Jaise ${dead.items.slice(0, 2).map(shortName).join(', ')} • sale lagayein`, `e.g. ${dead.items.slice(0, 2).map(shortName).join(', ')} • run a sale`, `जैसे ${dead.items.slice(0, 2).map(shortName).join(', ')} • सेल लगाएँ`),
       tone: 'bg-slate-50 border-slate-200 text-slate-900',
       icon: <PackageX className="w-4 h-4" />,
@@ -420,7 +420,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
     });
   if (businessInfo(profile.business_type).hasStock && outOfStockProducts.length > 0)
     todos.push({
-      text: L(`${outOfStockProducts.length} item khatam: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} items out: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} आइटम खत्म: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`),
+      text: L(`${outOfStockProducts.length} item khatam: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} ${(outOfStockProducts.length) === 1 ? 'item' : 'items'} out: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`, `${outOfStockProducts.length} आइटम खत्म: ${outOfStockProducts.slice(0, 3).map(shortName).join(', ')}`),
       sub: L('Supplier ko WhatsApp order bhejein', 'Send a WhatsApp order to the supplier', 'सप्लायर को व्हाट्सऐप ऑर्डर भेजें'),
       tone: 'bg-amber-50 border-amber-100 text-amber-900',
       icon: <AlertTriangle className="w-4 h-4" />,
