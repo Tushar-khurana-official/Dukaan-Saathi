@@ -37,7 +37,7 @@ import {
   IndianRupee,
   Receipt,
 } from 'lucide-react';
-import { adminApi, AdminOverview, AdminPayment, AdminShopDetail, PublicShop } from '../services/account';
+import { adminApi, AdminOverview, AdminPayment, AdminShopDetail, PublicShop, testimonialApi, Testimonial } from '../services/account';
 import { LIFETIME, type AccessState, type BillingConfig } from '../lib/access';
 import { businessInfo } from '../lib/business';
 import { formatPaise } from '../lib/money';
@@ -212,6 +212,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
           </p>
         )}
         {billing && <BillingSettingsCard config={billing} onSaved={(c) => { setBilling(c); flash('Payment settings save ho gayi'); }} />}
+        <TestimonialsCard />
 
         {/* Payments waiting for approval */}
         <section className={`p-5 rounded-3xl border shadow-xs ${pending.length ? 'bg-amber-50 border-amber-200' : 'bg-white border-line'}`}>
@@ -263,6 +264,19 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             {tile('Udhaar baaki (kul)', formatPaise(overview.pending_paise_total), <Wallet className="w-4 h-4" />)}
             {tile('Bikri (30 din)', formatPaise(overview.sales_30d_paise_total), <ShoppingCart className="w-4 h-4" />, `Vasooli ${formatPaise(overview.recovered_30d_paise_total)}`)}
             {tile('Reminders khole', overview.reminders_opened_total, <BellRing className="w-4 h-4" />)}
+            {tile(
+              'Saathi ne dilaya (30 din)',
+              formatPaise(overview.recovered_via_reminder_30d_paise_total ?? 0),
+              <IndianRupee className="w-4 h-4" />,
+              'Reminder ke 7 din mein aaya paisa',
+              'bg-emerald-50 text-emerald-700',
+            )}
+            {tile(
+              'Voice sahi (30 din)',
+              overview.voice_checked_30d_total ? `${Math.round(((overview.voice_ok_30d_total ?? 0) / overview.voice_checked_30d_total) * 100)}%` : '—',
+              <Mic className="w-4 h-4" />,
+              `${overview.voice_ok_30d_total ?? 0}/${overview.voice_checked_30d_total ?? 0} bina sudhaare • typing ${overview.text_checked_30d_total ? Math.round(((overview.text_ok_30d_total ?? 0) / overview.text_checked_30d_total) * 100) + '%' : '—'}`,
+            )}
             {tile('Shelf photos', overview.shelf_scans_total, <Camera className="w-4 h-4" />)}
             {tile('Storage', overview.storage === 'postgres' ? 'Postgres' : 'File', <Cpu className="w-4 h-4" />, overview.storage_persistent ? 'Permanent' : 'Temporary')}
             {usage &&
@@ -510,6 +524,35 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
   );
 };
 
+/** Real quotes from shop owners who ticked the consent box. Withdrawn ones are deleted on the server. */
+const TestimonialsCard: React.FC = () => {
+  const [list, setList] = useState<Testimonial[] | null>(null);
+  useEffect(() => {
+    testimonialApi.adminList().then((r) => setList(r.testimonials)).catch(() => setList([]));
+  }, []);
+  if (!list || list.length === 0) return null;
+  return (
+    <section className="p-5 rounded-3xl border border-line bg-white shadow-xs">
+      <h2 className="text-sm font-extrabold">Dukaandaron ke anubhav ({list.length})</h2>
+      <p className="text-[11px] text-muted mt-0.5">Sirf ijaazat ke saath. Dukaandar Settings se kabhi bhi hata sakta hai, to use karne se pehle yahan dobara dekh lein. Shabd badlein nahi.</p>
+      <ul className="mt-3 grid grid-cols-1 md:grid-cols-2 gap-2">
+        {list.map((t) => (
+          <li key={t.shop_id} className="rounded-xl border border-line bg-surface-2 p-3 text-xs space-y-1">
+            <p className="italic">“{t.quote}”</p>
+            <p className="font-bold text-muted">
+              — {t.display_name}
+              {t.city ? `, ${t.city}` : ''}
+              {t.recovered_paise ? ` • Saathi ne dilaya ${formatPaise(t.recovered_paise)}` : ''}
+            </p>
+            {t.before_after && <p className="text-muted">{t.before_after}</p>}
+            <p className="text-[10px] text-muted">Ijaazat: {new Date(t.consented_at).toLocaleDateString('en-IN')} • badla: {new Date(t.updated_at).toLocaleDateString('en-IN')}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+};
+
 /** Where vendors pay for premium: UPI ID (QR + UPI button on their screen), WhatsApp help number, prices. */
 const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: BillingConfig) => void }> = ({ config, onSaved }) => {
   const [open, setOpen] = useState(!config.upi_id);
@@ -518,6 +561,7 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
   const [wa, setWa] = useState(config.support_whatsapp);
   const [m, setM] = useState(String(config.monthly_inr));
   const [y, setY] = useState(String(config.yearly_inr));
+  const [offer, setOffer] = useState(config.offer_note ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const save = async (e: React.FormEvent) => {
@@ -525,7 +569,7 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
     setBusy(true);
     setErr(null);
     try {
-      const r = await adminApi.saveBilling({ upi_id: upi.trim(), upi_name: name.trim(), support_whatsapp: wa.trim(), monthly_inr: Number(m), yearly_inr: Number(y) });
+      const r = await adminApi.saveBilling({ upi_id: upi.trim(), upi_name: name.trim(), support_whatsapp: wa.trim(), monthly_inr: Number(m), yearly_inr: Number(y), offer_note: offer.trim() });
       onSaved(r.config);
       setOpen(false);
     } catch (e2) {
@@ -578,6 +622,16 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
               <input value={y} onChange={(e) => setY(e.target.value)} inputMode="numeric" className={inputCls} />
             </label>
           </div>
+          <label className="font-bold sm:col-span-2 lg:col-span-5">
+            Offer line (vendor ke Premium screen par dikhegi, khaali chhod sakte hain)
+            <input
+              value={offer}
+              onChange={(e) => setOffer(e.target.value)}
+              maxLength={200}
+              placeholder="Founding member: pehli 50 dukaanon ke liye ₹99/mahina. Pehla mahina pasand na aaye to paisa wapas."
+              className={inputCls}
+            />
+          </label>
           {err && <p className="font-bold text-rose-600 sm:col-span-2 lg:col-span-5">{err}</p>}
           <div className="flex gap-2 sm:col-span-2 lg:col-span-5">
             <button type="submit" disabled={busy} className="px-5 py-2.5 rounded-xl bg-brand-900 text-white font-bold disabled:opacity-50">

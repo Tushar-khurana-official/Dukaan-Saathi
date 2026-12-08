@@ -302,10 +302,24 @@ export const AssistantChat: React.FC<AssistantChatProps> = ({
       }
     }
 
+    // Accuracy from real use: which fields did the owner have to fix?
+    let parse_fixed: Array<'type' | 'customer' | 'amount'> | undefined;
+    if (msg.parsedKhata) {
+      const orig = draftFromParsed(msg.parsedKhata);
+      parse_fixed = [];
+      if (orig.type !== d.type) parse_fixed.push('type');
+      if (!noCustomer(d.type)) {
+        const custFixed = orig.customerId ? d.customerId !== orig.customerId : d.customerId !== NEW_CUSTOMER;
+        if (custFixed) parse_fixed.push('customer');
+      }
+      if (parseRupeeInput(orig.amountInput) !== amount_paise) parse_fixed.push('amount');
+    }
+
     onAddTransaction({
       customer_id: customerId,
       type: d.type,
       amount_paise,
+      ...(parse_fixed ? { parse_fixed } : {}),
       note: d.note.trim() || (d.type === 'credit' ? L('Udhaar saman', 'Goods on credit', 'उधार सामान') : d.type === 'payment' ? L('Payment jama', 'Payment received', 'भुगतान जमा') : d.type === 'expense' ? categoryLabel(d.category ?? 'Other', language) : L('Counter bikri', 'Counter sale', 'काउंटर बिक्री')),
       source: msg.entrySource ?? 'text',
       ...(d.type === 'expense' ? { book: d.book ?? 'business', category: d.category ?? 'Other' } : {}),

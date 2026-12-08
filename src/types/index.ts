@@ -108,6 +108,8 @@ export interface Transaction {
   bill_id?: string;
   /** A payment made with the customer's reward points (not cash). */
   reward?: boolean;
+  /** Voice/typed entries: which parsed fields the owner fixed on the "Sahi hai?" card ([] = all correct). */
+  parse_fixed?: Array<'type' | 'customer' | 'amount'>;
   /** Catalog items taken on this credit entry (owner picked them). Counted items' stock goes down by these. */
   items?: TxItem[];
 }

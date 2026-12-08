@@ -22,6 +22,7 @@ import { hasPremium, PREMIUM_REQUIRED, registerAccountRoutes, requireAccess } fr
 import { registerWhatsAppRoutes } from './whatsapp.js';
 import { registerWaBotRoutes } from './waBot.js';
 import { registerJoinRoutes } from './join.js';
+import { registerTestimonialRoutes } from './testimonials.js';
 import { registerPushRoutes } from './push.js';
 import { getStore } from './store.js';
 
@@ -136,6 +137,7 @@ registerWaBotRoutes(app, async (audioBase64, mime) => {
   }
 });
 registerJoinRoutes(app);
+registerTestimonialRoutes(app);
 registerPushRoutes(app);
 
 /* ------------------------------------------------------------------ */

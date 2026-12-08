@@ -30,7 +30,7 @@ import { PaymentRequest, publicShop, ShopData, ShopPlan, ShopRecord, ShopStats, 
 import { BillingConfig, cleanUtr, computeAccess, DEFAULT_PRICES, extendPremium, PLAN_MONTHS, PremiumPlan } from '../lib/access.js';
 
 const BILLING_KV = 'billing_settings';
-type BillingSettings = Partial<Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'upi_id' | 'upi_name' | 'support_whatsapp'>>;
+type BillingSettings = Partial<Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'upi_id' | 'upi_name' | 'support_whatsapp' | 'offer_note'>>;
 
 /**
  * Prices and payment details for the "go premium" screen. The admin sets them in the admin panel
@@ -54,6 +54,7 @@ export async function billingConfig(): Promise<BillingConfig> {
     upi_id: (saved.upi_id || process.env.PREMIUM_UPI_ID || '').trim().slice(0, 100),
     upi_name: (saved.upi_name || process.env.PREMIUM_UPI_NAME || 'Dukaan Saathi').trim().slice(0, 60),
     support_whatsapp: (saved.support_whatsapp || process.env.SUPPORT_WHATSAPP || '').replace(/\D/g, '').slice(-10),
+    offer_note: String(saved.offer_note ?? process.env.PREMIUM_OFFER_NOTE ?? '').trim().slice(0, 200),
   };
 }
 
@@ -408,6 +409,11 @@ export function registerAccountRoutes(app: Express) {
       pending_paise_total: sum((s) => s.pending_paise),
       sales_30d_paise_total: sum((s) => s.sales_30d_paise),
       recovered_30d_paise_total: sum((s) => s.recovered_30d_paise),
+      recovered_via_reminder_30d_paise_total: sum((s) => s.recovered_via_reminder_30d_paise ?? 0),
+      voice_checked_30d_total: sum((s) => s.voice_checked_30d ?? 0),
+      voice_ok_30d_total: sum((s) => s.voice_ok_30d ?? 0),
+      text_checked_30d_total: sum((s) => s.text_checked_30d ?? 0),
+      text_ok_30d_total: sum((s) => s.text_ok_30d ?? 0),
     });
   });
 
@@ -536,7 +542,7 @@ export function registerAccountRoutes(app: Express) {
     const m = Math.round(Number(b.monthly_inr));
     const y = Math.round(Number(b.yearly_inr));
     if (!(m >= 1 && m <= 100000) || !(y >= 1 && y <= 1000000)) return res.status(400).json({ error: 'Price sahi daaliye' });
-    const settings: BillingSettings = { upi_id: upi, upi_name: clean(b.upi_name, 60), support_whatsapp: phone, monthly_inr: m, yearly_inr: y };
+    const settings: BillingSettings = { upi_id: upi, upi_name: clean(b.upi_name, 60), support_whatsapp: phone, monthly_inr: m, yearly_inr: y, offer_note: clean(b.offer_note, 200) };
     await (await getStore()).setKv(BILLING_KV, JSON.stringify(settings));
     log('admin_billing_settings', {});
     res.json({ config: await billingConfig() });

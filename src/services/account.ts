@@ -115,6 +115,26 @@ export const account = {
   reportPayment: (p: { plan: PremiumPlan; utr: string; note?: string }) => call<{ payment: PaymentRequest }>('POST', '/api/billing/request', p),
 };
 
+export interface Testimonial {
+  shop_id: string;
+  quote: string;
+  display_name: string;
+  city: string;
+  recovered_paise: number | null;
+  before_after: string;
+  consent_text: string;
+  consented_at: string;
+  updated_at: string;
+}
+
+export const testimonialApi = {
+  get: () => call<{ testimonial: Testimonial | null; consent_text: string }>('GET', '/api/shop/testimonial'),
+  save: (p: { quote: string; display_name: string; city: string; before_after: string; recovered_paise: number | null; consent: true }) =>
+    call<{ testimonial: Testimonial }>('POST', '/api/shop/testimonial', p),
+  withdraw: () => call<{ ok: true }>('DELETE', '/api/shop/testimonial'),
+  adminList: () => call<{ testimonials: Testimonial[] }>('GET', '/api/admin/testimonials'),
+};
+
 export interface AdminOverview {
   storage: 'postgres' | 'file';
   storage_persistent: boolean;
@@ -131,6 +151,11 @@ export interface AdminOverview {
   pending_paise_total: number;
   sales_30d_paise_total: number;
   recovered_30d_paise_total: number;
+  recovered_via_reminder_30d_paise_total?: number;
+  voice_checked_30d_total?: number;
+  voice_ok_30d_total?: number;
+  text_checked_30d_total?: number;
+  text_ok_30d_total?: number;
   access?: { trial: number; premium: number; expired: number; suspended: number; trial_ending_24h: number };
   payments_pending?: number;
   revenue_approved_inr?: number;
@@ -155,7 +180,7 @@ export const adminApi = {
   revokePremium: (id: string) => call<{ shop: PublicShop }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}/premium`),
   setTrial: (id: string, days: number) => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/trial`, { days }),
   payments: () => call<{ payments: AdminPayment[]; config: BillingConfig }>('GET', '/api/admin/payments'),
-  saveBilling: (p: { upi_id: string; upi_name: string; support_whatsapp: string; monthly_inr: number; yearly_inr: number }) =>
+  saveBilling: (p: { upi_id: string; upi_name: string; support_whatsapp: string; monthly_inr: number; yearly_inr: number; offer_note?: string }) =>
     call<{ config: BillingConfig }>('PUT', '/api/admin/billing-settings', p),
   decidePayment: (id: string, action: 'approve' | 'reject', reply?: string) =>
     call<{ payment: PaymentRequest }>('POST', `/api/admin/payments/${encodeURIComponent(id)}`, { action, reply }),

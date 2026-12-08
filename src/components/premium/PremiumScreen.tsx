@@ -20,7 +20,9 @@ export const PremiumScreen: React.FC<{
   /** Sheet mode (during the trial or premium): can be closed. Without it the app is locked. */
   onClose?: () => void;
   onLogout: () => void;
-}> = ({ shop, lang, onClose, onLogout }) => {
+  /** Money that came back this month within 7 days of a reminder (shown as the reason to pay). */
+  recoveredPaise?: number;
+}> = ({ shop, lang, onClose, onLogout, recoveredPaise }) => {
   const L = (h: string, e: string, hi: string) => pick(lang, h, e, hi);
   const [access, setAccess] = useState<Access | undefined>(shop.access);
   const [config, setConfig] = useState<BillingConfig | null>(null);
@@ -146,6 +148,15 @@ export const PremiumScreen: React.FC<{
                   'खाता, रिमाइंडर और बिल फ़्री चलते रहेंगे। प्रीमियम से AI और व्हाट्सऐप वाले फ़ीचर खुलते हैं।',
                 )}
         </p>
+        {recoveredPaise !== undefined && recoveredPaise > 0 && (
+          <p className="mt-3 rounded-xl bg-white/10 border border-white/15 px-3 py-2 text-sm font-black">
+            💰 {L(
+              `Is mahine Saathi ke reminder se ₹${Math.round(recoveredPaise / 100).toLocaleString('en-IN')} wapas aaye.`,
+              `Saathi's reminders brought back ₹${Math.round(recoveredPaise / 100).toLocaleString('en-IN')} this month.`,
+              `इस महीने साथी के रिमाइंडर से ₹${Math.round(recoveredPaise / 100).toLocaleString('en-IN')} वापस आए।`,
+            )}
+          </p>
+        )}
         <ul className="mt-3 space-y-1">
           {features.map((f) => (
             <li key={f} className="text-xs flex gap-2"><CheckCircle2 className="w-4 h-4 text-wa shrink-0" /> {f}</li>
@@ -165,6 +176,9 @@ export const PremiumScreen: React.FC<{
       ) : (
         config && (
           <div className="ds-card p-4 space-y-4">
+            {config.offer_note && (
+              <p className="rounded-xl bg-amber-50 border border-amber-200 px-3 py-2 text-xs font-bold text-amber-900">🎉 {config.offer_note}</p>
+            )}
             <div>
               <p className="text-xs font-extrabold text-ink mb-2">1. {L('Plan chunein', 'Choose a plan', 'प्लान चुनें')}</p>
               <div className="grid grid-cols-2 gap-2">

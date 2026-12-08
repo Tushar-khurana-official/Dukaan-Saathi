@@ -154,3 +154,44 @@ test('WhatsApp Saathi: link with a code, entries with items, unknown customer, u
   await call('POST', '/api/shop/whatsapp/unlink', {}, v.cookie);
   assert.match((await whatsapp('report')).reply, /Settings/);
 });
+
+test('Testimonials need consent, can be withdrawn; admin sees recovery and voice accuracy numbers', async () => {
+  const v = await call('POST', '/api/auth/signup', { email: 'quote@example.test', password: 'vendor-pass-7', shopName: 'Quote Shop', ownerName: 'Q' });
+  const day = (d: number) => new Date(Date.now() - d * 86_400_000).toISOString();
+  const tx = (id: string, type: string, amount: number, at: string, extra: Record<string, unknown> = {}) => ({
+    id, shop_id: 's', customer_id: 'c-1', type, amount_paise: amount, note: '', source: 'text', confirmed_at: at, created_at: at, ...extra,
+  });
+  const data = {
+    profile: { ...initialShopProfile, name: 'Quote Shop' },
+    customers: initialCustomers,
+    transactions: [
+      tx('t1', 'credit', 100000, day(20)),
+      tx('t2', 'payment', 30000, day(2), { source: 'voice', parse_fixed: [] }),
+      tx('t3', 'credit', 5000, day(1), { source: 'voice', parse_fixed: ['amount'] }),
+    ],
+    reminders: [{ id: 'r1', shop_id: 's', customer_id: 'c-1', channel: 'whatsapp', text: 'x', amount_paise: 20000, tone: 'polite', link_opened_at: day(4) }],
+    catalog: [], scans: [], reorder: [],
+  };
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
+
+  // No consent, no save.
+  assert.equal((await call('POST', '/api/shop/testimonial', { quote: 'Reminder se paisa jaldi aaya', display_name: 'Q, Quote Shop' }, v.cookie)).status, 400);
+  const ok = await call('POST', '/api/shop/testimonial', { quote: 'Reminder se paisa jaldi aaya', display_name: 'Q, Quote Shop', city: 'Delhi', recovered_paise: 20000, consent: true }, v.cookie);
+  assert.equal(ok.status, 200);
+
+  const admin = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
+  const list = await call('GET', '/api/admin/testimonials', undefined, admin.cookie);
+  assert.equal(list.json.testimonials.length, 1);
+  assert.equal(list.json.testimonials[0].quote, 'Reminder se paisa jaldi aaya');
+  // Shops cannot read the admin list.
+  assert.ok([401, 403].includes((await call('GET', '/api/admin/testimonials', undefined, v.cookie)).status));
+
+  // The overview counts only the reminder-backed part (capped at the reminder's ₹200) and accuracy 1/2.
+  const ov = await call('GET', '/api/admin/overview', undefined, admin.cookie);
+  assert.ok(ov.json.recovered_via_reminder_30d_paise_total >= 20000);
+  assert.ok(ov.json.voice_checked_30d_total >= 2);
+
+  // Withdraw deletes it.
+  assert.equal((await call('DELETE', '/api/shop/testimonial', undefined, v.cookie)).status, 200);
+  assert.equal((await call('GET', '/api/admin/testimonials', undefined, admin.cookie)).json.testimonials.length, 0);
+});
