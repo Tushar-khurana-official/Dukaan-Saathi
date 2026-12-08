@@ -18,7 +18,7 @@ export function useAlertText() {
   };
 }
 
-export const StockAlertToast: React.FC<{ alerts: StockAlert[]; onOpen: () => void; onDismiss: () => void }> = ({ alerts, onOpen, onDismiss }) => {
+export const StockAlertToast: React.FC<{ alerts: StockAlert[]; onOpen: () => void; onOrder?: (productId: string) => void; onDismiss: () => void }> = ({ alerts, onOpen, onOrder, onDismiss }) => {
   const L = useL();
   const text = useAlertText();
   useEffect(() => {
@@ -43,9 +43,16 @@ export const StockAlertToast: React.FC<{ alerts: StockAlert[]; onOpen: () => voi
           {alerts.length > 1 ? L(`+${alerts.length - 1} aur item kam hain. `, `+${alerts.length - 1} more items low. `, `+${alerts.length - 1} और आइटम कम हैं। `) : ''}
           {text.body(a)}
         </span>
-        <button onClick={onOpen} className="mt-2 px-3 py-1 rounded-lg bg-white text-ink text-xs font-black">
-          {L('Stock dekhein', 'Open stock', 'स्टॉक देखें')}
-        </button>
+        <span className="mt-2 flex gap-2">
+          {onOrder && (
+            <button onClick={() => onOrder(a.product_id)} className="px-3 py-1 rounded-lg bg-wa text-brand-900 text-xs font-black">
+              🛒 {L('Order bhejein', 'Order now', 'ऑर्डर भेजें')}
+            </button>
+          )}
+          <button onClick={onOpen} className="px-3 py-1 rounded-lg bg-white text-ink text-xs font-black">
+            {L('Stock dekhein', 'Open stock', 'स्टॉक देखें')}
+          </button>
+        </span>
       </span>
       <button onClick={onDismiss} className="p-1 rounded-lg hover:bg-white/15" aria-label={L('Band karein', 'Close', 'बंद करें')}>
         <X className="w-4 h-4" />
@@ -55,7 +62,7 @@ export const StockAlertToast: React.FC<{ alerts: StockAlert[]; onOpen: () => voi
 };
 
 /** Section at the top of the bell panel. */
-export const StockAlertList: React.FC<{ alerts: StockAlert[]; onOpenStock: () => void; onClear: () => void }> = ({ alerts, onOpenStock, onClear }) => {
+export const StockAlertList: React.FC<{ alerts: StockAlert[]; onOpenStock: () => void; onOrder?: (productId: string) => void; onClear: () => void }> = ({ alerts, onOpenStock, onOrder, onClear }) => {
   const L = useL();
   const lang = useLang();
   const text = useAlertText();
@@ -86,14 +93,19 @@ export const StockAlertList: React.FC<{ alerts: StockAlert[]; onOpenStock: () =>
       ) : (
         <ul className="space-y-1.5 max-h-64 overflow-y-auto">
           {alerts.slice(0, 20).map((a) => (
-            <li key={a.id}>
-              <button onClick={onOpenStock} className={`w-full flex items-center gap-2.5 p-2.5 rounded-xl border text-left ${a.out ? 'bg-rose-50 border-rose-100' : 'bg-amber-50/60 border-amber-100'}`}>
+            <li key={a.id} className="flex items-center gap-1.5">
+              <button onClick={onOpenStock} className={`flex-1 min-w-0 flex items-center gap-2.5 p-2.5 rounded-xl border text-left ${a.out ? 'bg-rose-50 border-rose-100' : 'bg-amber-50/60 border-amber-100'}`}>
                 <span className={`w-2 h-2 rounded-full shrink-0 ${a.seen ? 'bg-transparent' : a.out ? 'bg-rose-500' : 'bg-amber-500'}`} />
                 <span className="flex-1 min-w-0">
                   <span className={`block text-xs font-bold truncate ${a.out ? 'text-rose-800' : 'text-amber-900'}`}>{text.title(a)}</span>
                   <span className="block text-[10px] text-[var(--ds-muted)]">{formatRelativeDate(a.at, lang)}</span>
                 </span>
               </button>
+              {onOrder && (
+                <button onClick={() => onOrder(a.product_id)} className="shrink-0 px-2.5 py-2 rounded-xl bg-wa text-brand-900 text-[11px] font-black" title={L('Supplier ko WhatsApp order', 'WhatsApp order to supplier', 'सप्लायर को व्हाट्सऐप ऑर्डर')}>
+                  🛒 {L('Order', 'Order', 'ऑर्डर')}
+                </button>
+              )}
             </li>
           ))}
         </ul>

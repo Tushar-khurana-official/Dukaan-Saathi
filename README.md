@@ -183,6 +183,10 @@ The API runs as one Vercel function (`api/index.ts`, routed by `vercel.json`); t
    - `GEMINI_API_KEY` — needed for voice notes and shelf photos
    - `PREMIUM_UPI_ID` — UPI ID that receives premium payments; `SUPPORT_WHATSAPP` — 10-digit help number
    - optional: `TRIAL_DAYS` (default 2), `PREMIUM_PRICE_MONTHLY` (299), `PREMIUM_PRICE_YEARLY` (2499)
+   - WhatsApp Saathi: `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`,
+     `WHATSAPP_BOT_NUMBER`, `CRON_SECRET`; optional `WHATSAPP_REPORT_TEMPLATE`, `WHATSAPP_REPORT_LANG`
+     (see `.env.example`). In the Meta app set the webhook to `https://<your-site>/api/whatsapp/webhook`.
+     The 9 pm report runs from Vercel Cron (`vercel.json`, 15:30 UTC).
 3. Open `https://<your-site>/admin`, log in, and create vendors (or let shops sign up).
 
 Without `DATABASE_URL` the API still runs but stores data in `/tmp`, which Vercel wipes; the admin dashboard

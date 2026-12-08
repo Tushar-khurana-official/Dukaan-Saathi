@@ -284,7 +284,7 @@ test('VAPID JWT is a valid ES256 signature and OTP signatures check number, code
   assert.equal(looksFake('9812345670'), false);
 });
 
-test('paid app: trial unlocks, expiry locks writes and AI, UTR payment approved by admin unlocks premium', async () => {
+test('paid app: trial, then free plan (khata saves, AI is premium), UTR payment approved by admin unlocks premium', async () => {
   const admin = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
   const v = await call('POST', '/api/auth/signup', { email: 'paid@example.test', password: 'vendor-pass-9', shopName: 'Paid Shop', ownerName: 'P' });
   assert.equal(v.json.shop.access.state, 'trial');
@@ -293,15 +293,18 @@ test('paid app: trial unlocks, expiry locks writes and AI, UTR payment approved 
   const data = { profile: { ...initialShopProfile, name: 'Paid Shop', business_type: 'medical' }, customers: [], transactions: [], reminders: [], catalog: initialProducts, scans: [], reorder: [] };
   assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
 
-  // Trial over: reading still works (data is safe), but saving and AI are refused with 402.
+  // Trial over: the shop moves to the free plan. Khata keeps saving; AI features are refused with 402.
   await call('POST', `/api/admin/shops/${id}/trial`, { days: 0 }, admin.cookie);
   const me = await call('GET', '/api/auth/me', undefined, v.cookie);
   assert.equal(me.json.shop.access.state, 'expired');
   assert.equal((await call('GET', '/api/shop/data', undefined, v.cookie)).status, 200);
-  const put = await call('PUT', '/api/shop/data', { data }, v.cookie);
-  assert.equal(put.status, 402);
-  assert.equal(put.json.code, 'PREMIUM_REQUIRED');
-  assert.equal((await call('POST', '/api/gemini/parse-khata', { text: 'Sharma ji ko 500 udhaar', customers: [] }, v.cookie)).status, 402);
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
+  // Typed entries still parse (rule-based, free); voice notes and shelf photos are premium.
+  assert.equal((await call('POST', '/api/gemini/parse-khata', { text: 'Sharma ji ko 500 udhaar', customers: [] }, v.cookie)).status, 200);
+  const voice = await call('POST', '/api/gemini/parse-khata', { audioBase64: 'AAAA', customers: [] }, v.cookie);
+  assert.equal(voice.status, 402);
+  assert.equal(voice.json.code, 'PREMIUM_REQUIRED');
+  assert.equal((await call('POST', '/api/gemini/analyze-shelf', { imageBase64: 'AAAA' }, v.cookie)).status, 402);
 
   // The shop sees prices and reports a payment; bad or duplicate UTRs are refused.
   const billing = await call('GET', '/api/billing', undefined, v.cookie);
@@ -336,7 +339,8 @@ test('paid app: trial unlocks, expiry locks writes and AI, UTR payment approved 
 
   // Admin locks premium again, then unlocks by hand; disable blocks login.
   await call('DELETE', `/api/admin/shops/${id}/premium`, undefined, admin.cookie);
-  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 402);
+  assert.equal((await call('PUT', '/api/shop/data', { data }, v.cookie)).status, 200);
+  assert.equal((await call('POST', '/api/gemini/analyze-shelf', { imageBase64: 'AAAA' }, v.cookie)).status, 402);
   const granted = await call('POST', `/api/admin/shops/${id}/premium`, { months: 'lifetime' }, admin.cookie);
   assert.equal(granted.json.shop.access.state, 'premium');
   assert.equal((await call('POST', `/api/admin/shops/${id}/premium`, { months: 5 }, admin.cookie)).status, 400);

@@ -167,7 +167,7 @@ export function useStock(shopId: string) {
 
   /** Goods arrived: move the supplier's lines to order history and mark those products as in stock. */
   const markSupplierReceived = useCallback(
-    (supplier: string) => {
+    (supplier: string, amountPaise?: number) => {
       const now = new Date().toISOString();
       const lines = reorderList.filter((i) => i.supplier_name === supplier);
       if (!lines.length) return;
@@ -180,6 +180,7 @@ export function useStock(shopId: string) {
             items: lines.map(({ product_id, product_name, quantity, unit }) => ({ product_id, product_name, quantity, unit })),
             ordered_at: lines.find((l) => l.ordered_at)?.ordered_at ?? now,
             received_at: now,
+            ...(amountPaise && amountPaise > 0 ? { amount_paise: Math.round(amountPaise), paid_paise: 0 } : {}),
           },
           ...o,
         ].slice(0, 200),
@@ -199,6 +200,26 @@ export function useStock(shopId: string) {
   );
 
   /** Re-add a past order to the list (repeat order). */
+  /** Money paid to a supplier: settles their oldest unpaid bills first. */
+  const paySupplier = useCallback((supplier: string, amountPaise: number) => {
+    const at = new Date().toISOString();
+    setOrders((prev) => {
+      let left = Math.round(amountPaise);
+      const oldestFirst = [...prev].map((o, i) => ({ o, i })).reverse();
+      const next = [...prev];
+      for (const { o, i } of oldestFirst) {
+        if (left <= 0) break;
+        if (o.supplier_name !== supplier || !o.amount_paise) continue;
+        const due = o.amount_paise - (o.paid_paise ?? 0);
+        if (due <= 0) continue;
+        const use = Math.min(due, left);
+        next[i] = { ...o, paid_paise: (o.paid_paise ?? 0) + use, paid_at: at };
+        left -= use;
+      }
+      return next;
+    });
+  }, []);
+
   const repeatOrder = useCallback((orderId: string) => {
     const po = orders.find((o) => o.id === orderId);
     if (!po) return;
@@ -253,6 +274,7 @@ export function useStock(shopId: string) {
     markSupplierOrdered,
     markSupplierReceived,
     repeatOrder,
+    paySupplier,
     setSupplierPhone,
     catalog,
     scans,

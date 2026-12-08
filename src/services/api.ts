@@ -57,6 +57,7 @@ export async function parseKhataMessage(params: {
         business: businessContext,
       }),
     });
+    if (res.status === 402) premiumNeeded();
     if (!res.ok) throw new Error(`Server returned ${res.status}`);
     return (await res.json()) as AiParsedKhata;
   } catch {
@@ -106,6 +107,10 @@ export async function analyzeShelfImage(params: {
   }
   const body = await res.json().catch(() => null);
   if (res.status === 401) return failed('Shelf photo AI se check karne ke liye login karein (demo mein yeh band hai).');
+  if (res.status === 402) {
+    premiumNeeded();
+    return failed('Shelf photo AI Premium feature hai. Stock ki ginti aur alert free mein chalte hain.');
+  }
   if (!res.ok || !body) {
     return failed(
       (body && typeof body.message === 'string' && body.message) ||
@@ -123,6 +128,7 @@ export async function getFestivalStockSuggestions(festival: string) {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ festival, business: businessContext }),
     });
+    if (res.status === 402) premiumNeeded();
     if (!res.ok) throw new Error('Festival API failed');
     return await res.json();
   } catch {
@@ -132,5 +138,14 @@ export async function getFestivalStockSuggestions(festival: string) {
       items: [],
       isDemo: true,
     };
+  }
+}
+
+/** A premium-only feature was asked for on the free plan: the app opens the Premium sheet. */
+export function premiumNeeded() {
+  try {
+    window.dispatchEvent(new CustomEvent('ds-premium'));
+  } catch {
+    // not in a browser
   }
 }

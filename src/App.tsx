@@ -22,6 +22,12 @@ import { ExcelExportButton } from './components/common/ExcelExportButton';
 
 import { useLedger, type NewTransaction } from './hooks/useLedger';
 import { useStockAlerts } from './hooks/useStockAlerts';
+import { khataSales, stockInsights } from './lib/stockIntel';
+import { createDistributorOrderText, createWhatsAppUrl } from './utils/whatsapp';
+import { useWaInbox, type WaEntry } from './hooks/useWaInbox';
+import { WhatsAppSaathi } from './components/settings/WhatsAppSaathi';
+import { RewardsCard } from './components/settings/RewardsCard';
+import type { WaStatus } from './services/account';
 import { StockAlertList, StockAlertToast } from './components/stock/StockAlerts';
 import { useStock } from './hooks/useStock';
 import { Language } from './types';
@@ -94,6 +100,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     orders,
     markSupplierOrdered,
     markSupplierReceived,
+    paySupplier,
     repeatOrder,
     setSupplierPhone,
     lowStockProducts,
@@ -118,19 +125,19 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   const addTx = React.useCallback(
     (tx: NewTransaction) => {
       const t = addTransaction(tx);
-      if (t.type === 'credit' && t.items?.length) applyBillStock(t.items, 1);
+      if ((t.type === 'credit' || t.type === 'sale') && t.items?.length) applyBillStock(t.items, 1);
       return t;
     },
     [addTransaction, applyBillStock],
   );
   const deleteTx = (id: string) => {
     const t = transactions.find((x) => x.id === id);
-    if (t?.type === 'credit' && t.items?.length) applyBillStock(t.items, -1);
+    if ((t?.type === 'credit' || t?.type === 'sale') && t.items?.length) applyBillStock(t.items, -1);
     deleteTransaction(id);
   };
   const undoTx = () => {
     const t = lastAction?.transaction;
-    if (t?.type === 'credit' && t.items?.length) applyBillStock(t.items, -1);
+    if ((t?.type === 'credit' || t?.type === 'sale') && t.items?.length) applyBillStock(t.items, -1);
     return undoLastTransaction();
   };
 
@@ -165,6 +172,20 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         : AL(`⚠️ ${a.name}: sirf ${qtyText(a.qty, a.unit)} bacha`, `⚠️ ${a.name}: only ${qtyText(a.qty, a.unit)} left`, `⚠️ ${a.name}: सिर्फ़ ${qtyText(a.qty, a.unit)} बचा`),
     body: () => AL('Dukaan Saathi mein stock dekhein aur order karein.', 'Open Dukaan Saathi to check stock and reorder.', 'दुकान साथी में स्टॉक देखें और ऑर्डर करें।'),
   });
+  /** One tap from a stock alert: put the item on the order list and send the supplier a WhatsApp order. */
+  const quickOrder = (productId: string) => {
+    const p = catalog.find((x) => x.id === productId);
+    if (!p) return openStock();
+    const ins = stockInsights(catalog, [...bills, ...khataSales(transactions)]).find((i) => i.product.id === p.id);
+    const quantity = Math.max(1, ins?.suggest || p.low_stock_threshold || 1);
+    addToReorder({ product_id: p.id, product_name: p.name, quantity, unit: p.unit, supplier_name: p.supplier_name, supplier_phone: p.supplier_phone });
+    const url = p.supplier_phone ? createWhatsAppUrl(p.supplier_phone, createDistributorOrderText(p.supplier_name || AL('Supplier', 'Supplier', 'सप्लायर'), profile.name, [{ product_name: p.name, quantity, unit: p.unit }], profile.language)) : null;
+    if (url) {
+      window.open(url, '_blank', 'noopener');
+      markSupplierOrdered(p.supplier_name);
+      stockAlerts.clearFresh();
+    } else openStock();
+  };
   const openStock = () => {
     setSpace('business');
     setCurrentTab('stock');
@@ -174,6 +195,12 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   };
   const [premiumOpen, setPremiumOpen] = useState(false);
   const trial = mode === 'shop' && shop?.access?.state === 'trial' ? shop.access : null;
+  const freePlan = mode === 'shop' && shop?.access?.state === 'expired';
+  React.useEffect(() => {
+    const open = () => mode === 'shop' && setPremiumOpen(true);
+    window.addEventListener('ds-premium', open);
+    return () => window.removeEventListener('ds-premium', open);
+  }, [mode]);
 
   // Two spaces in one app: the shop (business) and the owner's own money (self). Remembered on this phone.
   const [space, setSpaceState] = useState<'business' | 'self'>(() => {
@@ -225,6 +252,40 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     return { customerId: customer.id, existing: Boolean(existing) };
   };
   const joinApi = useJoins(mode === 'shop', takeJoin);
+
+  // Entries the owner made on WhatsApp: written into the khata here (new customers created by name).
+  const applyWa = (e: WaEntry) => {
+    let cid: string | null = null;
+    if (e.kind === 'credit' || e.kind === 'payment') {
+      const known = e.customer_id && !e.customer_id.startsWith('new:') ? customersRef.current.find((c) => c.id === e.customer_id) : undefined;
+      if (known) cid = known.id;
+      else {
+        const name = e.customer_name.trim() || 'Grahak';
+        const byName = customersRef.current.find((c) => c.name.toLowerCase() === name.toLowerCase());
+        const c = byName ?? addCustomer({ name, phone: '', note: '', consent_given_at: null });
+        if (!byName) customersRef.current = [c, ...customersRef.current];
+        cid = c.id;
+      }
+    }
+    if (!(e.amount_paise > 0)) return;
+    addTx({
+      customer_id: cid,
+      type: e.kind,
+      amount_paise: e.amount_paise,
+      note: e.note,
+      source: 'text',
+      confirmed_at: e.created_at,
+      ...(e.items?.length ? { items: e.items } : {}),
+      ...(e.kind === 'expense' ? { category: e.category ?? 'Other', ...(e.book === 'self' ? { book: 'self' as const } : {}) } : {}),
+    });
+  };
+  const waInbox = useWaInbox(mode === 'shop', applyWa);
+  const [waStatus, setWaStatus] = useState<WaStatus | null>(null);
+  const openWhatsAppSetup = () => {
+    setSpace('business');
+    setCurrentTab('settings');
+    window.setTimeout(() => document.getElementById('wa-saathi')?.scrollIntoView({ behavior: 'smooth' }), 250);
+  };
   const [joinQrOpen, setJoinQrOpen] = useState(false);
   const [joinsOpen, setJoinsOpen] = useState(false);
   const [khataFocus, setKhataFocus] = useState<{ id: string; nonce: number } | null>(null);
@@ -367,6 +428,16 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           </button>
         </div>
       )}
+      {freePlan && (
+        <div className="bg-indigo-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-center gap-3 text-xs">
+          <span className="font-bold text-indigo-900">
+            {AL('Free plan: khata, reminder, bill free hain', 'Free plan: khata, reminders and bills are free', 'फ़्री प्लान: खाता, रिमाइंडर, बिल फ़्री हैं')}
+          </span>
+          <button onClick={() => setPremiumOpen(true)} className="px-3 py-1 rounded-full bg-brand-900 text-white font-bold flex items-center gap-1">
+            <Crown className="w-3.5 h-3.5 text-wa" /> {AL('WhatsApp + AI ke liye Premium', 'Premium for WhatsApp + AI', 'व्हाट्सऐप + AI के लिए प्रीमियम')}
+          </button>
+        </div>
+      )}
       {premiumOpen && shop && <PremiumScreen shop={shop} lang={profile.language} onClose={() => setPremiumOpen(false)} onLogout={onLogout} />}
 
       {/* Main Body Layout */}
@@ -427,6 +498,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               joinCount={joinApi.unseen}
               onOpenJoins={() => setJoinsOpen(true)}
               onOpenShopQr={() => setJoinQrOpen(true)}
+              onSetupWhatsApp={openWhatsAppSetup}
+              reportAutoOn={Boolean(waStatus?.link?.report)}
             />
           )}
 
@@ -498,6 +571,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               orders={orders}
               onMarkSupplierOrdered={markSupplierOrdered}
               onMarkSupplierReceived={markSupplierReceived}
+              onPaySupplier={paySupplier}
               onRepeatOrder={repeatOrder}
               onSetSupplierPhone={setSupplierPhone}
             />
@@ -568,6 +642,12 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               mode={mode}
               accountEmail={shop?.email}
               onLogout={handleLogout}
+              topSlot={
+                <>
+                  <WhatsAppSaathi mode={mode} onStatus={setWaStatus} onNeedPremium={() => setPremiumOpen(true)} />
+                  <RewardsCard profile={profile} onUpdateProfile={setProfile} />
+                </>
+              }
             />
           )}
           </div>
@@ -616,7 +696,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           events={joinApi.events}
           enabled={mode === 'shop'}
           showJoins={mode === 'shop'}
-          top={<StockAlertList alerts={stockAlerts.alerts} onOpenStock={openStock} onClear={stockAlerts.clear} />}
+          top={<StockAlertList alerts={stockAlerts.alerts} onOpenStock={openStock} onOrder={quickOrder} onClear={stockAlerts.clear} />}
           onOpenCustomer={openCustomer}
           onOpenQr={() => {
             setJoinsOpen(false);
@@ -629,7 +709,17 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           }}
         />
       )}
-      {!joinsOpen && stockAlerts.fresh.length > 0 && <StockAlertToast alerts={stockAlerts.fresh} onOpen={openStock} onDismiss={stockAlerts.clearFresh} />}
+      {waInbox.last.length > 0 && (
+        <div className="fixed bottom-24 lg:bottom-6 left-1/2 -translate-x-1/2 z-[59] w-[calc(100%-24px)] max-w-md bg-emerald-700 text-white rounded-2xl shadow-2xl p-3.5 flex items-center gap-3 text-sm ds-slide-down" role="status">
+          <span className="text-xl">💬</span>
+          <span className="flex-1 min-w-0">
+            <b className="block">{AL(`WhatsApp se ${waInbox.last.length} entry aayi`, `${waInbox.last.length} entr${waInbox.last.length > 1 ? 'ies' : 'y'} from WhatsApp`, `व्हाट्सऐप से ${waInbox.last.length} एंट्री आई`)}</b>
+            <span className="text-xs text-emerald-100 truncate block">{waInbox.last.map((e) => e.text).join(' • ')}</span>
+          </span>
+          <button onClick={waInbox.clearLast} className="px-2.5 py-1 rounded-lg bg-white/15 text-xs font-bold">OK</button>
+        </div>
+      )}
+      {!joinsOpen && stockAlerts.fresh.length > 0 && <StockAlertToast alerts={stockAlerts.fresh} onOpen={openStock} onOrder={quickOrder} onDismiss={stockAlerts.clearFresh} />}
       {joinApi.fresh && !joinsOpen && (
         <div
           className="fixed top-3 left-1/2 -translate-x-1/2 z-[60] w-[calc(100%-24px)] max-w-md bg-[var(--ds-ink)] text-white rounded-2xl shadow-2xl p-3.5 flex items-start gap-3 text-sm ds-slide-down"

@@ -37,6 +37,8 @@ export interface ShopProfile {
   join_key?: string;
   /** Kind of business (see lib/business.ts). Missing = kirana (accounts made before the choice existed). */
   business_type?: string;
+  /** "Jaldi chukao, inaam pao" (see lib/rewards.ts). */
+  rewards?: { on: boolean; pct: number; days: number };
 }
 
 export type GstScheme = 'none' | 'regular' | 'composition';
@@ -104,6 +106,8 @@ export interface Transaction {
   category?: string;
   /** The bill this entry came from, if any. */
   bill_id?: string;
+  /** A payment made with the customer's reward points (not cash). */
+  reward?: boolean;
   /** Catalog items taken on this credit entry (owner picked them). Counted items' stock goes down by these. */
   items?: TxItem[];
 }
@@ -197,6 +201,11 @@ export interface PurchaseOrder {
   items: Array<{ product_id: string; product_name: string; quantity: number; unit: string }>;
   ordered_at: string;
   received_at: string | null;
+  /** Supplier's bill for this delivery (what the shop owes). */
+  amount_paise?: number;
+  /** How much of that bill the shop has paid. */
+  paid_paise?: number;
+  paid_at?: string;
 }
 
 export interface BillItem {

@@ -36,6 +36,8 @@ interface SettingsScreenProps {
   mode: 'shop' | 'demo';
   accountEmail?: string;
   onLogout: () => void;
+  /** Extra cards shown first (WhatsApp Saathi). */
+  topSlot?: React.ReactNode;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -49,6 +51,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   mode,
   accountEmail,
   onLogout,
+  topSlot,
 }) => {
   const L = useL();
   const li = profile.language === 'english' ? 1 : profile.language === 'hindi' ? 2 : 0;
@@ -130,6 +133,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         title={L('Settings', 'Settings', 'सेटिंग्स')}
         subtitle={L('Profile, business type, UPI, GST, backup aur account', 'Profile, business type, UPI, GST, backup and account', 'प्रोफ़ाइल, बिज़नेस का प्रकार, UPI, GST, बैकअप और अकाउंट')}
       />
+
+      {topSlot}
 
       {/* Shop Profile Form */}
       <form onSubmit={handleSaveProfile} className="ds-card p-5 space-y-4">

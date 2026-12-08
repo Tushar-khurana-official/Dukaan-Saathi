@@ -18,8 +18,9 @@ import { rupeesToPaise } from '../lib/money.js';
 import { confirmationText, ReplyLanguage } from '../lib/replies.js';
 import { sanitizeDetections, stripUnitCounts } from '../lib/shelf.js';
 import { adminConfigured, requireLogin, requireRole } from './auth.js';
-import { registerAccountRoutes, requireAccess } from './accounts.js';
+import { hasPremium, PREMIUM_REQUIRED, registerAccountRoutes, requireAccess } from './accounts.js';
 import { registerWhatsAppRoutes } from './whatsapp.js';
+import { registerWaBotRoutes } from './waBot.js';
 import { registerJoinRoutes } from './join.js';
 import { registerPushRoutes } from './push.js';
 import { getStore } from './store.js';
@@ -34,7 +35,8 @@ export const app = express();
 
 app.disable('x-powered-by');
 app.set('trust proxy', true);
-app.use(express.json({ limit: '4mb' }));
+// Keep the raw bytes too: the WhatsApp webhook signature is checked over them.
+app.use(express.json({ limit: '4mb', verify: (req, _res, buf) => ((req as Request & { rawBody?: Buffer }).rawBody = buf) }));
 
 const apiKey = process.env.GEMINI_API_KEY || '';
 // A hard timeout so a slow model never leaves the shopkeeper staring at a spinner.
@@ -116,6 +118,23 @@ app.get('/api/health', async (_req: Request, res: Response) => {
 
 registerAccountRoutes(app);
 registerWhatsAppRoutes(app);
+// WhatsApp Saathi: voice notes are turned into text by Gemini, then read by our own rule-based parser.
+registerWaBotRoutes(app, async (audioBase64, mime) => {
+  if (!ai) return null;
+  const started = Date.now();
+  try {
+    const r = await ai.models.generateContent({
+      model: MODEL,
+      contents: { parts: [{ inlineData: { mimeType: mime, data: audioBase64 } }, { text: 'Transcribe this voice note from an Indian shop owner exactly as spoken (Hindi, English or Hinglish), in Latin script. Write numbers as digits. Output only the transcript.' }] },
+      config: { httpOptions: { timeout: 20_000 } },
+    });
+    recordUsage('voice_entry', r.usageMetadata, Date.now() - started);
+    return (r.text || '').trim() || null;
+  } catch (err) {
+    log('gemini_error', { kind: 'wa_voice', error: errorKind(err), ms: Date.now() - started });
+    return null;
+  }
+});
 registerJoinRoutes(app);
 registerPushRoutes(app);
 
@@ -208,9 +227,12 @@ function businessOf(req: Request): string {
   return clean || 'kirana (grocery / general store)';
 }
 
-app.post('/api/gemini/parse-khata', requireLogin, requireAccess, async (req: Request, res: Response) => {
+app.post('/api/gemini/parse-khata', requireLogin, async (req: Request, res: Response) => {
   const started = Date.now();
   const { text, audioBase64, audioMimeType } = req.body ?? {};
+  // Free plan: typed entries work with the rule-based parser; voice notes (AI) are premium.
+  const premium = await hasPremium(req);
+  if (!premium && audioBase64) return res.status(402).json({ error: 'Awaaz se entry Premium feature hai. Likhkar entry free hai.', code: PREMIUM_REQUIRED });
   const customers = customerRefs(req.body?.customers);
   const language = lang(req.body?.language);
   const typed = typeof text === 'string' ? text.slice(0, 500) : '';
@@ -223,7 +245,7 @@ app.post('/api/gemini/parse-khata', requireLogin, requireAccess, async (req: Req
   // Known intent + amount is enough: an unclear customer name is fixed on the confirm card, not by the AI.
   const money = rule && (rule.intent === 'add_credit' || rule.intent === 'add_payment' || rule.intent === 'add_sale' || rule.intent === 'add_expense');
   const ruleIsConfident = rule && rule.intent !== 'unknown' && (!money || rule.amount_paise !== null);
-  if (!ai || (rule && ruleIsConfident)) {
+  if (!ai || !premium || (rule && ruleIsConfident)) {
     if (rule) {
       usage[audioBase64 ? 'voice_entry' : 'text_entry'].ruleOnly++;
       log('parse_rule_only', { has_audio: Boolean(audioBase64), ms: Date.now() - started });

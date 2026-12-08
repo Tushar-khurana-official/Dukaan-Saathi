@@ -80,7 +80,7 @@ const AccessChip: React.FC<{ s: PublicShop }> = ({ s }) => {
       : a.state === 'trial'
         ? `Trial • ${a.days_left}d baaki`
         : a.state === 'expired'
-          ? '🔒 Trial khatam'
+          ? 'Free plan'
           : '⛔ Disabled';
   return <span className={`px-2 py-0.5 rounded-full font-bold whitespace-nowrap ${cls}`}>{label}</span>;
 };
@@ -253,7 +253,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             {tile('Vendors', overview.shops_total, <Store className="w-4 h-4" />, `${overview.signups_7d ?? 0} naye is hafte`)}
             {tile('Free trial', a?.trial ?? 0, <Clock className="w-4 h-4" />, `${a?.trial_ending_24h ?? 0} ka trial 24 ghante mein khatam`, 'bg-amber-50 text-amber-700')}
             {tile('Premium', a?.premium ?? 0, <Crown className="w-4 h-4" />, 'paid / unlocked', 'bg-indigo-50 text-indigo-700')}
-            {tile('Trial khatam (locked)', a?.expired ?? 0, <Lock className="w-4 h-4" />, 'premium ka intezaar', 'bg-rose-50 text-rose-600')}
+            {tile('Free plan', a?.expired ?? 0, <Lock className="w-4 h-4" />, 'trial ke baad, premium nahi', 'bg-rose-50 text-rose-600')}
             {tile('Disabled', a?.suspended ?? overview.shops_suspended, <Ban className="w-4 h-4" />, 'login band', 'bg-gray-100 text-gray-700')}
             {tile('Kamai (30 din)', `₹${(overview.revenue_30d_inr ?? 0).toLocaleString('en-IN')}`, <IndianRupee className="w-4 h-4" />, `Kul ₹${(overview.revenue_approved_inr ?? 0).toLocaleString('en-IN')} approved`)}
             {tile('Active (7 din)', overview.shops_active_7d, <CheckCircle2 className="w-4 h-4" />, 'Is hafte entry ki')}
@@ -311,7 +311,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               <option value="all">Sab</option>
               <option value="trial">Free trial</option>
               <option value="premium">Premium</option>
-              <option value="expired">Trial khatam (locked)</option>
+              <option value="expired">Free plan (trial ke baad)</option>
               <option value="suspended">Disabled</option>
             </select>
           </div>
