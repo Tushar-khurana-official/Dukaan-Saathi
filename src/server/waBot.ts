@@ -383,9 +383,18 @@ export function registerWaBotRoutes(app: Express, transcribe: Transcribe) {
 
   /* Meta checks the webhook once when it is set up. */
   app.get('/api/whatsapp/webhook', (req: Request, res: Response) => {
-    const token = process.env.WHATSAPP_VERIFY_TOKEN;
-    if (token && req.query['hub.mode'] === 'subscribe' && req.query['hub.verify_token'] === token) return res.status(200).send(String(req.query['hub.challenge'] ?? ''));
-    return res.sendStatus(403);
+    // Spaces or quotes pasted around the value in Vercel are a common slip: ignore them.
+    const clean = (v: unknown) => String(v ?? '').trim().replace(/^["']+|["']+$/g, '').trim();
+    const token = clean(process.env.WHATSAPP_VERIFY_TOKEN);
+    const q = req.query as Record<string, unknown>;
+    const hub = (q.hub && typeof q.hub === 'object' ? q.hub : {}) as Record<string, unknown>;
+    const mode = clean(q['hub.mode'] ?? hub.mode);
+    const given = clean(q['hub.verify_token'] ?? hub.verify_token);
+    const challenge = String(q['hub.challenge'] ?? hub.challenge ?? '');
+    if (!token) return res.status(403).type('text/plain').send('WHATSAPP_VERIFY_TOKEN is not set on the server. Add it in Vercel and redeploy.');
+    if (mode !== 'subscribe') return res.status(400).type('text/plain').send('Webhook OK. Meta adds hub.mode=subscribe when it checks it.');
+    if (given !== token) return res.status(403).type('text/plain').send('Verify token does not match WHATSAPP_VERIFY_TOKEN.');
+    return res.status(200).type('text/plain').send(challenge);
   });
 
   app.post('/api/whatsapp/webhook', async (req: Request, res: Response) => {

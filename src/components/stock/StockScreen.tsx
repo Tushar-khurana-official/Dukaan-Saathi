@@ -147,13 +147,24 @@ export const StockScreen: React.FC<StockScreenProps> = ({
   const pendingLow = catalog.filter((p) => (p.stock_status === 'out' || p.stock_status === 'low') && !inList.has(p.id)).length;
   const sizes = () => new Map(insights.map((i) => [i.product.id, i.suggest]));
   const STATUS_ORDER: Record<StockStatus, number> = { out: 0, low: 1, unknown: 2, ok: 3 };
-  const shownCatalog = catalog
-    .filter((p) => catFilter === 'all' || p.stock_status === catFilter)
-    .filter((p) => {
-      const q = catQuery.trim().toLowerCase();
-      return !q || [p.name, p.category, p.supplier_name, p.barcode ?? '', ...p.aliases].join(' ').toLowerCase().includes(q);
-    })
-    .sort((a, b) => STATUS_ORDER[a.stock_status] - STATUS_ORDER[b.stock_status] || a.name.localeCompare(b.name));
+  // Which rows show and in what order is fixed when the filter, the search or the item list changes,
+  // not when a count changes: tapping + on a "Low" item must not make the row jump away (or vanish from the Low filter).
+  const idsKey = catalog.map((p) => p.id).join('|');
+  const shownIds = useMemo(
+    () =>
+      catalog
+        .filter((p) => catFilter === 'all' || p.stock_status === catFilter)
+        .filter((p) => {
+          const q = catQuery.trim().toLowerCase();
+          return !q || [p.name, p.category, p.supplier_name, p.barcode ?? '', ...p.aliases].join(' ').toLowerCase().includes(q);
+        })
+        .sort((a, b) => STATUS_ORDER[a.stock_status] - STATUS_ORDER[b.stock_status] || a.name.localeCompare(b.name))
+        .map((p) => p.id),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [catFilter, catQuery, idsKey, activeTab],
+  );
+  const productById = useMemo(() => new Map(catalog.map((p) => [p.id, p])), [catalog]);
+  const shownCatalog = shownIds.map((id) => productById.get(id)).filter((p): p is Product => !!p);
 
   const costOf = (productId: string) => catalog.find((p) => p.id === productId)?.cost_paise;
   const orderLine = (p: Product, qty: number): ReorderItem => ({
