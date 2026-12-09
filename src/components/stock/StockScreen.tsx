@@ -387,7 +387,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
         title={hasStock ? L('Stock aur catalog', 'Stock & catalog', 'स्टॉक और कैटलॉग') : L('Services aur rate', 'Services & prices', 'सर्विस और रेट')}
         subtitle={
           hasStock
-            ? L(`${catalog.length} ${itemWord.toLowerCase()} • bill se stock apne aap kam`, `${catalog.length} items • bills reduce stock automatically`, `${catalog.length} ${itemWord} • बिल से स्टॉक अपने आप कम`)
+            ? L(`${catalog.length} ${itemWord.toLowerCase()} • bill se stock apne aap kam`, `${catalog.length} ${(catalog.length) === 1 ? 'item' : 'items'} • bills reduce stock automatically`, `${catalog.length} ${itemWord} • बिल से स्टॉक अपने आप कम`)
             : L(`${catalog.length} service / item`, `${catalog.length} services / items`, `${catalog.length} सर्विस / आइटम`)
         }
         actions={
@@ -437,7 +437,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
         <div className="p-3 rounded-2xl bg-brand-900 text-white flex items-center justify-between gap-3 text-xs">
           <span className="flex items-center gap-2">
             <Sparkles className="w-4 h-4 text-wa shrink-0" />
-            <span>{L(`${pendingLow} item kam/khatam hain aur abhi order list mein nahi.`, `${pendingLow} items are low/out and not in the order list yet.`, `${pendingLow} आइटम कम/ख़त्म हैं और अभी ऑर्डर लिस्ट में नहीं।`)}</span>
+            <span>{L(`${pendingLow} item kam/khatam hain aur abhi order list mein nahi.`, `${pendingLow} ${pendingLow === 1 ? 'item is' : 'items are'} low/out and not in the order list yet.`, `${pendingLow} आइटम कम/ख़त्म हैं और अभी ऑर्डर लिस्ट में नहीं।`)}</span>
           </span>
           <button
             onClick={() => {
@@ -693,7 +693,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                       <span className="text-[11px] text-muted">
                         {L(
                           `${scan.detected_items.length} item dekhe • ${scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} khatam/kam`,
-                          `${scan.detected_items.length} items checked • ${scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} out/low`,
+                          `${scan.detected_items.length} ${(scan.detected_items.length) === 1 ? 'item' : 'items'} checked • ${scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} out/low`,
                           `${scan.detected_items.length} आइटम देखे • ${scan.detected_items.filter((d) => d.status === 'out' || d.status === 'low').length} ख़त्म/कम`,
                         )}
                       </span>
@@ -922,7 +922,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
                     <div className="min-w-0">
                       <p className="font-bold text-ink">{o.supplier_name}</p>
                       <p className="text-[10px] text-gray-500 truncate">
-                        {L(`${o.items.length} item`, `${o.items.length} items`, `${o.items.length} आइटम`)} • {o.items.slice(0, 3).map((i) => i.product_name.split(' (')[0]).join(', ')}
+                        {L(`${o.items.length} item`, `${o.items.length} ${(o.items.length) === 1 ? 'item' : 'items'}`, `${o.items.length} आइटम`)} • {o.items.slice(0, 3).map((i) => i.product_name.split(' (')[0]).join(', ')}
                       </p>
                       <p className="text-[10px] text-gray-500">
                         {L('Bheja', 'Sent', 'भेजा')} {dateFmt(o.ordered_at)}
@@ -1123,7 +1123,7 @@ export const StockScreen: React.FC<StockScreenProps> = ({
           onSave={(lines) => {
             lines.forEach((l) => onStockIn(l.id, l));
             setStockInFor(null);
-            flash(L(`${lines.length} item ka stock badh gaya`, `Stock updated for ${lines.length} items`, `${lines.length} आइटम का स्टॉक बढ़ गया`));
+            flash(L(`${lines.length} item ka stock badh gaya`, `Stock updated for ${lines.length} ${(lines.length) === 1 ? 'item' : 'items'}`, `${lines.length} आइटम का स्टॉक बढ़ गया`));
           }}
         />
       )}

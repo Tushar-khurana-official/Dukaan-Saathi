@@ -84,7 +84,7 @@ export const StockHealth: React.FC<Props> = ({ profile, catalog, bills, showExpi
       label: L('Stock ki keemat', 'Stock value', 'स्टॉक की क़ीमत'),
       value: counted ? formatPaise(value.value_paise) : '—',
       sub: counted
-        ? L(`${counted}/${value.total} item gine${value.atCost ? ' • khareed rate par' : ''}`, `${counted}/${value.total} items counted${value.atCost ? ' • at cost' : ''}`, `${counted}/${value.total} आइटम गिने${value.atCost ? ' • ख़रीद रेट पर' : ''}`)
+        ? L(`${counted}/${value.total} item gine${value.atCost ? ' • khareed rate par' : ''}`, `${counted}/${value.total} ${(value.total) === 1 ? 'item' : 'items'} counted${value.atCost ? ' • at cost' : ''}`, `${counted}/${value.total} आइटम गिने${value.atCost ? ' • ख़रीद रेट पर' : ''}`)
         : L('Ginti daalne par dikhega', 'Shows once items are counted', 'गिनती डालने पर दिखेगा'),
     },
     {
@@ -114,7 +114,7 @@ export const StockHealth: React.FC<Props> = ({ profile, catalog, bills, showExpi
           tone: 'bg-slate-100 text-slate-600',
           label: L('Phansa paisa', 'Dead stock', 'फँसा पैसा'),
           value: hasSales ? (deadValue ? formatPaise(deadValue) : dead.length) : '—',
-          sub: hasSales ? L(`${dead.length} item 60 din se nahi bike`, `${dead.length} items unsold for 60 days`, `${dead.length} आइटम 60 दिन से नहीं बिके`) : L('Bill banane par dikhega', 'Shows once you make bills', 'बिल बनाने पर दिखेगा'),
+          sub: hasSales ? L(`${dead.length} item 60 din se nahi bike`, `${dead.length} ${(dead.length) === 1 ? 'item' : 'items'} unsold for 60 days`, `${dead.length} आइटम 60 दिन से नहीं बिके`) : L('Bill banane par dikhega', 'Shows once you make bills', 'बिल बनाने पर दिखेगा'),
         },
   ];
 
@@ -256,7 +256,7 @@ export const StockHealth: React.FC<Props> = ({ profile, catalog, bills, showExpi
           {exp.tracked === 0 ? (
             <p className="text-xs text-gray-400">{L('Item badlein ya "Maal aaya" mein expiry mahina daalein.', 'Add the expiry month when editing an item or receiving goods.', 'आइटम बदलें या "माल आया" में एक्सपायरी महीना डालें।')}</p>
           ) : expiring.length === 0 ? (
-            <p className="text-xs text-emerald-700 font-bold">{L(`${exp.tracked} item par nazar — agle 60 din mein kuch expire nahi.`, `Watching ${exp.tracked} items — nothing expires in the next 60 days.`, `${exp.tracked} आइटम पर नज़र — अगले 60 दिन में कुछ एक्सपायर नहीं।`)}</p>
+            <p className="text-xs text-emerald-700 font-bold">{L(`${exp.tracked} item par nazar — agle 60 din mein kuch expire nahi.`, `Watching ${exp.tracked} ${(exp.tracked) === 1 ? 'item' : 'items'} — nothing expires in the next 60 days.`, `${exp.tracked} आइटम पर नज़र — अगले 60 दिन में कुछ एक्सपायर नहीं।`)}</p>
           ) : (
             <div className="space-y-3">
               <p className="text-[11px] text-muted flex items-center gap-1.5">
