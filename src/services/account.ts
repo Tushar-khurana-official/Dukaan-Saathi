@@ -105,7 +105,7 @@ export const waApi = {
 
 export const account = {
   me: () => call<Me>('GET', '/api/auth/me'),
-  login: (email: string, password: string) => call<Me>('POST', '/api/auth/login', { email, password }),
+  login: (email: string, password: string) => call<Me & { data?: LocalShopData | null }>('POST', '/api/auth/login', { email, password, include_data: true }),
   signup: (p: { email: string; password: string; shopName: string; ownerName: string }) => call<Me>('POST', '/api/auth/signup', p),
   logout: () => call<{ ok: boolean }>('POST', '/api/auth/logout'),
   loadData: () => call<{ shop: PublicShop; data: LocalShopData | null; updated_at: string | null }>('GET', '/api/shop/data'),
@@ -175,6 +175,7 @@ export const adminApi = {
     call<{ shop: PublicShop }>('PATCH', `/api/admin/shops/${encodeURIComponent(id)}`, p),
   resetPassword: (id: string, password: string) => call<{ ok: boolean }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/password`, { password }),
   deleteShop: (id: string) => call<{ ok: boolean }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}`),
+  joinQr: (id: string, renew = false) => call<{ url: string; shop_name: string }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/join-qr`, { renew }),
   shopDetail: (id: string) => call<AdminShopDetail>('GET', `/api/admin/shops/${encodeURIComponent(id)}`),
   grantPremium: (id: string, months: number | 'lifetime') => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/premium`, { months }),
   revokePremium: (id: string) => call<{ shop: PublicShop }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}/premium`),

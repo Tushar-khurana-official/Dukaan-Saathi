@@ -2,6 +2,12 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { account, ApiError } from '../services/account';
 import { hasUnsynced as hasUnsyncedChanges, markUnsynced, type LocalShopData } from '../lib/storage';
 
+/**
+ * While the app opened from this phone's cache and the server copy is still on its way, uploads wait,
+ * so an old copy never overwrites newer changes made on another device.
+ */
+export const syncHold = { on: false };
+
 export type SyncStatus = 'off' | 'saved' | 'saving' | 'pending' | 'offline' | 'error';
 
 /** Big photos stay on this phone only; the server keeps the scan results and small thumbnails. */
@@ -25,8 +31,13 @@ export function useShopSync(enabled: boolean, data: LocalShopData) {
   const first = useRef(true);
   latest.current = data;
 
-  const save = useCallback(async () => {
+  const save = useCallback(async (): Promise<void> => {
     if (!enabled) return;
+    if (syncHold.on) {
+      if (timer.current) window.clearTimeout(timer.current);
+      timer.current = window.setTimeout(() => void save(), 700);
+      return;
+    }
     if (timer.current) {
       window.clearTimeout(timer.current);
       timer.current = null;

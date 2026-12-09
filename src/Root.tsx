@@ -4,21 +4,24 @@
  * and the app then saves changes back (see useShopSync in App.tsx).
  */
 import React, { useCallback, useEffect, useState } from 'react';
-import App from './App';
-import { AdminApp } from './admin/AdminApp';
+const loadApp = () => import('./App');
+const App = React.lazy(loadApp);
+const AdminApp = React.lazy(() => import('./admin/AdminApp').then((m) => ({ default: m.AdminApp })));
 import { LoginScreen } from './components/auth/LoginScreen';
-import { StatementPage } from './components/statement/StatementPage';
-import { BillPage } from './components/bills/BillPage';
-import { PayPage } from './components/statement/PayPage';
-import { JoinPage } from './components/join/JoinPage';
-import { LegalPage } from './components/legal/LegalPage';
+const StatementPage = React.lazy(() => import('./components/statement/StatementPage').then((m) => ({ default: m.StatementPage })));
+const BillPage = React.lazy(() => import('./components/bills/BillPage').then((m) => ({ default: m.BillPage })));
+const PayPage = React.lazy(() => import('./components/statement/PayPage').then((m) => ({ default: m.PayPage })));
+const JoinPage = React.lazy(() => import('./components/join/JoinPage').then((m) => ({ default: m.JoinPage })));
+const LegalPage = React.lazy(() => import('./components/legal/LegalPage').then((m) => ({ default: m.LegalPage })));
 import { account, ApiError, Me, PublicShop } from './services/account';
 import { clearLocalData, hasUnsynced, LAST_SHOP_KEY, localOwner, readLocalData, setLocalOwner, writeLocalData } from './lib/storage';
 import { initialProducts, initialShopProfile } from './utils/seedData';
 import { isBusinessType, preloginLang, SIGNUP_BUSINESS_KEY, starterCatalog } from './lib/business';
 import { pick } from './lib/i18n';
 import { computeAccess } from './lib/access';
-import { PremiumScreen } from './components/premium/PremiumScreen';
+const PremiumScreen = React.lazy(() => import('./components/premium/PremiumScreen').then((m) => ({ default: m.PremiumScreen })));
+import { syncHold } from './hooks/useShopSync';
+import type { LocalShopData } from './lib/storage';
 
 /** Business type picked during signup on this phone (read once for the new account's first load). */
 function takeSignupBusiness() {
@@ -70,14 +73,20 @@ function freshShopData(shop: PublicShop) {
   };
 }
 
-/** Put the shop's server copy into the browser cache. Returns false if loading failed. */
-async function hydrateShop(shop: PublicShop): Promise<void> {
-  // Offline queue: changes made without signal on this phone win; the app uploads them on start.
+type Prefetched = { data: LocalShopData | null } | undefined;
+
+/**
+ * Put the shop's server copy into the browser cache (using data already fetched when given).
+ * Returns true when what is on this phone changed, so an app already open from the cache re-opens.
+ */
+async function hydrateShop(shop: PublicShop, pre?: Prefetched): Promise<boolean> {
+  // Offline queue / edits made while the server copy was loading: this phone's changes win and upload next.
   if (localOwner() === shop.id && hasUnsynced() && readLocalData()) {
     rememberShop(shop);
-    return;
+    return false;
   }
-  const { data } = await account.loadData();
+  const data = pre ? pre.data : (await account.loadData()).data;
+  const before = localOwner() === shop.id ? JSON.stringify(readLocalData()) : null;
   if (data) {
     writeLocalData(data);
   } else if (!(localOwner() === shop.id && readLocalData())) {
@@ -86,7 +95,19 @@ async function hydrateShop(shop: PublicShop): Promise<void> {
   }
   setLocalOwner(shop.id);
   rememberShop(shop);
+  return before !== JSON.stringify(readLocalData());
 }
+
+const demoFlag = () => {
+  try {
+    return sessionStorage.getItem(DEMO_FLAG) === '1';
+  } catch {
+    return false;
+  }
+};
+
+/** Shown for the moment the app needs before its first screen: just the background, no text. */
+const Blank = () => <div className="min-h-screen bg-canvas" aria-busy="true" />;
 
 function rememberShop(shop: PublicShop) {
   try {
@@ -122,6 +143,14 @@ function premiumOver(shop: PublicShop): boolean {
 }
 
 export default function Root() {
+  return (
+    <React.Suspense fallback={<Blank />}>
+      <RootRoutes />
+    </React.Suspense>
+  );
+}
+
+function RootRoutes() {
   // Customer statement links (/s/<token>) open without any login.
   const statementMatch = window.location.pathname.match(/^\/s\/([A-Za-z0-9_-]+)\/?$/);
   if (statementMatch) return <StatementPage token={statementMatch[1]} />;
@@ -137,8 +166,22 @@ export default function Root() {
 }
 
 function ShopRoot() {
-  const [view, setView] = useState<View>({ kind: 'loading' });
+  // Opened before on this phone: show the cached khata at once (no loading screen); the server copy follows.
+  const [view, setView] = useState<View>(() => {
+    const cached = isAdminPath() ? null : cachedShop();
+    if (cached && !demoFlag()) {
+      syncHold.on = true;
+      return { kind: 'shop', shop: cached };
+    }
+    return { kind: 'loading' };
+  });
+  const [appKey, setAppKey] = useState(0);
   const [loadError, setLoadError] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Start downloading the app while the login check runs.
+    if (!isAdminPath()) void loadApp().catch(() => undefined);
+  }, []);
 
   const enterDemo = useCallback(() => {
     if (localOwner() !== 'demo') {
@@ -154,8 +197,9 @@ function ShopRoot() {
   }, []);
 
   const handleMe = useCallback(
-    async (me: Me) => {
+    async (me: Me, pre?: Prefetched) => {
       if (me.role === 'admin') {
+        syncHold.on = false;
         if (!isAdminPath()) window.history.replaceState(null, '', '/admin');
         setView({ kind: 'admin' });
         return;
@@ -163,37 +207,38 @@ function ShopRoot() {
       if (me.role === 'shop') {
         if (isAdminPath()) window.history.replaceState(null, '', '/');
         try {
-          setView({ kind: 'loading' });
-          await hydrateShop(me.shop);
+          const changed = await hydrateShop(me.shop, pre);
           try {
             sessionStorage.removeItem(DEMO_FLAG);
           } catch {
             // ignore
           }
+          // Already showing this shop from the cache: re-open only if the server copy was different.
+          if (changed) setAppKey((k) => k + 1);
           setView({ kind: isLocked(me.shop) ? 'locked' : 'shop', shop: me.shop });
         } catch (err) {
           setLoadError(err instanceof Error ? err.message : pick(preloginLang(), 'Data load nahi hua', 'Could not load your data', 'डेटा लोड नहीं हुआ'));
           setView({ kind: 'login', signupAllowed: true, apiError: null });
+        } finally {
+          syncHold.on = false;
         }
         return;
       }
-      let demo = false;
-      try {
-        demo = sessionStorage.getItem(DEMO_FLAG) === '1';
-      } catch {
-        // ignore
-      }
-      if (demo && !isAdminPath()) return enterDemo();
+      syncHold.on = false;
+      if (demoFlag() && !isAdminPath()) return enterDemo();
       setView({ kind: 'login', signupAllowed: me.signupAllowed !== false, apiError: null });
     },
     [enterDemo],
   );
 
   useEffect(() => {
+    // Ask "who am I" and fetch the khata at the same time: one wait instead of two.
+    const dataReq = isAdminPath() ? null : account.loadData().then((r) => ({ data: r.data }), () => undefined);
     account
       .me()
-      .then(handleMe)
+      .then(async (me) => handleMe(me, me.role === 'shop' && dataReq ? await dataReq : undefined))
       .catch((err) => {
+        syncHold.on = false;
         // No signal but this phone has the shop's khata: open it offline; changes upload later.
         const offlineShop = err instanceof ApiError && err.status === 0 ? cachedShop() : null;
         if (offlineShop && !isAdminPath()) {
@@ -228,14 +273,8 @@ function ShopRoot() {
     window.location.href = isAdminPath() ? '/admin' : '/';
   }, []);
 
-  if (view.kind === 'loading') {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-canvas text-sm font-bold text-brand">
-        {pick(preloginLang(), 'Dukaan Saathi khul raha hai...', 'Opening Dukaan Saathi...', 'दुकान साथी खुल रहा है...')}
-      </div>
-    );
-  }
-  if (view.kind === 'admin') return <AdminApp onLogout={logout} />;
+  if (view.kind === 'loading') return <Blank />;
+  if (view.kind === 'admin') return <React.Suspense fallback={<Blank />}><AdminApp onLogout={logout} /></React.Suspense>;
   if (view.kind === 'login') {
     return (
       <LoginScreen
@@ -246,7 +285,11 @@ function ShopRoot() {
       />
     );
   }
-  if (view.kind === 'demo') return <App mode="demo" onLogout={logout} />;
+  if (view.kind === 'demo') return <React.Suspense fallback={<Blank />}><App mode="demo" onLogout={logout} /></React.Suspense>;
   if (view.kind === 'locked') return <PremiumScreen shop={view.shop} lang={readLocalData()?.profile?.language ?? preloginLang()} onLogout={logout} />;
-  return <App key={view.shop.id} mode="shop" shop={view.shop} onLogout={logout} />;
+  return (
+    <React.Suspense fallback={<Blank />}>
+      <App key={`${view.shop.id}:${appKey}`} mode="shop" shop={view.shop} onLogout={logout} />
+    </React.Suspense>
+  );
 }

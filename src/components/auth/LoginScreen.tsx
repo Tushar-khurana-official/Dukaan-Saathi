@@ -4,13 +4,15 @@ import { account, Me } from '../../services/account';
 import { BUSINESS_TYPES, BusinessType, businessInfo, PRELOGIN_LANG_KEY, preloginLang, SIGNUP_BUSINESS_KEY } from '../../lib/business';
 import { pick } from '../../lib/i18n';
 import type { Language } from '../../types';
+import type { LocalShopData } from '../../lib/storage';
 
 interface LoginScreenProps {
   variant: 'shop' | 'admin';
   signupAllowed: boolean;
   /** Set when the API could not be reached (e.g. static-only hosting). */
   apiError?: string | null;
-  onLoggedIn: (me: Me) => void;
+  /** The login answer can carry the khata already, saving a second request. */
+  onLoggedIn: (me: Me, pre?: { data: LocalShopData | null }) => unknown;
 }
 
 const LANGS: Array<{ id: Language; label: string }> = [
@@ -56,7 +58,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
         }
       }
       const me = mode === 'login' ? await account.login(email, password) : await account.signup({ email, password, shopName, ownerName });
-      onLoggedIn(me);
+      const withData = me as Me & { data?: LocalShopData | null };
+      // Keep "Logging in..." on the button until the app is ready to show.
+      await onLoggedIn(me, withData.data !== undefined ? { data: withData.data } : undefined);
     } catch (err) {
       setError(err instanceof Error ? err.message : L('Login nahi ho paya', 'Could not log in', 'लॉगिन नहीं हो पाया'));
     } finally {
@@ -201,7 +205,11 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
             )}
             <button type="submit" disabled={busy} className="ds-btn ds-btn-primary w-full py-3 text-sm disabled:opacity-50">
               {mode === 'login' ? <LogIn className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-              {busy ? L('Ruko...', 'Please wait...', 'रुकिए...') : mode === 'login' ? L('Login', 'Log in', 'लॉगिन') : L('Account banayein', 'Create account', 'अकाउंट बनाएँ')}
+              {busy
+                ? mode === 'login'
+                  ? L('Login ho raha hai...', 'Logging in...', 'लॉगिन हो रहा है...')
+                  : L('Account ban raha hai...', 'Creating account...', 'अकाउंट बन रहा है...')
+                : mode === 'login' ? L('Login', 'Log in', 'लॉगिन') : L('Account banayein', 'Create account', 'अकाउंट बनाएँ')}
             </button>
 
             {variant === 'shop' && signupAllowed && (

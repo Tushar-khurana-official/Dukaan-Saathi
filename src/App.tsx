@@ -1,5 +1,5 @@
 import { LangProvider, pick } from './lib/i18n';
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { businessInfo, rememberLang } from './lib/business';
 import { businessUi } from './lib/businessUi';
 import { setBusinessContext } from './services/api';
@@ -11,13 +11,6 @@ import { ConsentModal } from './components/common/ConsentModal';
 import { UpiQrModal } from './components/common/UpiQrModal';
 
 import { HomeDashboard } from './components/home/HomeDashboard';
-import { AssistantChat } from './components/assistant/AssistantChat';
-import { KhataScreen } from './components/khata/KhataScreen';
-import { RemindersScreen } from './components/reminders/RemindersScreen';
-import { StockScreen } from './components/stock/StockScreen';
-import { InsightsScreen } from './components/insights/InsightsScreen';
-import { SettingsScreen } from './components/settings/SettingsScreen';
-import { BillsScreen } from './components/bills/BillsScreen';
 import { ExcelExportButton } from './components/common/ExcelExportButton';
 
 import { useLedger, type NewTransaction } from './hooks/useLedger';
@@ -34,18 +27,45 @@ import { useStock } from './hooks/useStock';
 import { Language } from './types';
 import { useShopSync } from './hooks/useShopSync';
 import { useSelf } from './hooks/useSelf';
-import { SelfApp } from './components/self/SelfApp';
 import { dueBills } from './lib/selfFinance';
 import { hasUnsynced } from './lib/storage';
 import type { PublicShop } from './services/account';
 import { useJoins } from './hooks/useJoins';
-import { ShopJoinQr } from './components/join/ShopJoinQr';
 import { JoinActivity } from './components/join/JoinRequests';
 import type { JoinRequest } from './hooks/useJoins';
 import type { ImportedContact } from './lib/campaign';
-import { PremiumScreen } from './components/premium/PremiumScreen';
 import { Crown } from 'lucide-react';
 import { recoveryStats } from './lib/recovery';
+
+// Screens load in their own chunks so the first page opens fast; all are fetched right after it.
+const screenLoaders = {
+  AssistantChat: () => import('./components/assistant/AssistantChat'),
+  KhataScreen: () => import('./components/khata/KhataScreen'),
+  RemindersScreen: () => import('./components/reminders/RemindersScreen'),
+  StockScreen: () => import('./components/stock/StockScreen'),
+  InsightsScreen: () => import('./components/insights/InsightsScreen'),
+  SettingsScreen: () => import('./components/settings/SettingsScreen'),
+  BillsScreen: () => import('./components/bills/BillsScreen'),
+  SelfApp: () => import('./components/self/SelfApp'),
+  PremiumScreen: () => import('./components/premium/PremiumScreen'),
+};
+const AssistantChat = React.lazy(() => screenLoaders.AssistantChat().then((m) => ({ default: m.AssistantChat })));
+const KhataScreen = React.lazy(() => screenLoaders.KhataScreen().then((m) => ({ default: m.KhataScreen })));
+const RemindersScreen = React.lazy(() => screenLoaders.RemindersScreen().then((m) => ({ default: m.RemindersScreen })));
+const StockScreen = React.lazy(() => screenLoaders.StockScreen().then((m) => ({ default: m.StockScreen })));
+const InsightsScreen = React.lazy(() => screenLoaders.InsightsScreen().then((m) => ({ default: m.InsightsScreen })));
+const SettingsScreen = React.lazy(() => screenLoaders.SettingsScreen().then((m) => ({ default: m.SettingsScreen })));
+const BillsScreen = React.lazy(() => screenLoaders.BillsScreen().then((m) => ({ default: m.BillsScreen })));
+const SelfApp = React.lazy(() => screenLoaders.SelfApp().then((m) => ({ default: m.SelfApp })));
+const PremiumScreen = React.lazy(() => screenLoaders.PremiumScreen().then((m) => ({ default: m.PremiumScreen })));
+/** Fetch every screen in the background once the first one is on screen, so switching tabs is instant. */
+function prefetchScreens() {
+  const run = () => Object.values(screenLoaders).forEach((load) => load().catch(() => undefined));
+  const w = window as Window & { requestIdleCallback?: (cb: () => void) => number };
+  if (w.requestIdleCallback) w.requestIdleCallback(run);
+  else window.setTimeout(run, 1500);
+}
+const ScreenFallback = () => <div className="h-40 rounded-2xl bg-surface-2 animate-pulse" aria-hidden="true" />;
 
 interface AppProps {
   /** 'shop' = logged in, data synced to the server; 'demo' = sample data in this browser only. */
@@ -55,6 +75,7 @@ interface AppProps {
 }
 
 export default function App({ mode, shop, onLogout }: AppProps) {
+  useEffect(prefetchScreens, []);
   const {
     profile,
     setProfile,
@@ -293,7 +314,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     setCurrentTab('settings');
     window.setTimeout(() => document.getElementById('wa-saathi')?.scrollIntoView({ behavior: 'smooth' }), 250);
   };
-  const [joinQrOpen, setJoinQrOpen] = useState(false);
   const [joinsOpen, setJoinsOpen] = useState(false);
   const [khataFocus, setKhataFocus] = useState<{ id: string; nonce: number } | null>(null);
   const [addCustomerNonce, setAddCustomerNonce] = useState(0);
@@ -446,6 +466,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         </div>
       )}
       {premiumOpen && shop && (
+        <React.Suspense fallback={null}>
         <PremiumScreen
           shop={shop}
           lang={profile.language}
@@ -453,10 +474,12 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           onLogout={onLogout}
           recoveredPaise={recoveredThisMonth}
         />
+        </React.Suspense>
       )}
 
       {/* Main Body Layout */}
       {space === 'self' ? (
+        <React.Suspense fallback={<ScreenFallback />}>
         <SelfApp
           profile={profile}
           transactions={transactions}
@@ -465,6 +488,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           addTransaction={addTransaction}
           deleteTransaction={deleteTransaction}
         />
+        </React.Suspense>
       ) : (
       <div className="flex-1 flex w-full">
         {/* Desktop Sidebar & Mobile Bottom Navigation */}
@@ -483,6 +507,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         {/* Dynamic Screen View */}
         <main id="main" className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 pt-4 pb-28 lg:py-8">
           <div className="max-w-6xl mx-auto ds-fade-in" key={currentTab}>
+          <React.Suspense fallback={<ScreenFallback />}>
           {currentTab === 'home' && (
             <HomeDashboard
               profile={profile}
@@ -512,7 +537,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               }}
               joinCount={joinApi.unseen}
               onOpenJoins={() => setJoinsOpen(true)}
-              onOpenShopQr={() => setJoinQrOpen(true)}
               onSetupWhatsApp={openWhatsAppSetup}
               reportAutoOn={Boolean(waStatus?.link?.report)}
             />
@@ -539,7 +563,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
             <KhataScreen
               focus={khataFocus}
               addCustomerNonce={addCustomerNonce}
-              onOpenShopQr={() => setJoinQrOpen(true)}
               profile={profile}
               language={profile.language}
               customers={customers}
@@ -666,6 +689,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               }
             />
           )}
+          </React.Suspense>
           </div>
         </main>
       </div>
@@ -706,7 +730,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         upiId={profile.upi_id}
       />
 
-      {joinQrOpen && <ShopJoinQr profile={profile} mode={mode} onUpdateProfile={setProfile} onClose={() => setJoinQrOpen(false)} />}
       {joinsOpen && (
         <JoinActivity
           events={joinApi.events}
@@ -714,10 +737,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           showJoins={mode === 'shop'}
           top={<StockAlertList alerts={stockAlerts.alerts} onOpenStock={openStock} onOrder={quickOrder} onClear={stockAlerts.clear} />}
           onOpenCustomer={openCustomer}
-          onOpenQr={() => {
-            setJoinsOpen(false);
-            setJoinQrOpen(true);
-          }}
           onClose={() => {
             setJoinsOpen(false);
             joinApi.markSeen();
