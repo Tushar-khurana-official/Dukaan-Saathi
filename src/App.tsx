@@ -714,10 +714,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       {/* DPDP Consent & First Launch Modal */}
       <ConsentModal
         isOpen={!profile.consent_accepted}
-        allowDemoChoice={mode === 'demo'}
         profile={profile}
         onComplete={(newProfile) => setProfile(newProfile)}
-        onStartEmpty={clearAllData}
       />
 
       {/* UPI QR Payment Modal */}

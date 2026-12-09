@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { ShieldCheck, Store, ArrowRight, Sparkles, CheckSquare, Square } from 'lucide-react';
+import { ShieldCheck, Store, ArrowRight, CheckSquare, Square } from 'lucide-react';
 import { Language, ShopProfile } from '../../types';
 import { isValidUpiId } from '../../lib/reminders';
 import { pick } from '../../lib/i18n';
@@ -7,15 +7,11 @@ import { businessInfo } from '../../lib/business';
 
 interface ConsentModalProps {
   isOpen: boolean;
-  /** Only the no-login demo offers "demo data vs empty khata"; a real account keeps its own data. */
-  allowDemoChoice: boolean;
   profile: ShopProfile;
   onComplete: (profile: ShopProfile) => void;
-  /** Clear the demo ledger so a real shop starts with an empty khata. */
-  onStartEmpty: () => void;
 }
 
-export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoChoice, profile, onComplete, onStartEmpty }) => {
+export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onComplete }) => {
   const [shopName, setShopName] = useState(profile.name);
   const [ownerName, setOwnerName] = useState(profile.owner);
   const [upiId, setUpiId] = useState(profile.upi_id);
@@ -23,7 +19,6 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
   const [consentAccepted, setConsentAccepted] = useState(false);
   const [consentError, setConsentError] = useState(false);
   const [upiError, setUpiError] = useState(false);
-  const [mode, setMode] = useState<'demo' | 'empty'>('demo');
   const L = (h: string, e: string, hi: string) => pick(language, h, e, hi);
 
   if (!isOpen) return null;
@@ -38,12 +33,8 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
       setUpiError(true);
       return;
     }
-    const startEmpty = allowDemoChoice && mode === 'empty';
-    if (startEmpty) onStartEmpty();
     onComplete({
       ...profile,
-      id: startEmpty ? `shop-${Date.now().toString(36)}` : profile.id,
-      created_at: startEmpty ? new Date().toISOString() : profile.created_at,
       name: shopName.trim() || L('Hamari Dukaan', 'My Business', 'हमारी दुकान'),
       owner: ownerName.trim(),
       upi_id: upiId.trim(),
@@ -177,28 +168,6 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, allowDemoCho
                 {L('Aage badhne ke liye kripya checkbox tick karein.', 'Please tick the box to continue.', 'आगे बढ़ने के लिए कृपया बॉक्स पर टिक करें।')}
               </p>
             )}
-          </div>
-
-          {/* Start with demo data or an empty khata (demo mode only) */}
-          <div className={`grid grid-cols-2 gap-2 text-xs ${allowDemoChoice ? '' : 'hidden'}`}>
-            <button
-              type="button"
-              onClick={() => setMode('demo')}
-              className={`p-2.5 rounded-xl border font-bold flex items-center justify-center gap-1.5 ${
-                mode === 'demo' ? 'bg-amber border-amber text-brand-900' : 'bg-white border-gray-200 text-gray-600'
-              }`}
-            >
-              <Sparkles className="w-4 h-4" /> {L('Demo data (12 grahak)', 'Demo data (12 customers)', 'डेमो डेटा (12 ग्राहक)')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setMode('empty')}
-              className={`p-2.5 rounded-xl border font-bold ${
-                mode === 'empty' ? 'bg-brand-900 border-brand-900 text-white' : 'bg-white border-gray-200 text-gray-600'
-              }`}
-            >
-              {L('Khali khata', 'Empty ledger', 'खाली खाता')}
-            </button>
           </div>
 
           <div className="pt-1">
