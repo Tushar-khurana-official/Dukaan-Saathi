@@ -231,6 +231,22 @@ test('join QR: customer sends details, owner sees them, wrong or renewed key -> 
   await call('POST', '/api/shop/joins/done', { ids: [j.id] }, other.cookie);
   assert.equal((await call('GET', '/api/shop/joins', undefined, owner.cookie)).json.joins.length, 1);
 
+  // admin-made QR works too; vendor can't make one; renew kills the old admin link
+  assert.ok([401, 403].includes((await call('POST', `/api/admin/shops/${shopId}/join-qr`, {}, owner.cookie)).status));
+  const adm = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
+  const q1 = await call('POST', `/api/admin/shops/${shopId}/join-qr`, {}, adm.cookie);
+  assert.equal(q1.status, 200);
+  const t1 = String(q1.json.url).split('/').pop()!;
+  assert.equal((await call('GET', `/api/join/${t1}`)).json.shop.name, 'Join Shop');
+  const q2 = await call('POST', `/api/admin/shops/${shopId}/join-qr`, { renew: true }, adm.cookie);
+  assert.notEqual(q2.json.url, q1.json.url);
+  assert.equal((await call('GET', `/api/join/${t1}`)).status, 404);
+  assert.equal((await call('GET', `/api/join/${token}`)).status, 200, 'old printed vendor QR still works');
+
+  // login can carry the shop data in one round trip
+  const li = await call('POST', '/api/auth/login', { email: 'join@example.test', password: 'vendor-pass-9', include_data: true });
+  assert.equal(li.json.data.profile.name, 'Join Shop');
+
   // fake-looking numbers are refused
   assert.equal((await call('POST', `/api/join/${token}`, { name: 'X', phone: '9999999999', consent: true })).status, 400);
   assert.equal((await call('POST', `/api/join/${token}`, { name: 'X', phone: '9876543210', consent: true })).status, 400);

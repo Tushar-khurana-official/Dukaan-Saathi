@@ -37,6 +37,7 @@ import {
   IndianRupee,
   Receipt,
 } from 'lucide-react';
+import { AdminJoinQr } from './AdminJoinQr';
 import { adminApi, AdminOverview, AdminPayment, AdminShopDetail, PublicShop, testimonialApi, Testimonial } from '../services/account';
 import { LIFETIME, type AccessState, type BillingConfig } from '../lib/access';
 import { businessInfo } from '../lib/business';
@@ -696,6 +697,7 @@ const VendorDetail: React.FC<{ id: string; onClose: () => void; onChanged: (msg:
         {err && <p className="text-xs font-bold text-rose-600">{err}</p>}
         {s && (
           <>
+            <AdminJoinQr shopId={s.id} shopName={s.name} />
             <div className="p-4 rounded-2xl bg-surface-2 border border-line space-y-3">
               <div className="flex flex-wrap items-center gap-2 text-xs">
                 <AccessChip s={s} />

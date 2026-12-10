@@ -28,7 +28,7 @@ import {
   Percent,
   ChefHat,
 } from 'lucide-react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
+const BarsChart = React.lazy(() => import('../common/BarsChart'));
 import { Bill, Customer, Language, Product, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../../types';
 import { formatPaise } from '../../lib/money';
 import { createWhatsAppShareUrl } from '../../lib/reminders';
@@ -481,16 +481,20 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand text-white p-5 sm:p-6 shadow-sm">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
-            <p className="text-xs text-white/70 flex items-center gap-1.5">
+            <p className="hidden sm:flex text-xs text-white/70 items-center gap-1.5">
               <span aria-hidden="true">{businessInfo(profile.business_type).emoji}</span>
               <span>{L(...businessInfo(profile.business_type).label)}</span>
               <span aria-hidden="true">·</span>
               <span>{new Date().toLocaleDateString(localeOf(language), { weekday: 'long', day: 'numeric', month: 'long' })}</span>
             </p>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight mt-0.5">
-              {hello}, {profile.owner || L('ji', 'there', 'जी')} 🙏
+            {/* Phones: one line, the 🙏 stays with the name; long names shorten instead of wrapping. */}
+            <h2 className="flex items-center gap-1.5 min-w-0 text-xl sm:text-3xl font-black tracking-tight sm:mt-0.5">
+              <span className="truncate">
+                {hello}, {profile.owner || L('ji', 'there', 'जी')}
+              </span>
+              <span className="shrink-0" aria-hidden="true">🙏</span>
             </h2>
-            <p className="text-sm text-white/85 mt-1">
+            <p className="hidden sm:block text-sm text-white/85 mt-1">
               {L('Aaj', 'Today', 'आज')}: {heroBits.join(' • ')}
             </p>
           </div>
@@ -541,11 +545,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
       <DailyReportCard profile={profile} customers={customers} transactions={transactions} catalog={catalog} autoOn={reportAutoOn} onSetupAuto={onSetupWhatsApp} />
 
       {/* Quick actions */}
-      <section className={`grid gap-2.5 ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+      {/* Phones: one card with a row of app-style shortcuts. Bigger screens: a card per action. */}
+      <section className="sm:hidden ds-card px-2 py-3">
+        <div className={`grid ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>
+          {actions.map((a) => (
+            <button key={a.label} onClick={a.go} className="flex flex-col items-center gap-1.5 px-0.5 py-1 rounded-xl active:bg-surface-2 min-w-0">
+              <span className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${a.tone}`}>{a.icon}</span>
+              <span className="w-full text-[11px] font-semibold text-ink text-center leading-tight line-clamp-2 break-words">{a.label}</span>
+            </button>
+          ))}
+        </div>
+      </section>
+      <section className={`hidden sm:grid gap-2.5 ${actions.length > 4 ? 'grid-cols-5' : 'grid-cols-4'}`}>
         {actions.map((a) => (
-          <button key={a.label} onClick={a.go} className="ds-card flex flex-col sm:flex-row items-center gap-2 p-2.5 sm:p-3 hover:border-brand-400">
+          <button key={a.label} onClick={a.go} className="ds-card flex flex-row items-center gap-2 p-3 hover:border-brand-400">
             <span className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${a.tone}`}>{a.icon}</span>
-            <span className="text-[11px] sm:text-xs font-bold text-ink text-center sm:text-left leading-tight">{a.label}</span>
+            <span className="text-xs font-bold text-ink text-left leading-tight">{a.label}</span>
           </button>
         ))}
       </section>
@@ -577,21 +592,18 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           <h3 className="text-sm font-extrabold text-ink">{L('Pichle 7 din', 'Last 7 days', 'पिछले 7 दिन')}</h3>
           <p className="text-[11px] text-muted mb-3">{L('Bikri, udhaar aur vasooli', 'Sales, credit and collections', 'बिक्री, उधार और वसूली')}</p>
           <div className="h-56 w-full text-xs">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} margin={{ top: 5, right: 5, left: -15, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="label" stroke="#5F7A6E" tick={{ fontSize: 10 }} />
-                <YAxis stroke="#5F7A6E" tick={{ fontSize: 10 }} />
-                <Tooltip
-                  formatter={(val: any) => [formatPaise(Math.round(Number(val) * 100)), '']}
-                  contentStyle={{ backgroundColor: '#0B3D2E', color: '#fff', borderRadius: '12px', fontSize: '11px' }}
-                />
-                <Legend wrapperStyle={{ fontSize: '11px' }} />
-                <Bar dataKey="sales" name={L('Bikri', 'Sales', 'बिक्री')} fill="#059669" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="credit" name={L('Udhaar', 'Credit', 'उधार')} fill="#F43F5E" radius={[6, 6, 0, 0]} />
-                <Bar dataKey="payment" name={L('Vasooli', 'Collected', 'वसूली')} fill="#0EA5E9" radius={[6, 6, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <React.Suspense fallback={<div className="h-full w-full rounded-xl bg-surface-2 animate-pulse" />}>
+              <BarsChart
+                data={chartData}
+                format={(v) => formatPaise(Math.round(v * 100))}
+                tooltipStyle={{ backgroundColor: '#0B3D2E', color: '#fff', borderRadius: '12px', fontSize: '11px' }}
+                bars={[
+                  { key: 'sales', name: L('Bikri', 'Sales', 'बिक्री'), fill: '#059669' },
+                  { key: 'credit', name: L('Udhaar', 'Credit', 'उधार'), fill: '#F43F5E' },
+                  { key: 'payment', name: L('Vasooli', 'Collected', 'वसूली'), fill: '#0EA5E9' },
+                ]}
+              />
+            </React.Suspense>
           </div>
         </section>
       </div>

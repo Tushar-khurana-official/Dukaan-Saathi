@@ -14,7 +14,7 @@ export const JoinActivity: React.FC<{
   events: JoinEvent[];
   enabled: boolean;
   onOpenCustomer: (customerId: string) => void;
-  onOpenQr: () => void;
+  onOpenQr?: () => void;
   onClose: () => void;
   /** Other alerts shown above the QR list (stock alerts). */
   top?: React.ReactNode;
@@ -52,11 +52,13 @@ export const JoinActivity: React.FC<{
             </div>
             <p className="font-bold text-[var(--ds-ink)]">{L('Abhi koi naya khata nahi', 'No new accounts yet', 'अभी कोई नया खाता नहीं')}</p>
             <p className="text-xs text-[var(--ds-muted)] max-w-xs mx-auto">
-              {L('Counter par QR lagaiye. Grahak scan karke naam-number bharega aur khata yahan apne aap ban jayega.', 'Put the QR on your counter. Customers scan, fill their name and number, and the account appears here automatically.', 'काउंटर पर QR लगाइए।')}
+              {L('Jab grahak dukaan ka QR scan karke naam-number bharega, khata yahan apne aap ban jayega.', 'When a customer scans the shop QR and fills their name and number, the account appears here automatically.', 'जब ग्राहक दुकान का QR स्कैन करके नाम-नंबर भरेगा, खाता यहाँ अपने आप बन जाएगा।')}
             </p>
-            <button onClick={onOpenQr} className="ds-btn ds-btn-primary">
-              <QrCode className="w-4 h-4" /> {L('Dukaan ka QR', 'Shop QR', 'दुकान का QR')}
-            </button>
+            {onOpenQr && (
+              <button onClick={onOpenQr} className="ds-btn ds-btn-primary">
+                <QrCode className="w-4 h-4" /> {L('Dukaan ka QR', 'Shop QR', 'दुकान का QR')}
+              </button>
+            )}
           </div>
         ) : (
           <ul className="divide-y divide-[var(--ds-line)] -mx-1">

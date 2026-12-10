@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Legend, CartesianGrid } from 'recharts';
+const BarsChart = React.lazy(() => import('../common/BarsChart'));
 import { ArrowDownRight, ArrowUpRight, PiggyBank, CalendarClock, Users, Lightbulb, Target, ChevronRight } from 'lucide-react';
 import type { SelfProps } from './selfTypes';
 import { card } from './selfTypes';
@@ -184,17 +184,17 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
         <h3 className="text-sm font-extrabold text-ink mb-2">{L('Pichle 6 mahine', 'Last 6 months', 'पिछले 6 महीने')}</h3>
         {hasTrend ? (
           <div className="h-56 text-xs">
-            <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={trend} margin={{ top: 5, right: 5, left: -10, bottom: 0 }}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#E2E8F0" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 10 }} stroke="#5F7A6E" />
-                <YAxis tick={{ fontSize: 10 }} stroke="#5F7A6E" />
-                <Tooltip formatter={(v: any) => [formatPaise(Math.round(Number(v) * 100)), '']} contentStyle={{ borderRadius: 12, fontSize: 11 }} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey={aName} fill="#25D366" radius={[4, 4, 0, 0]} />
-                <Bar dataKey={kName} fill="#E4572E" radius={[4, 4, 0, 0]} />
-              </BarChart>
-            </ResponsiveContainer>
+            <React.Suspense fallback={<div className="h-full w-full rounded-xl bg-surface-2 animate-pulse" />}>
+              <BarsChart
+                data={trend as unknown as Array<Record<string, string | number>>}
+                margin={{ top: 5, right: 5, left: -10, bottom: 0 }}
+                format={(v) => formatPaise(Math.round(v * 100))}
+                bars={[
+                  { key: aName, fill: '#25D366', radius: [4, 4, 0, 0] },
+                  { key: kName, fill: '#E4572E', radius: [4, 4, 0, 0] },
+                ]}
+              />
+            </React.Suspense>
           </div>
         ) : (
           <p className="text-xs text-gray-400 italic">{L('Kharcha aur aamdani likhna shuru karein, yahan graph dikhega.', 'Start noting spending and income to see the graph here.', 'ख़र्चा और आमदनी लिखना शुरू करें, यहाँ ग्राफ़ दिखेगा।')}</p>

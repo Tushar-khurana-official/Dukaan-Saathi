@@ -60,6 +60,13 @@ export async function billingConfig(): Promise<BillingConfig> {
 
 export const PREMIUM_REQUIRED = 'PREMIUM_REQUIRED';
 
+/** The shop's synced data as the app gets it. Admin may have changed the name / owner / UPI: the account record wins. */
+async function shopDataFor(store: Awaited<ReturnType<typeof getStore>>, shop: ShopRecord) {
+  const data = await store.getData(shop.id);
+  if (data) data.profile = { ...data.profile, id: shop.id, name: shop.name, owner: shop.owner, upi_id: shop.upi_id || data.profile.upi_id };
+  return data;
+}
+
 /**
  * For shop sessions: refuse when the trial is over and there is no premium (402), or the shop is disabled (403).
  * Admin sessions pass. Use after requireRole('shop') or requireLogin.
@@ -164,7 +171,9 @@ export function registerAccountRoutes(app: Express) {
     resetLoginAttempts(key);
     setSessionCookie(res, signSession({ role: 'shop', sub: shop.id }));
     log('login', { role: 'shop' });
-    return res.json({ role: 'shop', shop: publicShop(shop) });
+    // The app needs the khata right after login: send it now instead of in a second request.
+    const data = req.body?.include_data === true ? await shopDataFor(store, shop) : undefined;
+    return res.json({ role: 'shop', shop: publicShop(shop), ...(data !== undefined ? { data } : {}) });
   });
 
   app.post('/api/auth/signup', async (req: Request, res: Response) => {
@@ -205,11 +214,7 @@ export function registerAccountRoutes(app: Express) {
     const store = await getStore();
     const shop = await store.getShop(req.session!.sub);
     if (!shop || shop.status === 'suspended') return res.status(403).json({ error: 'Account band hai' });
-    const data = await store.getData(shop.id);
-    if (data) {
-      // Admin may have changed the shop name / owner / UPI: the account record wins.
-      data.profile = { ...data.profile, id: shop.id, name: shop.name, owner: shop.owner, upi_id: shop.upi_id || data.profile.upi_id };
-    }
+    const data = await shopDataFor(store, shop);
     return res.json({ shop: publicShop(shop), data, updated_at: shop.last_sync_at });
   });
 

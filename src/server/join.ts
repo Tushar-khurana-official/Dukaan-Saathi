@@ -11,7 +11,7 @@ import crypto from 'node:crypto';
 import type { Express, Request, Response } from 'express';
 import { AuthedRequest, requireRole, secret } from './auth.js';
 import { pushToShop } from './push.js';
-import { parseStatementToken } from '../lib/statement.js';
+import { makeStatementToken, newStatementKey, parseStatementToken } from '../lib/statement.js';
 import { getStore } from './store.js';
 import type { JoinRequest } from './types.js';
 
@@ -88,12 +88,36 @@ async function shopForToken(token: string) {
   const shop = await store.getShop(parsed.shopId);
   if (!shop || shop.status === 'suspended') return null;
   const data = await store.getData(shop.id);
-  const key = data?.profile.join_key;
-  if (!key || key.length !== parsed.key.length || !crypto.timingSafeEqual(Buffer.from(key), Buffer.from(parsed.key))) return null;
-  return { store, shop, data: data! };
+  if (!data) return null;
+  // QRs made by the admin use a key kept on the server; older QRs printed from the shop app use profile.join_key.
+  const keys = [await store.getKv(ADMIN_JOIN_KEY(shop.id)), data.profile.join_key].filter((k): k is string => typeof k === 'string' && k.length > 0);
+  const ok = keys.some((key) => key.length === parsed.key.length && crypto.timingSafeEqual(Buffer.from(key), Buffer.from(parsed.key)));
+  return ok ? { store, shop, data } : null;
+}
+
+const ADMIN_JOIN_KEY = (shopId: string) => `join_admin_key:${shopId}`;
+
+/** The shop's self-join link, made by the admin. `renew` makes a new one (the old admin QR stops working). */
+export async function adminJoinUrl(origin: string, shopId: string, renew = false): Promise<string> {
+  const store = await getStore();
+  let key = renew ? null : await store.getKv(ADMIN_JOIN_KEY(shopId));
+  if (!key) {
+    key = newStatementKey();
+    await store.setKv(ADMIN_JOIN_KEY(shopId), key);
+  }
+  return `${origin.replace(/\/$/, '')}/j/${makeStatementToken(shopId, JOIN_SLOT, key)}`;
 }
 
 export function registerJoinRoutes(app: Express) {
+  // Admin only: the khata QR for a shop. Shops no longer make QRs themselves.
+  app.post('/api/admin/shops/:id/join-qr', requireRole('admin'), async (req: AuthedRequest, res: Response) => {
+    const store = await getStore();
+    const shop = await store.getShop(String(req.params.id));
+    if (!shop) return res.status(404).json({ error: 'Shop nahi mili' });
+    const origin = process.env.PUBLIC_URL || `${req.protocol}://${req.get('host')}`;
+    res.json({ url: await adminJoinUrl(origin, shop.id, req.body?.renew === true), shop_name: shop.name });
+  });
+
   const hits = new Map<string, { n: number; until: number }>();
   const limited = (req: Request, max: number) => {
     const now = Date.now();
