@@ -124,7 +124,7 @@ export const PremiumScreen: React.FC<{
 
   const body = (
     <div className="w-full max-w-lg mx-auto space-y-4">
-      <div className="rounded-3xl bg-gradient-to-br from-brand-900 to-brand text-white p-5 shadow-lg relative">
+      <div className="rounded-3xl ds-hero p-5">
         {onClose && (
           <button onClick={onClose} className="absolute top-3 right-3 w-8 h-8 rounded-full bg-white/10 flex items-center justify-center" aria-label={L('Band karein', 'Close', 'बंद करें')}>
             <X className="w-4 h-4" />

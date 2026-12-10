@@ -25,11 +25,11 @@ export const DailyReportCard: React.FC<{
   const shown = open ? report.lines : report.lines.slice(0, 3);
 
   return (
-    <section className="rounded-3xl overflow-hidden border border-indigo-200 bg-gradient-to-br from-indigo-950 via-indigo-900 to-brand-900 text-white shadow-md">
+    <section className="rounded-3xl overflow-hidden ds-night">
       <div className="p-5 space-y-3">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <p className="text-[11px] font-bold uppercase tracking-wider text-indigo-200 flex items-center gap-1.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-brand-100 flex items-center gap-1.5">
               <Moon className="w-3.5 h-3.5" /> {L('Aaj ki report', "Today's report", 'आज की रिपोर्ट')}
             </p>
             <h3 className="text-lg font-black mt-0.5">{L('Din ka hisaab + kal ka kaam', 'The day + what to do tomorrow', 'दिन का हिसाब + कल का काम')}</h3>
@@ -38,13 +38,13 @@ export const DailyReportCard: React.FC<{
             <Send className="w-3.5 h-3.5" /> WhatsApp
           </a>
         </div>
-        <ul className="space-y-1 text-sm text-indigo-50">
+        <ul className="space-y-1 text-sm text-white/90">
           {shown.map((l) => (
             <li key={l}>• {l}</li>
           ))}
         </ul>
         {report.lines.length > 3 && (
-          <button onClick={() => setOpen((v) => !v)} className="text-[11px] font-bold text-indigo-200 flex items-center gap-1">
+          <button onClick={() => setOpen((v) => !v)} className="text-[11px] font-bold text-brand-100 flex items-center gap-1">
             {open ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
             {open ? L('Kam dikhayein', 'Show less', 'कम दिखाएँ') : L(`${report.lines.length - 3} aur`, `${report.lines.length - 3} more`, `${report.lines.length - 3} और`)}
           </button>
@@ -58,7 +58,7 @@ export const DailyReportCard: React.FC<{
           ))}
         </div>
         {onSetupAuto && (
-          <button onClick={onSetupAuto} className="text-[11px] font-bold text-indigo-200 underline decoration-dotted">
+          <button onClick={onSetupAuto} className="text-[11px] font-bold text-brand-100 underline decoration-dotted">
             {autoOn
               ? L('✓ Roz raat 9 baje WhatsApp par aati hai', '✓ Sent to your WhatsApp every night at 9', '✓ रोज़ रात 9 बजे व्हाट्सऐप पर आती है')
               : L('Roz raat 9 baje apne aap WhatsApp par paayein →', 'Get it on WhatsApp every night at 9 →', 'रोज़ रात 9 बजे अपने आप व्हाट्सऐप पर पाएँ →')}

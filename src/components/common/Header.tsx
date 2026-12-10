@@ -82,18 +82,23 @@ export const Header: React.FC<HeaderProps> = ({
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-line">
       <div className="h-16 px-3 sm:px-5 lg:px-6 flex items-center justify-between gap-2">
         {/* Brand & shop */}
-        <div className="flex items-center gap-3 min-w-0">
-          <div className="hidden sm:flex w-10 h-10 rounded-xl bg-gradient-to-br from-brand-800 to-brand items-center justify-center shadow-sm shrink-0" aria-hidden="true">
+        <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 flex-1">
+          <div className="hidden min-[400px]:flex w-9 h-9 sm:w-10 sm:h-10 rounded-xl ds-hero items-center justify-center shrink-0" aria-hidden="true">
             <Store className="w-5 h-5 text-white" />
           </div>
-          <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h1 className="text-[15px] sm:text-base font-extrabold tracking-tight text-ink truncate max-w-[9rem] sm:max-w-xs">{profile.name || 'Dukaan Saathi'}</h1>
-              <span title={accountEmail} className={`ds-chip ring-1 ring-inset shrink-0 ${sync.icon ? 'px-1 sm:px-2' : ''} ${sync.cls}`}>
+          <div className="min-w-0 flex-1">
+            <div className="flex items-center gap-2 min-w-0">
+              <h1 className="text-[15px] sm:text-base font-extrabold tracking-tight text-ink truncate lg:max-w-sm">{profile.name || 'Dukaan Saathi'}</h1>
+              <span title={accountEmail} className={`hidden sm:inline-flex ds-chip ring-1 ring-inset shrink-0 ${sync.cls}`}>
                 {sync.icon}
-                <span className={sync.icon ? 'hidden sm:inline' : ''}>{sync.text}</span>
+                <span>{sync.text}</span>
               </span>
             </div>
+            {/* phone: status on its own small line so the shop name gets the full width */}
+            <span title={accountEmail} className={`sm:hidden inline-flex items-center gap-1 text-[10px] font-bold leading-4 ${sync.cls.replace(/(ring|bg)-\S+/g, '')}`}>
+              {sync.icon}
+              {sync.text}
+            </span>
             <p className="hidden sm:block text-xs text-muted truncate">
               {profile.owner ? `${profile.owner} · ` : ''}
               {space === 'self' ? L('Apna hisaab', 'Personal money', 'अपना हिसाब') : L(...ui.tagline)}
@@ -112,7 +117,7 @@ export const Header: React.FC<HeaderProps> = ({
               <button
                 key={id}
                 onClick={() => onSpaceChange(id)}
-                className={`relative flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg transition-colors ${
+                className={`relative flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 py-1.5 rounded-lg text-[11px] sm:text-xs transition-colors ${
                   space === id
                     ? id === 'self'
                       ? 'bg-indigo-600 text-white shadow-sm'
@@ -133,7 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
           {mode === 'demo' && (
             <button onClick={onOpenDemoGuide} className="ds-btn px-2.5 py-1.5 text-xs bg-amber text-brand-900 hover:bg-amber-dark" title={L('Demo guide', 'Demo guide', 'डेमो गाइड')}>
               <PlayCircle className="w-4 h-4" />
-              <span className="hidden sm:inline">{L('Demo guide', 'Demo guide', 'डेमो गाइड')}</span>
+              <span className="hidden xl:inline">{L('Demo guide', 'Demo guide', 'डेमो गाइड')}</span>
             </button>
           )}
 

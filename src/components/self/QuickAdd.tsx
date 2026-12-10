@@ -90,7 +90,7 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
   const input = 'p-2 rounded-lg border border-line-strong text-xs bg-white';
 
   return (
-    <div className="bg-gradient-to-br from-brand-900 to-brand text-white p-4 rounded-3xl shadow-md space-y-3">
+    <div className="ds-hero p-4 rounded-3xl space-y-3">
       <p className="text-xs text-emerald-100">{L('Bolo ya likho — "500 sabzi", "salary 30000 aayi", "Ramesh ko 1000 diye"', 'Speak or type — "500 vegetables", "salary 30000 received", "gave Ramesh 1000"', 'बोलो या लिखो — "500 सब्ज़ी", "सैलरी 30000 आई", "रमेश को 1000 दिए"')}</p>
       <form
         onSubmit={(e) => {
