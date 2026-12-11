@@ -97,7 +97,7 @@ export const DemoGuideModal: React.FC<DemoGuideModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in">
       <div className="bg-white w-full max-w-lg rounded-3xl shadow-2xl overflow-hidden border border-line flex flex-col max-h-[90vh]">
         {/* Modal Header */}
-        <div className="bg-gradient-to-r from-brand-900 via-brand to-brand-900 text-white p-5 flex items-center justify-between">
+        <div className="ds-hero p-5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
             <div className="w-9 h-9 rounded-xl bg-wa text-brand-900 flex items-center justify-center font-black">
               <Sparkles className="w-5 h-5 fill-current" />

@@ -80,7 +80,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className={`bg-white w-full rounded-3xl shadow-xl overflow-hidden border border-line transition-[max-width] ${mode === 'type' ? 'max-w-2xl' : 'max-w-sm'}`}>
-        <div className="relative bg-gradient-to-br from-brand-900 to-brand text-white p-6 text-center">
+        <div className="relative ds-hero p-6 text-center">
           {/* Language switch: works before login */}
           <div className="absolute top-3 right-3 flex items-center gap-0.5 bg-white/10 rounded-xl p-0.5" role="group" aria-label="Language / भाषा">
             <Languages className="w-3.5 h-3.5 mx-1 text-emerald-100" aria-hidden="true" />

@@ -478,7 +478,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   return (
     <div className="space-y-5">
       {/* Greeting + period */}
-      <section className="rounded-3xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand text-white p-5 sm:p-6 shadow-sm">
+      <section className="rounded-3xl ds-hero overflow-hidden p-5 sm:p-7">
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div className="min-w-0">
             <p className="hidden sm:flex text-xs text-white/70 items-center gap-1.5">

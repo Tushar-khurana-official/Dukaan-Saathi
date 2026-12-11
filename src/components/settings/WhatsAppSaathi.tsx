@@ -51,7 +51,7 @@ export const WhatsAppSaathi: React.FC<{ mode: 'shop' | 'demo'; onStatus?: (s: Wa
   const examples = ['Sharma ji 500 udhaar', 'Gupta ji 2 kilo cheeni, 3 Maggi udhaar', 'Sunita ne 300 diye', 'report', 'stock'];
 
   return (
-    <section id="wa-saathi" className="rounded-3xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-5 space-y-4 scroll-mt-24">
+    <section id="wa-saathi" className="rounded-3xl border border-emerald-200 ds-soft p-5 space-y-4 scroll-mt-24">
       <div className="flex items-start gap-3">
         <span className="w-11 h-11 rounded-2xl bg-wa text-brand-900 flex items-center justify-center shrink-0">
           <MessageCircle className="w-6 h-6" />

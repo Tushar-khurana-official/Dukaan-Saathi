@@ -38,7 +38,7 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
     <div className="flex-1 flex w-full">
       {/* Desktop sidebar */}
       <aside className="hidden lg:flex flex-col w-64 bg-white border-r border-line p-4 shrink-0 h-[calc(100vh-4rem)] sticky top-16">
-        <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-indigo-900 to-indigo-600 text-white shadow-[var(--shadow-raised)]">
+        <div className="mb-5 p-4 rounded-2xl ds-hero-self">
           <p className="text-xs font-bold uppercase tracking-wider text-indigo-200">{L('Apna hisaab', 'My money', 'अपना हिसाब')}</p>
           <p className="text-xs text-indigo-100 mt-1">{L('Ghar ka kharcha, bachat aur lena-dena. Dukaan ke hisaab se bilkul alag.', 'Home spending, savings and lending. Fully separate from the shop.', 'घर का ख़र्चा, बचत और लेना-देना। दुकान के हिसाब से बिल्कुल अलग।')}</p>
         </div>

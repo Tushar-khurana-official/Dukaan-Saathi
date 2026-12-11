@@ -29,13 +29,13 @@ export const RecoveryCard: React.FC<{
   const textPct = pct(acc.text.ok, acc.text.total);
 
   return (
-    <section className="rounded-2xl border border-emerald-200 bg-gradient-to-br from-emerald-50 to-white p-4 sm:p-5 shadow-xs" aria-label={L('Saathi ne kitna wapas dilaya', 'Money Saathi recovered', 'साथी ने कितना वापस दिलाया')}>
+    <section className="rounded-3xl ds-soft p-4 sm:p-5 shadow-[var(--shadow-card)]" aria-label={L('Saathi ne kitna wapas dilaya', 'Money Saathi recovered', 'साथी ने कितना वापस दिलाया')}>
       <div className="flex items-start gap-3">
-        <span className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0">
+        <span className="w-10 h-10 rounded-xl bg-brand text-white shadow-sm flex items-center justify-center shrink-0">
           <HandCoins className="w-5 h-5" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-bold text-emerald-800">{L(`${month} mein Saathi ne wapas dilaya`, `Recovered by Saathi in ${month}`, `${month} में साथी ने वापस दिलाया`)}</p>
+          <p className="text-xs font-bold text-brand-800">{L(`${month} mein Saathi ne wapas dilaya`, `Recovered by Saathi in ${month}`, `${month} में साथी ने वापस दिलाया`)}</p>
           <p className="text-3xl font-black text-ink tabular-nums tracking-tight">{formatPaise(rec.via_reminder_paise)}</p>
           <p className="text-[11px] text-muted mt-0.5">
             {rec.via_reminder_customers > 0
@@ -73,11 +73,11 @@ export const RecoveryCard: React.FC<{
             </p>
           )}
         </div>
-        <button onClick={onOpenReminders} className="shrink-0 hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">
+        <button onClick={onOpenReminders} className="shrink-0 hidden sm:flex items-center gap-1.5 px-3 py-2 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-black">
           <BellRing className="w-3.5 h-3.5" /> {L('Reminder bhejein', 'Send reminders', 'रिमाइंडर भेजें')}
         </button>
       </div>
-      <button onClick={onOpenReminders} className="sm:hidden mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-600 text-white text-xs font-black">
+      <button onClick={onOpenReminders} className="sm:hidden mt-3 w-full flex items-center justify-center gap-1.5 px-3 py-2 rounded-xl bg-brand-900 hover:bg-brand-800 text-white text-xs font-black">
         <BellRing className="w-3.5 h-3.5" /> {L('Reminder bhejein', 'Send reminders', 'रिमाइंडर भेजें')}
       </button>
     </section>

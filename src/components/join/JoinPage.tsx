@@ -116,7 +116,7 @@ export const JoinPage: React.FC<{ token: string }> = ({ token }) => {
   return (
     <div className="min-h-screen bg-[var(--ds-bg)] flex items-center justify-center p-4 text-[var(--ds-ink)]">
       <div className="w-full max-w-sm bg-white rounded-[28px] shadow-[0_20px_60px_-20px_rgba(6,78,59,0.35)] border border-[var(--ds-line)] overflow-hidden">
-        <div className="bg-gradient-to-br from-brand-900 to-[#047857] text-white p-6 pt-4 text-center">
+        <div className="ds-hero p-6 pt-4 text-center">
           <div className="flex justify-end mb-2">
             <PublicLangSwitch lang={lang} onChange={setLang} />
           </div>

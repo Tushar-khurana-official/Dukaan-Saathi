@@ -107,7 +107,7 @@ export const Navigation: React.FC<NavigationProps> = ({ currentTab, onTabChange,
             <Mic className="w-5 h-5" />
           </button>
         ) : (
-          <div className="mb-5 p-4 rounded-2xl bg-gradient-to-br from-brand-900 via-brand-800 to-brand text-white shadow-[var(--shadow-raised)] relative overflow-hidden">
+          <div className="mb-5 p-4 rounded-2xl ds-hero overflow-hidden">
             <div className="absolute -right-6 -top-6 w-24 h-24 rounded-full bg-white/10 pointer-events-none" />
             <div className="flex items-center gap-2 mb-1.5">
               <span className="w-1.5 h-1.5 rounded-full bg-brand-400 animate-pulse" />

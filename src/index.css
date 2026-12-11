@@ -21,7 +21,7 @@
   /* text and surfaces */
   --color-ink: #0F2A22; /* body text */
   --color-muted: #5B6B65; /* secondary text, AA on white */
-  --color-canvas: #F5F7F6; /* app background */
+  --color-canvas: #F3F6F4; /* app background */
   --color-surface: #FFFFFF;
   --color-surface-2: #F8FAF9;
   --color-line: #E3EAE6;
@@ -34,7 +34,7 @@
   --color-amber-dark: #D97706;
 
   --radius-card: 20px;
-  --shadow-card: 0 1px 2px rgba(15, 42, 34, 0.04), 0 1px 3px rgba(15, 42, 34, 0.04);
+  --shadow-card: 0 1px 2px rgba(15, 42, 34, 0.05), 0 4px 14px -6px rgba(15, 42, 34, 0.08);
   --shadow-raised: 0 12px 32px -12px rgba(6, 78, 59, 0.18), 0 2px 6px rgba(15, 42, 34, 0.04);
 }
 
@@ -197,6 +197,56 @@
     box-shadow: var(--shadow-card);
   }
   .ds-card-pad { padding: 1.25rem; }
+
+  /*
+   * Gradient surfaces. All follow the business theme (brand scale), so a pharmacy gets teal, a boutique pink.
+   * ds-hero: main brand banners. ds-night: the evening report. A soft light spot top-right adds depth.
+   */
+  .ds-hero {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background:
+      radial-gradient(110% 120% at 100% 0%, color-mix(in srgb, var(--color-brand-400) 38%, transparent) 0%, transparent 55%),
+      radial-gradient(80% 90% at 0% 100%, color-mix(in srgb, var(--color-brand-950) 70%, transparent) 0%, transparent 60%),
+      linear-gradient(135deg, var(--color-brand-900) 0%, var(--color-brand-800) 55%, var(--color-brand) 130%);
+    box-shadow: 0 18px 40px -22px color-mix(in srgb, var(--color-brand-900) 70%, transparent);
+  }
+  .ds-night {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background:
+      radial-gradient(90% 110% at 100% 0%, color-mix(in srgb, var(--color-brand) 45%, transparent) 0%, transparent 55%),
+      linear-gradient(160deg, #0B1B17 0%, var(--color-brand-950) 55%, var(--color-brand-900) 100%);
+    box-shadow: 0 18px 40px -22px rgba(2, 20, 16, 0.6);
+  }
+  .ds-hero-self {
+    position: relative;
+    isolation: isolate;
+    color: #fff;
+    background:
+      radial-gradient(110% 120% at 100% 0%, rgba(129, 140, 248, 0.45) 0%, transparent 55%),
+      linear-gradient(135deg, #312E81 0%, #3730A3 55%, #4F46E5 120%);
+    box-shadow: 0 18px 40px -22px rgba(49, 46, 129, 0.7);
+  }
+  /* faint dotted texture on gradient banners */
+  .ds-hero::before, .ds-night::before, .ds-hero-self::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background-image: radial-gradient(rgba(255, 255, 255, 0.09) 1px, transparent 1px);
+    background-size: 14px 14px;
+    mask-image: linear-gradient(120deg, transparent 20%, #000 75%);
+    pointer-events: none;
+  }
+  /* soft tinted card (follows the theme) */
+  .ds-soft {
+    background: linear-gradient(135deg, var(--color-brand-50) 0%, #fff 70%);
+    border: 1px solid var(--color-brand-100);
+  }
   @media (min-width: 640px) { .ds-card-pad { padding: 1.5rem; } }
 
   /* buttons */
