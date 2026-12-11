@@ -426,7 +426,7 @@ export function registerWaBotRoutes(app: Express, transcribe: Transcribe) {
     res.json({ code, expires_at: new Date(exp).toISOString(), bot_number: botNumber(), url: `https://wa.me/${botNumber()}?text=${encodeURIComponent(`JODO ${code}`)}` });
   });
 
-  app.post('/api/shop/whatsapp/report', shopRole, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/shop/whatsapp/report', shopRole, requireAccess, async (req: AuthedRequest, res: Response) => {
     const link = await kvGet<WaLink>(K.link(req.session!.sub));
     if (!link) return res.status(400).json({ error: 'Pehle WhatsApp number jodiye' });
     await kvSet(K.link(req.session!.sub), { ...link, report: Boolean(req.body?.on) });
@@ -444,7 +444,7 @@ export function registerWaBotRoutes(app: Express, transcribe: Transcribe) {
   app.get('/api/shop/wa-inbox', shopRole, async (req: AuthedRequest, res: Response) => {
     res.json({ entries: await readInbox(req.session!.sub) });
   });
-  app.post('/api/shop/wa-inbox/:id/claim', shopRole, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/shop/wa-inbox/:id/claim', shopRole, requireAccess, async (req: AuthedRequest, res: Response) => {
     const inbox = await readInbox(req.session!.sub);
     const entry = inbox.find((e) => e.id === req.params.id);
     if (!entry) return res.status(409).json({ error: 'already taken' });

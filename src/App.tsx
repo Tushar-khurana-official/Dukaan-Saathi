@@ -223,7 +223,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     return recoveryStats(transactions, reminders, new Date(d.getFullYear(), d.getMonth(), 1), new Date(d.getFullYear(), d.getMonth() + 1, 1)).via_reminder_paise;
   }, [transactions, reminders]);
   const trial = mode === 'shop' && shop?.access?.state === 'trial' ? shop.access : null;
-  const freePlan = mode === 'shop' && shop?.access?.state === 'expired';
   React.useEffect(() => {
     const open = () => mode === 'shop' && setPremiumOpen(true);
     window.addEventListener('ds-premium', open);
@@ -452,16 +451,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
           </span>
           <button onClick={() => setPremiumOpen(true)} className="px-3 py-1 rounded-full bg-brand-900 text-white font-bold flex items-center gap-1">
             <Crown className="w-3.5 h-3.5 text-wa" /> {AL('Premium lein', 'Go premium', 'प्रीमियम लें')}
-          </button>
-        </div>
-      )}
-      {freePlan && (
-        <div className="bg-indigo-50 border-b border-indigo-200 px-4 py-2 flex items-center justify-center gap-3 text-xs">
-          <span className="font-bold text-indigo-900">
-            {AL('Free plan: khata, reminder, bill free hain', 'Free plan: khata, reminders and bills are free', 'फ़्री प्लान: खाता, रिमाइंडर, बिल फ़्री हैं')}
-          </span>
-          <button onClick={() => setPremiumOpen(true)} className="px-3 py-1 rounded-full bg-brand-900 text-white font-bold flex items-center gap-1">
-            <Crown className="w-3.5 h-3.5 text-wa" /> {AL('WhatsApp + AI ke liye Premium', 'Premium for WhatsApp + AI', 'व्हाट्सऐप + AI के लिए प्रीमियम')}
           </button>
         </div>
       )}
