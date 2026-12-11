@@ -111,7 +111,7 @@ export const PremiumScreen: React.FC<{
     L('🎤 Awaaz se entry (AI) aur 📷 shelf photo se stock check', '🎤 Voice entries (AI) and 📷 shelf-photo stock check', '🎤 आवाज़ से एंट्री (AI) और 📷 शेल्फ़ फ़ोटो से स्टॉक जाँच'),
     L('🛒 AI festival stock plan aur WhatsApp bulk campaign', '🛒 AI festival stock plan and WhatsApp bulk campaigns', '🛒 AI त्योहार स्टॉक प्लान और व्हाट्सऐप बल्क कैंपेन'),
   ];
-  const freeList = L('Free hamesha: khata, UPI reminder, bill, stock ginti, alerts, supplier hisaab, report (app mein)', 'Always free: khata, UPI reminders, bills, stock counts, alerts, supplier dues, in-app report', 'हमेशा फ़्री: खाता, UPI रिमाइंडर, बिल, स्टॉक गिनती, अलर्ट, सप्लायर हिसाब, रिपोर्ट (ऐप में)');
+  const freeList = L('Premium mein sab kuch: khata, UPI reminder, bill, stock, alerts, supplier hisaab, report aur saare AI features', 'Premium includes everything: khata, UPI reminders, bills, stock, alerts, supplier dues, reports and all AI features', 'प्रीमियम में सब कुछ: खाता, UPI रिमाइंडर, बिल, स्टॉक, अलर्ट, सप्लायर हिसाब, रिपोर्ट और सारे AI फ़ीचर');
 
   const statusChip = (p: PaymentRequest) =>
     p.status === 'approved' ? (
@@ -132,7 +132,7 @@ export const PremiumScreen: React.FC<{
         )}
         <div className="flex items-center gap-2 text-wa font-black text-xs uppercase tracking-wider">
           {locked ? <Lock className="w-4 h-4" /> : <Crown className="w-4 h-4" />}
-          {access?.state === 'premium' ? L('Premium chalu hai', 'Premium is on', 'प्रीमियम चालू है') : access?.state === 'expired' ? L('Free plan', 'Free plan', 'फ़्री प्लान') : L('Free trial', 'Free trial', 'फ़्री ट्रायल')}
+          {access?.state === 'premium' ? L('Premium chalu hai', 'Premium is on', 'प्रीमियम चालू है') : access?.state === 'expired' ? L('Free trial khatam', 'Free trial over', 'फ़्री ट्रायल ख़त्म') : L('Free trial', 'Free trial', 'फ़्री ट्रायल')}
         </div>
         <h1 className="text-xl font-black mt-1">{shop.name}</h1>
         <p className="text-xs text-emerald-100 mt-1">
@@ -143,9 +143,9 @@ export const PremiumScreen: React.FC<{
             : access?.state === 'trial'
               ? L(`Trial ke ${access.days_left} din baaki (${date(access.trial_ends_at)} tak)`, `${access.days_left} day(s) of trial left (until ${date(access.trial_ends_at)})`, `ट्रायल के ${access.days_left} दिन बाकी (${date(access.trial_ends_at)} तक)`)
               : L(
-                  'Khata, reminder aur bill free chalte rahenge. Premium se AI aur WhatsApp wale features khulte hain.',
-                  'Khata, reminders and bills stay free. Premium unlocks the AI and WhatsApp features.',
-                  'खाता, रिमाइंडर और बिल फ़्री चलते रहेंगे। प्रीमियम से AI और व्हाट्सऐप वाले फ़ीचर खुलते हैं।',
+                  'Aapka data surakshit hai. App phir se chalane ke liye Premium lein.',
+                  'Your data is safe. Go premium to keep using the app.',
+                  'आपका डेटा सुरक्षित है। ऐप फिर से चलाने के लिए प्रीमियम लें।',
                 )}
         </p>
         {recoveredPaise !== undefined && recoveredPaise > 0 && (

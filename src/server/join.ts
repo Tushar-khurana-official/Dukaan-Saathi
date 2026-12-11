@@ -14,6 +14,7 @@ import { pushToShop } from './push.js';
 import { makeStatementToken, newStatementKey, parseStatementToken } from '../lib/statement.js';
 import { getStore } from './store.js';
 import type { JoinRequest } from './types.js';
+import { requireAccess } from './accounts.js';
 
 export const JOIN_SLOT = 'join';
 const MAX_PENDING = 100;
@@ -215,7 +216,7 @@ export function registerJoinRoutes(app: Express) {
   });
 
   // Owner: take one request into the khata. Only one device gets it, so two open phones don't both add it.
-  app.post('/api/shop/joins/:id/claim', shopRole, async (req: AuthedRequest, res: Response) => {
+  app.post('/api/shop/joins/:id/claim', shopRole, requireAccess, async (req: AuthedRequest, res: Response) => {
     const j = await (await getStore()).claimJoin(req.session!.sub, String(req.params.id));
     return j ? res.json({ join: j }) : res.status(409).json({ error: 'Pehle hi le liya' });
   });

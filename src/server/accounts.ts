@@ -79,12 +79,12 @@ export async function requireAccess(req: Request, res: Response, next: NextFunct
   if (!shop || shop.status === 'suspended') return res.status(403).json({ error: 'Account band hai' });
   const access = computeAccess(shop, new Date(), trialDays());
   if (!access.allowed) {
-    return res.status(402).json({ error: 'Yeh Premium feature hai. Khata, reminder aur bill free chalte rahenge.', code: PREMIUM_REQUIRED, access });
+    return res.status(402).json({ error: 'Free trial khatam. Aage chalane ke liye Premium lein.', code: PREMIUM_REQUIRED, access });
   }
   next();
 }
 
-/** True when the logged-in shop may use premium (AI / WhatsApp) features right now. Admin: always. */
+/** True when the logged-in shop may use the app right now (trial or premium). Admin: always. */
 export async function hasPremium(req: Request): Promise<boolean> {
   const s = (req as AuthedRequest).session ?? getSession(req);
   if (!s) return false;
@@ -218,7 +218,7 @@ export function registerAccountRoutes(app: Express) {
     return res.json({ shop: publicShop(shop), data, updated_at: shop.last_sync_at });
   });
 
-  app.put('/api/shop/data', requireRole('shop'), async (req: AuthedRequest, res: Response) => {
+  app.put('/api/shop/data', requireRole('shop'), requireAccess, async (req: AuthedRequest, res: Response) => {
     const problem = validateShopData(req.body?.data);
     if (problem) return res.status(400).json({ error: problem });
     const store = await getStore();

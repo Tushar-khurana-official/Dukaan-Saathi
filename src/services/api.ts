@@ -141,7 +141,7 @@ export async function getFestivalStockSuggestions(festival: string) {
   }
 }
 
-/** A premium-only feature was asked for on the free plan: the app opens the Premium sheet. */
+/** The trial is over (or premium ended): the app opens the Premium sheet. */
 export function premiumNeeded() {
   try {
     window.dispatchEvent(new CustomEvent('ds-premium'));

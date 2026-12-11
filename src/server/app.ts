@@ -229,12 +229,11 @@ function businessOf(req: Request): string {
   return clean || 'kirana (grocery / general store)';
 }
 
-app.post('/api/gemini/parse-khata', requireLogin, async (req: Request, res: Response) => {
+app.post('/api/gemini/parse-khata', requireLogin, requireAccess, async (req: Request, res: Response) => {
   const started = Date.now();
   const { text, audioBase64, audioMimeType } = req.body ?? {};
-  // Free plan: typed entries work with the rule-based parser; voice notes (AI) are premium.
+  // Trial or premium only (requireAccess); after the trial the whole app is locked until payment.
   const premium = await hasPremium(req);
-  if (!premium && audioBase64) return res.status(402).json({ error: 'Awaaz se entry Premium feature hai. Likhkar entry free hai.', code: PREMIUM_REQUIRED });
   const customers = customerRefs(req.body?.customers);
   const language = lang(req.body?.language);
   const typed = typeof text === 'string' ? text.slice(0, 500) : '';
