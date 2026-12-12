@@ -1,10 +1,9 @@
-/** Paise wale tools: Udhaar kisht, Tyohaar bachat yojana, Galla milao, Scheme / claim tracker. */
+/** Paise wale tools: Udhaar kisht, Tyohaar bachat yojana, Galla milao. */
 import React, { useMemo, useState } from 'react';
 import { CalendarClock, CheckCircle2, Coins, Gift, PiggyBank, Send, Trash2, Wallet } from 'lucide-react';
 import type { Bill } from '../../types';
 import {
   addDays,
-  claimTotals,
   emiSchedule,
   emiStatus,
   gallaDiff,
@@ -12,8 +11,6 @@ import {
   memberStatus,
   savingsKishtsTotal,
   schemeTotals,
-  type Claim,
-  type ClaimKind,
   type EmiPlan,
   type SavingsScheme,
 } from '../../lib/tools';
@@ -620,174 +617,3 @@ export const GallaTool: React.FC<ToolProps & Back & { bills: Bill[] }> = (p) => 
 };
 
 /* ============================ Scheme & claim tracker ============================ */
-
-const KINDS: Array<[ClaimKind, string, string, string]> = [
-  ['scheme', 'Scheme (free maal)', 'Scheme (free goods)', 'स्कीम'],
-  ['display', 'Display ka paisa', 'Display money', 'डिस्प्ले का पैसा'],
-  ['credit_note', 'Credit note', 'Credit note', 'क्रेडिट नोट'],
-  ['damage', 'Toota / damage', 'Damage', 'टूटा / डैमेज'],
-  ['expiry', 'Expiry wapas', 'Expiry return', 'एक्सपायरी वापस'],
-  ['other', 'Aur', 'Other', 'और'],
-];
-
-export const ClaimsTool: React.FC<ToolProps & Back & { suppliers: string[] }> = (p) => {
-  const L = useT(p.lang);
-  const [adding, setAdding] = useState(false);
-  const [filter, setFilter] = useState<'pending' | 'all'>('pending');
-  const claims = p.api.tools.claims;
-  const tot = claimTotals(claims);
-  const list = claims.filter((c) => filter === 'all' || c.status === 'pending');
-  const kindLabel = (k: ClaimKind) => {
-    const x = KINDS.find((y) => y[0] === k)!;
-    return L(x[1], x[2], x[3]);
-  };
-  return (
-    <Shell
-      title={L('Scheme aur claim', 'Schemes & claims', 'स्कीम और क्लेम')}
-      sub={L('Company/distributor se lena baaki — koi paisa na chhoote', 'Money due from companies and distributors', 'कंपनी/डिस्ट्रीब्यूटर से लेना बाकी')}
-      onBack={p.onBack}
-      backLabel={L('Wapas', 'Back', 'वापस')}
-      action={<AddButton onClick={() => setAdding(true)} label={L('Naya claim', 'New claim', 'नया क्लेम')} />}
-    >
-      <Stats
-        items={[
-          { label: L('Lena baaki', 'Pending', 'लेना बाकी'), value: rs(tot.pending_paise), tone: 'amber' },
-          { label: L('Claim', 'Claims', 'क्लेम'), value: String(tot.pending_count) },
-          { label: L('Mil gaya', 'Received', 'मिल गया'), value: rs(tot.received_paise), tone: 'brand' },
-        ]}
-      />
-      {tot.by_party.length > 0 && (
-        <div className="ds-card p-4">
-          <p className="text-xs font-bold text-muted mb-2">{L('Kis se kitna lena hai', 'Due by party', 'किससे कितना लेना है')}</p>
-          <div className="flex flex-wrap gap-2">
-            {tot.by_party.map((x) => (
-              <span key={x.party} className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-900 text-sm font-bold">
-                {x.party}: {rs(x.paise)}
-              </span>
-            ))}
-          </div>
-        </div>
-      )}
-      <div className="flex gap-2">
-        {(['pending', 'all'] as const).map((f) => (
-          <button key={f} onClick={() => setFilter(f)} className={`px-3 py-1.5 rounded-xl text-xs font-bold border ${filter === f ? 'bg-brand-900 text-white border-brand-900' : 'bg-white border-line text-muted'}`}>
-            {f === 'pending' ? L('Baaki', 'Pending', 'बाकी') : L('Sab', 'All', 'सब')}
-          </button>
-        ))}
-      </div>
-      {list.length === 0 ? (
-        <Empty icon={<Coins className="w-6 h-6" />} title={L('Koi claim baaki nahi', 'No pending claims', 'कोई क्लेम बाकी नहीं')} text={L('"10 peti par 1 free", display ka paisa, toota maal, expiry wapas — sab yahan likhiye. Saathi yaad dilayega.', '"1 free on 10 cases", display money, damaged goods, expiry returns — note them here.', 'स्कीम, डिस्प्ले, टूटा माल, एक्सपायरी — सब यहाँ लिखिए।')} />
-      ) : (
-        <div className="grid gap-2.5 md:grid-cols-2">
-          {list.map((c) => {
-            const late = c.status === 'pending' && c.due && c.due <= today();
-            return (
-              <div key={c.id} className="ds-card p-3.5">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="font-bold text-ink truncate">{c.party}</p>
-                    <p className="text-xs text-muted mt-0.5 line-clamp-2">{kindLabel(c.kind)}{c.detail ? ` · ${c.detail}` : ''}</p>
-                  </div>
-                  <p className="font-extrabold tabular-nums text-ink shrink-0">{rs(c.amount_paise)}</p>
-                </div>
-                <div className="mt-2 flex flex-wrap items-center gap-1.5">
-                  <Pill tone="muted">{fmtDay(c.date, p.lang)}</Pill>
-                  {c.status === 'received' && <Pill tone="brand">✓ {L('Mil gaya', 'Received', 'मिल गया')}</Pill>}
-                  {c.status === 'rejected' && <Pill tone="rose">{L('Mana hua', 'Rejected', 'मना हुआ')}</Pill>}
-                  {late && <Pill tone="rose">{L('Yaad dilayein', 'Follow up', 'याद दिलाएँ')}</Pill>}
-                </div>
-                {c.status === 'pending' && (
-                  <div className="mt-3 grid grid-cols-3 gap-1.5">
-                    <button className="ds-btn ds-btn-primary px-2 text-xs" onClick={() => p.api.update('claims', c.id, { status: 'received', received_paise: c.amount_paise, received_at: today() })}>
-                      {L('Mil gaya', 'Received', 'मिल गया')}
-                    </button>
-                    <button
-                      className="ds-btn ds-btn-secondary px-2 text-xs"
-                      onClick={() =>
-                        sendWa(
-                          undefined,
-                          L(
-                            `Namaste ${c.party} ji, ${p.profile.name} se. ${kindLabel(c.kind)}${c.detail ? ` (${c.detail})` : ''} ka ${rs(c.amount_paise)} abhi baaki hai (${fmtDay(c.date, p.lang)} se). Kripya agle order mein adjust kar dein. Dhanyavaad.`,
-                            `Hello ${c.party}, this is ${p.profile.name}. ${kindLabel(c.kind)}${c.detail ? ` (${c.detail})` : ''} of ${rs(c.amount_paise)} is still pending since ${fmtDay(c.date, p.lang)}. Please adjust it in the next order. Thanks.`,
-                            `नमस्ते ${c.party} जी, ${p.profile.name} से। ${rs(c.amount_paise)} का क्लेम अभी बाकी है। कृपया अगले ऑर्डर में एडजस्ट कर दें।`,
-                          ),
-                        )
-                      }
-                    >
-                      WhatsApp
-                    </button>
-                    <button className="ds-btn ds-btn-ghost px-2 text-xs" onClick={() => p.api.update('claims', c.id, { status: 'rejected' })}>
-                      {L('Mana', 'Rejected', 'मना')}
-                    </button>
-                  </div>
-                )}
-                {c.status !== 'pending' && (
-                  <button className="mt-2 text-xs text-muted underline" onClick={() => p.api.remove('claims', c.id)}>
-                    {L('Hatayein', 'Delete', 'हटाएँ')}
-                  </button>
-                )}
-              </div>
-            );
-          })}
-        </div>
-      )}
-      {adding && <ClaimForm {...p} kindLabel={kindLabel} onClose={() => setAdding(false)} />}
-    </Shell>
-  );
-};
-
-const ClaimForm: React.FC<ToolProps & { suppliers: string[]; kindLabel: (k: ClaimKind) => string; onClose: () => void }> = (p) => {
-  const L = useT(p.lang);
-  const [party, setParty] = useState('');
-  const [kind, setKind] = useState<ClaimKind>('scheme');
-  const [detail, setDetail] = useState('');
-  const [amt, setAmt] = useState('');
-  const [date, setDate] = useState(today());
-  const [due, setDue] = useState(addDays(today(), 15));
-  const paise = toPaise(amt);
-  return (
-    <Sheet title={L('Naya claim', 'New claim', 'नया क्लेम')} onClose={p.onClose} closeLabel={L('Band karein', 'Close', 'बंद करें')}>
-      <Field label={L('Company / distributor', 'Company / distributor', 'कंपनी / डिस्ट्रीब्यूटर')}>
-        <input className="ds-input" list="ds-suppliers" value={party} onChange={(e) => setParty(e.target.value)} placeholder={L('Jaise HUL, Sharma Traders', 'e.g. HUL, Sharma Traders', 'जैसे HUL')} autoFocus />
-        <datalist id="ds-suppliers">
-          {p.suppliers.map((s) => (
-            <option key={s} value={s} />
-          ))}
-        </datalist>
-      </Field>
-      <Field label={L('Kis cheez ka', 'Type', 'किस चीज़ का')}>
-        <select className="ds-input" value={kind} onChange={(e) => setKind(e.target.value as ClaimKind)}>
-          {KINDS.map((k) => (
-            <option key={k[0]} value={k[0]}>
-              {p.kindLabel(k[0])}
-            </option>
-          ))}
-        </select>
-      </Field>
-      <Field label={L('Detail', 'Details', 'विवरण')}>
-        <input className="ds-input" value={detail} onChange={(e) => setDetail(e.target.value)} placeholder={L('10 peti Surf par 1 free', '1 free on 10 cases of Surf', '10 पेटी पर 1 फ़्री')} />
-      </Field>
-      <div className="grid grid-cols-3 gap-3">
-        <Field label="₹">
-          <input className="ds-input" inputMode="decimal" value={amt} onChange={(e) => setAmt(e.target.value)} placeholder="850" />
-        </Field>
-        <Field label={L('Tareekh', 'Date', 'तारीख़')}>
-          <input type="date" className="ds-input" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label={L('Yaad kab', 'Remind on', 'याद कब')}>
-          <input type="date" className="ds-input" value={due} onChange={(e) => setDue(e.target.value)} />
-        </Field>
-      </div>
-      <button
-        disabled={!party.trim() || !paise}
-        className="ds-btn ds-btn-primary w-full py-3"
-        onClick={() => {
-          p.api.add('claims', { party: party.trim(), kind, detail: detail.trim(), amount_paise: paise!, date, due, status: 'pending' } as Omit<Claim, 'id' | 'created_at'>);
-          p.onClose();
-        }}
-      >
-        {L('Claim save karein', 'Save claim', 'क्लेम सेव करें')}
-      </button>
-    </Sheet>
-  );
-};

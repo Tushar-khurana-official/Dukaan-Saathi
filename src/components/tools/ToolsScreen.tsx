@@ -1,21 +1,18 @@
-/** Saathi Tools: dukaan ki sehat (health score) + chhote-chhote kaam ke modules ek jagah. */
+/** Saathi Tools: dukaan ki sehat (health score) + udhaar kisht, tyohaar bachat, galla milao. */
 import React, { useMemo, useState } from 'react';
-import { Banknote, CalendarClock, Coins, FileSpreadsheet, Flame, HandCoins, NotebookPen, PiggyBank, Recycle, ScrollText, Truck, Users, Wallet, Wrench } from 'lucide-react';
+import { Banknote, CalendarClock, Flame, PiggyBank, ScrollText, Wallet } from 'lucide-react';
 import type { Bill, Product, ReminderLog } from '../../types';
 import { shopHealth } from '../../lib/toolsReports';
 import { emiStatus, gallaDiff } from '../../lib/tools';
 import { useT, type ToolProps } from './kit';
-import { BachatTool, ClaimsTool, GallaTool, KishtTool } from './MoneyTools';
-import { ChhuttaTool, DeliveryTool, DepositTool } from './DailyTools';
-import { GstTool, NotesTool, RepairTool, StaffTool } from './BizTools';
+import { BachatTool, GallaTool, KishtTool } from './MoneyTools';
 
-type ToolId = 'kisht' | 'bachat' | 'galla' | 'claims' | 'deposit' | 'chhutta' | 'delivery' | 'repair' | 'staff' | 'notes' | 'gst';
+type ToolId = 'kisht' | 'bachat' | 'galla';
 
 export interface ToolsScreenProps extends ToolProps {
   bills: Bill[];
   catalog: Product[];
   reminders: ReminderLog[];
-  suppliers: string[];
 }
 
 export const ToolsScreen: React.FC<ToolsScreenProps> = (p) => {
@@ -41,14 +38,6 @@ export const ToolsScreen: React.FC<ToolsScreenProps> = (p) => {
     case 'kisht': return <KishtTool {...base} />;
     case 'bachat': return <BachatTool {...base} />;
     case 'galla': return <GallaTool {...base} bills={p.bills} />;
-    case 'claims': return <ClaimsTool {...base} suppliers={p.suppliers} />;
-    case 'deposit': return <DepositTool {...base} />;
-    case 'chhutta': return <ChhuttaTool {...base} />;
-    case 'delivery': return <DeliveryTool {...base} />;
-    case 'repair': return <RepairTool {...base} />;
-    case 'staff': return <StaffTool {...base} />;
-    case 'notes': return <NotesTool {...base} />;
-    case 'gst': return <GstTool {...base} bills={p.bills} />;
     default: break;
   }
 
@@ -56,29 +45,11 @@ export const ToolsScreen: React.FC<ToolsScreenProps> = (p) => {
   const lastGalla = [...t.galla].sort((a, b) => (a.date < b.date ? 1 : -1))[0];
   const sections: Array<{ title: string; items: Array<{ id: ToolId; icon: React.ComponentType<{ className?: string }>; title: string; text: string; badge?: string; tone: string }> }> = [
     {
-      title: L('Paisa', 'Money', 'पैसा'),
+      title: L('Sirf Dukaan Saathi mein', 'Only in Dukaan Saathi', 'सिर्फ़ दुकान साथी में'),
       items: [
-        { id: 'kisht', icon: CalendarClock, title: L('Udhaar kisht (EMI)', 'Udhaar in instalments', 'उधार किश्त'), text: L('Bada udhaar hafte/mahine ki kisht mein', 'Split big dues into weekly/monthly EMIs', 'बड़ा उधार किश्तों में'), badge: lateEmis ? `${lateEmis} ${L('late', 'late', 'लेट')}` : t.emis.length ? String(t.emis.length) : undefined, tone: 'bg-brand-50 text-brand' },
-        { id: 'bachat', icon: PiggyBank, title: L('Tyohaar bachat yojana', 'Festival savings club', 'त्योहार बचत योजना'), text: L('Grahak har mahine jama kare, Diwali par saaman le', 'Customers save monthly, redeem at Diwali', 'हर महीने जमा, दिवाली पर सामान'), badge: t.savings.length ? String(t.savings.length) : undefined, tone: 'bg-amber-50 text-amber-600' },
-        { id: 'galla', icon: Wallet, title: L('Galla milao', 'Cash drawer tally', 'गल्ला मिलाओ'), text: L('Shaam ko galle ka cash vs hisaab', 'Evening cash count vs expected', 'शाम को गल्ले का मिलान'), badge: lastGalla ? (gallaDiff(lastGalla) === 0 ? '✓' : `${gallaDiff(lastGalla) > 0 ? '+' : '−'}`) : undefined, tone: 'bg-sky-50 text-sky-600' },
-        { id: 'chhutta', icon: Coins, title: L('Chhutta khata', 'Small change', 'छुट्टा खाता'), text: L('₹2-₹10 baad mein dena/lena', 'Tiny change owed either way', '₹2–₹10 का हिसाब'), tone: 'bg-violet-50 text-violet-600' },
-      ],
-    },
-    {
-      title: L('Roz ka hisaab', 'Daily', 'रोज़ का हिसाब'),
-      items: [
-        { id: 'delivery', icon: Truck, title: L('Rozana delivery khata', 'Daily delivery (milk/paper)', 'रोज़ाना डिलीवरी'), text: L('Doodh, akhbaar, tiffin — mahine ka bill', 'Milk, paper, tiffin — monthly bill', 'दूध, अख़बार — महीने का बिल'), badge: t.subs.filter((s) => !s.stopped_at).length ? String(t.subs.filter((s) => !s.stopped_at).length) : undefined, tone: 'bg-brand-50 text-brand' },
-        { id: 'deposit', icon: Recycle, title: L('Bottle / crate hisaab', 'Bottles & crates', 'बोतल / क्रेट हिसाब'), text: L('Kisne kitni bottle-crate wapas nahi ki', 'Who still has your bottles & crates', 'किसके पास कितनी बोतल'), tone: 'bg-teal-50 text-teal-600' },
-        { id: 'claims', icon: HandCoins, title: L('Scheme / claim tracker', 'Scheme & claim tracker', 'स्कीम / क्लेम ट्रैकर'), text: L('Company se kitna paisa/maal lena baaki', 'Money/goods due from companies', 'कंपनी से बाकी'), badge: t.claims.filter((c) => c.status === 'pending').length ? String(t.claims.filter((c) => c.status === 'pending').length) : undefined, tone: 'bg-rose-50 text-rose-600' },
-      ],
-    },
-    {
-      title: L('Dhandha', 'Business', 'धंधा'),
-      items: [
-        { id: 'repair', icon: Wrench, title: L('Repair job card', 'Repair job cards', 'रिपेयर जॉब कार्ड'), text: L('Mobile/TV/cycle — tayyar hone par WhatsApp', 'Mobile/TV/cycle — WhatsApp when ready', 'तैयार होने पर WhatsApp'), badge: t.jobs.filter((j) => j.status !== 'delivered').length ? String(t.jobs.filter((j) => j.status !== 'delivered').length) : undefined, tone: 'bg-orange-50 text-orange-600' },
-        { id: 'staff', icon: Users, title: L('Staff haaziri + salary', 'Staff attendance & salary', 'स्टाफ़ हाज़िरी + सैलरी'), text: L('Chhutti, advance, salary slip', 'Absences, advances, salary slip', 'छुट्टी, एडवांस, स्लिप'), badge: t.staff.filter((s) => s.active).length ? String(t.staff.filter((s) => s.active).length) : undefined, tone: 'bg-indigo-50 text-indigo-600' },
-        { id: 'notes', icon: NotebookPen, title: L('Grahak ki baatein', 'Customer notes', 'ग्राहक की बातें'), text: L('Bolkar yaad rakhein — "5 tareekh ko deta hai"', 'Remember details, by voice', 'बोलकर याद रखें'), tone: 'bg-pink-50 text-pink-600' },
-        { id: 'gst', icon: FileSpreadsheet, title: L('GST report (GSTR-1)', 'GST report (GSTR-1)', 'GST रिपोर्ट'), text: L('CA ke liye Excel ek tap mein', 'One-tap Excel for your CA', 'CA के लिए Excel'), tone: 'bg-emerald-50 text-emerald-700' },
+        { id: 'kisht', icon: CalendarClock, title: L('Udhaar kisht (EMI)', 'Udhaar in instalments', 'उधार किश्त'), text: L('Bada udhaar hafte/mahine ki kisht mein — late hone par yaad dilao', 'Split big dues into weekly/monthly instalments, with late alerts', 'बड़ा उधार किश्तों में'), badge: lateEmis ? `${lateEmis} ${L('late', 'late', 'लेट')}` : t.emis.length ? String(t.emis.length) : undefined, tone: 'bg-brand-50 text-brand' },
+        { id: 'bachat', icon: PiggyBank, title: L('Tyohaar bachat yojana', 'Festival savings club', 'त्योहार बचत योजना'), text: L('Grahak har mahine jama kare, Diwali par aapki dukaan se hi saaman le', 'Customers save monthly and spend it at your shop at Diwali', 'हर महीने जमा, दिवाली पर सामान'), badge: t.savings.length ? String(t.savings.length) : undefined, tone: 'bg-amber-50 text-amber-600' },
+        { id: 'galla', icon: Wallet, title: L('Galla milao', 'Cash drawer tally', 'गल्ला मिलाओ'), text: L('Shaam ko galle ka cash vs hisaab — kitna kam ya zyada', 'Evening cash count vs what the books say', 'शाम को गल्ले का मिलान'), badge: lastGalla ? (gallaDiff(lastGalla) === 0 ? '✓' : `${gallaDiff(lastGalla) > 0 ? '+' : '−'}`) : undefined, tone: 'bg-sky-50 text-sky-600' },
       ],
     },
   ];
@@ -88,7 +59,7 @@ export const ToolsScreen: React.FC<ToolsScreenProps> = (p) => {
     <div className="space-y-5 pb-6">
       <div>
         <h1 className="text-xl md:text-2xl font-extrabold text-ink">{L('Saathi Tools', 'Saathi Tools', 'साथी टूल्स')}</h1>
-        <p className="text-sm text-muted">{L('Dukaan ke chhote-bade kaam, sab ek jagah', 'Handy tools for everyday shop work', 'दुकान के छोटे-बड़े काम')}</p>
+        <p className="text-sm text-muted">{L('Dukaan ki sehat aur 3 khaas tools', 'Shop health and 3 special tools', 'दुकान की सेहत और 3 ख़ास टूल्स')}</p>
       </div>
 
       {/* Dukaan ki sehat */}
@@ -138,7 +109,7 @@ export const ToolsScreen: React.FC<ToolsScreenProps> = (p) => {
       {sections.map((s) => (
         <section key={s.title}>
           <h2 className="text-xs font-bold uppercase tracking-wider text-muted mb-2.5">{s.title}</h2>
-          <div className="grid gap-2.5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-2.5 grid-cols-1 md:grid-cols-3">
             {s.items.map((it) => {
               const Icon = it.icon;
               return (

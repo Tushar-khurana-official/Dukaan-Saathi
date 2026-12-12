@@ -169,10 +169,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
   const selfApi = useSelf({ addTransaction, deleteTransactionsFor });
   const toolsApi = useTools();
-  const toolSuppliers = useMemo(
-    () => [...new Set([...orders.map((o) => o.supplier_name), ...reorderList.map((r) => r.supplier_name), ...catalog.map((c) => c.supplier_name ?? '')].map((x) => x.trim()).filter(Boolean))],
-    [orders, reorderList, catalog],
-  );
 
   const sync = useShopSync(mode === 'shop', {
     profile, customers, transactions, reminders, catalog, scans, reorder: reorderList, bills, campaigns, orders, self: selfApi.self, tools: toolsApi.tools,
@@ -676,7 +672,6 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               bills={bills}
               catalog={catalog}
               reminders={reminders}
-              suppliers={toolSuppliers}
             />
           )}
 
