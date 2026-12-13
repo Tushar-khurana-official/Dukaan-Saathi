@@ -1,98 +1,9 @@
 /**
- * Reports for Saathi Tools: GSTR-1 style month summary (CSV for the accountant) and the weekly shop health score.
+ * Reports for Saathi Tools: the weekly shop health score.
  */
 import type { Bill, Customer, Product, ReminderLog, Transaction } from '../types';
 import { computeBill } from './gst';
 import { addDays, dayKey } from './tools';
-
-/* -------------------------------- GSTR-1 -------------------------------- */
-
-export interface Gstr1Row {
-  section: 'B2B' | 'B2C';
-  gstin: string;
-  invoice: string;
-  date: string;
-  customer: string;
-  rate: number;
-  taxable_paise: number;
-  cgst_paise: number;
-  sgst_paise: number;
-  total_paise: number;
-}
-
-export interface Gstr1 {
-  month: string;
-  rows: Gstr1Row[];
-  /** B2C summed per rate (what GSTR-1 table 7 needs) */
-  b2c_by_rate: Array<{ rate: number; taxable_paise: number; cgst_paise: number; sgst_paise: number }>;
-  totals: { invoices: number; taxable_paise: number; cgst_paise: number; sgst_paise: number; total_paise: number };
-}
-
-/** Tax invoices of one month ('YYYY-MM'), not cancelled. Intra-state supply (CGST + SGST). */
-export function gstr1(bills: Bill[], month: string): Gstr1 {
-  const rows: Gstr1Row[] = [];
-  const b2c = new Map<number, { taxable_paise: number; cgst_paise: number; sgst_paise: number }>();
-  let invoices = 0;
-  const totals = { taxable_paise: 0, cgst_paise: 0, sgst_paise: 0, total_paise: 0 };
-  for (const b of bills) {
-    if (b.cancelled || b.kind !== 'tax_invoice' || !b.date.startsWith(month)) continue;
-    invoices += 1;
-    const calc = computeBill(b.items, 'regular', b.prices_include_gst);
-    const gstin = (b.customer_gstin ?? '').trim().toUpperCase();
-    for (const r of calc.by_rate) {
-      const row: Gstr1Row = {
-        section: gstin ? 'B2B' : 'B2C',
-        gstin,
-        invoice: b.number,
-        date: b.date.slice(0, 10),
-        customer: b.customer_name || '',
-        rate: r.rate,
-        taxable_paise: r.taxable_paise,
-        cgst_paise: r.cgst_paise,
-        sgst_paise: r.sgst_paise,
-        total_paise: r.taxable_paise + r.cgst_paise + r.sgst_paise,
-      };
-      rows.push(row);
-      if (!gstin) {
-        const x = b2c.get(r.rate) ?? { taxable_paise: 0, cgst_paise: 0, sgst_paise: 0 };
-        x.taxable_paise += r.taxable_paise;
-        x.cgst_paise += r.cgst_paise;
-        x.sgst_paise += r.sgst_paise;
-        b2c.set(r.rate, x);
-      }
-      totals.taxable_paise += r.taxable_paise;
-      totals.cgst_paise += r.cgst_paise;
-      totals.sgst_paise += r.sgst_paise;
-      totals.total_paise += row.total_paise;
-    }
-  }
-  return {
-    month,
-    rows,
-    b2c_by_rate: [...b2c.entries()].sort((a, b) => a[0] - b[0]).map(([rate, x]) => ({ rate, ...x })),
-    totals: { invoices, ...totals },
-  };
-}
-
-const rupees = (p: number) => (p / 100).toFixed(2);
-const csvCell = (v: string | number) => {
-  const s = String(v);
-  return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
-};
-
-/** CSV the accountant can open in Excel or import into Tally / the GST offline tool. */
-export function gstr1Csv(g: Gstr1): string {
-  const head = ['Section', 'GSTIN', 'Invoice No', 'Invoice Date', 'Customer', 'Rate %', 'Taxable Value', 'CGST', 'SGST', 'Invoice Value'];
-  const lines = [head.join(',')];
-  for (const r of g.rows) {
-    lines.push([r.section, r.gstin, r.invoice, r.date, r.customer, r.rate, rupees(r.taxable_paise), rupees(r.cgst_paise), rupees(r.sgst_paise), rupees(r.total_paise)].map(csvCell).join(','));
-  }
-  lines.push('');
-  lines.push('B2C summary,,,,,Rate %,Taxable Value,CGST,SGST,');
-  for (const r of g.b2c_by_rate) lines.push(['B2C', '', '', '', '', r.rate, rupees(r.taxable_paise), rupees(r.cgst_paise), rupees(r.sgst_paise), ''].join(','));
-  lines.push(['TOTAL', '', `${g.totals.invoices} invoices`, '', '', '', rupees(g.totals.taxable_paise), rupees(g.totals.cgst_paise), rupees(g.totals.sgst_paise), rupees(g.totals.total_paise)].join(','));
-  return lines.join('\n');
-}
 
 /* ------------------------------ health score ------------------------------ */
 
