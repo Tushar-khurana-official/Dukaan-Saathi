@@ -56,7 +56,7 @@ function refOf(s: string): string | null {
   return m ? m[1] : null;
 }
 
-function tidy(name: string): string {
+export function tidy(name: string): string {
   let n = name.trim();
   if (n.includes('@')) n = n.split('@')[0];
   n = n.replace(/^(?:neft|imps|rtgs|upi)\b[\s-]*(?:cr\b[\s-]*)?/i, '');
@@ -141,4 +141,13 @@ export function parseBankSms(text: string): SmsTxn[] {
     out.push(t);
   }
   return out;
+}
+
+const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
+/** A debit to a merchant that is saved as a recurring bill (Netflix, Jio...) pays that bill. */
+export function billFor(bills: Array<{ id: string; title: string; active: boolean }>, merchant: string): string | null {
+  const m = norm(merchant);
+  if (m.length < 4) return null;
+  const b = bills.find((x) => x.active && norm(x.title).length >= 4 && (norm(x.title).includes(m) || m.includes(norm(x.title))));
+  return b ? b.id : null;
 }

@@ -41,6 +41,7 @@ import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
 import { translations } from '../../utils/translations';
 import { pick } from '../../lib/i18n';
 import { businessInfo } from '../../lib/business';
+import { downloadBlob } from '../../lib/pdf';
 
 interface KhataScreenProps {
   /** Open this customer (e.g. from a "new QR khata" notification). The nonce re-opens the same one. */
@@ -313,12 +314,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     const data = onExportCustomer(selectedCustomer.id);
     if (!data) return;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `grahak-data-${selectedCustomer.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadBlob(blob, `grahak-data-${selectedCustomer.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`);
   };
 
   const handleWhatsAppReminder = () => {
@@ -582,8 +578,20 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
       {filteredCustomers.length === 0 && (
         <div className="p-8 bg-white rounded-3xl text-center border border-line space-y-2">
-          <p className="text-sm font-bold text-ink">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
-          <p className="text-xs text-muted">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
+          {customers.length === 0 ? (
+            <>
+              <p className="text-sm font-bold text-ink">{L('Abhi koi grahak nahi', 'No customers yet', 'अभी कोई ग्राहक नहीं')}</p>
+              <p className="text-xs text-muted">{L('Pehla grahak jodein, ya neeche mic dabakar bolein: "Ramesh ko 500 udhaar".', 'Add your first customer, or tap the mic and say: "Ramesh 500 credit".', 'पहला ग्राहक जोड़ें, या माइक दबाकर बोलें: "रमेश को 500 उधार"।')}</p>
+              <button onClick={() => setIsAddCustomerOpen(true)} className="ds-btn ds-btn-primary mt-2">
+                + {L('Naya Grahak', 'New customer', 'नया ग्राहक')}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-bold text-ink">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
+              <p className="text-xs text-muted">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
+            </>
+          )}
         </div>
       )}
 

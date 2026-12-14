@@ -3,6 +3,7 @@ import { Store, LogIn, UserPlus, ShieldCheck, AlertTriangle, ArrowLeft, ArrowRig
 import { account, Me } from '../../services/account';
 import { BUSINESS_TYPES, BusinessType, businessInfo, PRELOGIN_LANG_KEY, preloginLang, SIGNUP_BUSINESS_KEY } from '../../lib/business';
 import { pick } from '../../lib/i18n';
+import { createWhatsAppUrl } from '../../lib/reminders';
 import type { Language } from '../../types';
 import type { LocalShopData } from '../../lib/storage';
 
@@ -83,7 +84,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
       <div className={`bg-white w-full rounded-3xl shadow-xl overflow-hidden border border-line transition-[max-width] ${mode === 'type' ? 'max-w-2xl' : mode === 'kind' ? 'max-w-lg' : 'max-w-sm'}`}>
-        <div className="relative ds-hero p-6 text-center">
+        <div className="relative ds-hero p-6 pt-14 sm:pt-12 text-center">
           {/* Language switch: works before login */}
           <div className="absolute top-3 right-3 flex items-center gap-0.5 bg-white/10 rounded-xl p-0.5" role="group" aria-label="Language / भाषा">
             <Languages className="w-3.5 h-3.5 mx-1 text-emerald-100" aria-hidden="true" />
@@ -232,14 +233,15 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
                   className={input}
                   required
                   aria-label={L('Business ka naam', 'Business name', 'बिज़नेस का नाम')}
-                  placeholder={`${L('Business ka naam', 'Business name', 'बिज़नेस का नाम')} (${L('jaise', 'e.g.', 'जैसे')} ${info.example})`}
+                  placeholder={L('Dukaan / business ka naam', 'Shop / business name', 'दुकान / बिज़नेस का नाम')}
+                  title={`${L('jaise', 'e.g.', 'जैसे')} ${info.example}`}
                   value={shopName}
                   onChange={(e) => setShopName(e.target.value)}
                 />
                 <input
                   className={input}
                   aria-label={L('Owner ka naam', 'Owner name', 'मालिक का नाम')}
-                  placeholder={L('Owner ka naam', 'Owner name', 'मालिक का नाम')}
+                  placeholder={L('Aapka naam', 'Your name', 'आपका नाम')}
                   value={ownerName}
                   onChange={(e) => setOwnerName(e.target.value)}
                 />
@@ -271,6 +273,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
                 : mode === 'login' ? L('Login', 'Log in', 'लॉगिन') : L('Account banayein', 'Create account', 'अकाउंट बनाएँ')}
             </button>
 
+            {variant === 'shop' && mode === 'login' && <ForgotPassword email={email} L={L} />}
+
             {variant === 'shop' && signupAllowed && (
               <button type="button" onClick={() => go(mode === 'login' ? 'kind' : 'login')} className="w-full text-xs font-bold text-brand hover:underline py-1">
                 {mode === 'login'
@@ -298,6 +302,35 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
           </form>
         )}
       </div>
+    </div>
+  );
+};
+
+/** Password reset goes through support: the admin sets a new password (Admin → vendor → password). */
+const ForgotPassword: React.FC<{ email: string; L: (h: string, e: string, hi: string) => string }> = ({ email, L }) => {
+  const [msg, setMsg] = useState<string | null>(null);
+  const open = async () => {
+    let wa = '';
+    try {
+      wa = (await account.support()).whatsapp;
+    } catch {
+      // offline: show the note below
+    }
+    const text = L(
+      `Namaste, mera Dukaan Saathi ka password bhool gaya hoon. Mera login email: ${email.trim() || '...'}`,
+      `Hi, I forgot my Dukaan Saathi password. My login email: ${email.trim() || '...'}`,
+      `नमस्ते, मैं दुकान साथी का पासवर्ड भूल गया हूँ। मेरा लॉगिन ईमेल: ${email.trim() || '...'}`,
+    );
+    const url = wa ? createWhatsAppUrl(wa, text) : null;
+    if (url) window.open(url, '_blank', 'noopener');
+    else setMsg(L('Support se baat karein — wo naya password bana denge.', 'Contact support — they will set a new password.', 'सपोर्ट से बात करें — वे नया पासवर्ड बना देंगे।'));
+  };
+  return (
+    <div className="text-center">
+      <button type="button" onClick={open} className="text-xs font-bold text-muted hover:text-brand hover:underline py-1">
+        {L('Password bhool gaye?', 'Forgot password?', 'पासवर्ड भूल गए?')}
+      </button>
+      {msg && <p className="text-[11px] text-muted">{msg}</p>}
     </div>
   );
 };

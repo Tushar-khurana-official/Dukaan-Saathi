@@ -7,7 +7,7 @@ import { createPortal } from 'react-dom';
 import { ClipboardPaste, MessageSquareText, X } from 'lucide-react';
 import type { SelfProps } from './selfTypes';
 import { inputCls } from './selfTypes';
-import { parseBankSms, type SmsTxn } from '../../lib/upiSms';
+import { billFor, parseBankSms, type SmsTxn } from '../../lib/upiSms';
 import { formatPaise } from '../../lib/money';
 import { INCOME_CATEGORIES, SELF_CATEGORIES } from '../khata/ExpenseBook';
 import { localeOf, useL, useLang } from '../../lib/i18n';
@@ -15,15 +15,6 @@ import { categoryLabel } from '../../lib/categoryLabels';
 import { localDay } from '../../lib/dailyBudget';
 
 type Row = SmsTxn & { pick: boolean; dup: boolean; bill_id: string | null };
-
-const norm = (x: string) => x.toLowerCase().replace(/[^a-z0-9]+/g, '');
-/** A debit to a merchant that is saved as a recurring bill (Netflix, Jio...) pays that bill. */
-function billFor(bills: SelfProps['self']['bills'], merchant: string): string | null {
-  const m = norm(merchant);
-  if (m.length < 4) return null;
-  const b = bills.find((x) => x.active && norm(x.title).length >= 4 && (norm(x.title).includes(m) || m.includes(norm(x.title))));
-  return b ? b.id : null;
-}
 
 export const UpiImport: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransaction'> & { initialText?: string; onClose: () => void; onDone: (n: number) => void }> = (p) => {
   const L = useL();

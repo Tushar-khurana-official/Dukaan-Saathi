@@ -50,6 +50,9 @@ export const WhatsAppSaathi: React.FC<{ mode: 'shop' | 'demo'; onStatus?: (s: Wa
 
   const examples = ['Sharma ji 500 udhaar', 'Gupta ji 2 kilo cheeni, 3 Maggi udhaar', 'Sunita ne 300 diye', 'report', 'stock'];
 
+  // Not set up on the server yet: nothing the shop can do about it, so the card stays hidden.
+  if (mode !== 'demo' && st && !st.enabled) return null;
+
   return (
     <section id="wa-saathi" className="rounded-3xl border border-emerald-200 ds-soft p-5 space-y-4 scroll-mt-24">
       <div className="flex items-start gap-3">
@@ -86,14 +89,6 @@ export const WhatsAppSaathi: React.FC<{ mode: 'shop' | 'demo'; onStatus?: (s: Wa
       ) : !st ? (
         <p className="text-xs text-muted flex items-center gap-1.5">
           <Loader2 className="w-3.5 h-3.5 animate-spin" /> {L('Dekh rahe hain...', 'Checking...', 'देख रहे हैं...')}
-        </p>
-      ) : !st.enabled ? (
-        <p className="text-xs p-3 rounded-xl bg-amber-50 border border-amber-200 text-amber-900">
-          {L(
-            'WhatsApp bot abhi chalu nahi hua hai (admin ko WhatsApp Business API jodna hai). Tab tak Home par "Aaj ki report" ko WhatsApp button se bhej sakte hain.',
-            'The WhatsApp bot is not switched on yet (the admin needs to connect the WhatsApp Business API). Meanwhile, send "Today\'s report" from Home with the WhatsApp button.',
-            'व्हाट्सऐप बॉट अभी चालू नहीं हुआ है (एडमिन को व्हाट्सऐप बिज़नेस API जोड़ना है)। तब तक होम पर "आज की रिपोर्ट" को व्हाट्सऐप बटन से भेज सकते हैं।',
-          )}
         </p>
       ) : st.link ? (
         <div className="space-y-3">

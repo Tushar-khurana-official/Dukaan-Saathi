@@ -18,7 +18,29 @@ export async function elementToPdf(el: HTMLElement): Promise<Blob> {
   return pdf.output('blob');
 }
 
+type SaveFilePlugin = { share(o: { name: string; mime: string; base64: string }): Promise<void> };
+
+/** In the Android app files go to the share sheet (the WebView cannot download them). */
+function nativeSaveFile(): SaveFilePlugin | null {
+  const cap = (window as unknown as { Capacitor?: { isNativePlatform?: () => boolean; Plugins?: { SaveFile?: SaveFilePlugin } } }).Capacitor;
+  return cap?.isNativePlatform?.() ? (cap.Plugins?.SaveFile ?? null) : null;
+}
+
+function blobToBase64(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(String(r.result).split(',')[1] ?? '');
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(blob);
+  });
+}
+
 export function downloadBlob(blob: Blob, filename: string) {
+  const native = nativeSaveFile();
+  if (native) {
+    void blobToBase64(blob).then((base64) => native.share({ name: filename, mime: blob.type || 'application/octet-stream', base64 }));
+    return;
+  }
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;

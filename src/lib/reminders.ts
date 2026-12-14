@@ -99,14 +99,26 @@ export function buildReminderMessage(params: {
   /** Owner's own template (used instead of the built-in one when set). */
   customTemplate?: string | null;
 }): string {
-  const link = params.origin
-    ? payUrl(params.origin, params.upiId, params.shopName, params.amountPaise)
-    : createUpiUri(params.upiId, params.shopName, params.amountPaise);
+  // No UPI ID saved yet: the pay-link line is left out instead of sending a broken link.
+  const hasUpi = isValidUpiId(params.upiId || '');
+  const NO_LINK = '\u0000';
+  const link = !hasUpi
+    ? NO_LINK
+    : params.origin
+      ? payUrl(params.origin, params.upiId, params.shopName, params.amountPaise)
+      : createUpiUri(params.upiId, params.shopName, params.amountPaise);
   const amount = formatPaise(params.amountPaise);
-  if (params.customTemplate && params.customTemplate.trim()) {
-    return renderCustomTemplate(params.customTemplate, { amount, shop: params.shopName.trim(), link });
-  }
-  return TEMPLATES[params.language][params.tone](amount, params.shopName.trim(), link);
+  const text =
+    params.customTemplate && params.customTemplate.trim()
+      ? renderCustomTemplate(params.customTemplate, { amount, shop: params.shopName.trim(), link })
+      : TEMPLATES[params.language][params.tone](amount, params.shopName.trim(), link);
+  if (hasUpi) return text;
+  return text
+    .split('\n')
+    .filter((line) => !line.includes(NO_LINK))
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim();
 }
 
 /* ------------------------------ promotions ------------------------------ */

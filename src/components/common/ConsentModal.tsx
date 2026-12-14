@@ -31,7 +31,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
       setConsentError(true);
       return;
     }
-    if (!personal && !isValidUpiId(upiId)) {
+    if (!personal && upiId.trim() && !isValidUpiId(upiId)) {
       setUpiError(true);
       return;
     }
@@ -108,11 +108,10 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
           {!personal && (
           <div>
             <label className="block text-xs font-bold text-ink mb-1">
-              {L('UPI ID (reminder aur QR ke liye)', 'UPI ID (for reminders and QR)', 'UPI ID (रिमाइंडर और QR के लिए)')}
+              {L('UPI ID (zaroori nahi)', 'UPI ID (optional)', 'UPI ID (ज़रूरी नहीं)')}
             </label>
             <input
               type="text"
-              required
               value={upiId}
               onChange={(e) => {
                 setUpiId(e.target.value);
@@ -124,7 +123,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
             <p className={`text-[11px] mt-1 ${upiError ? 'text-rose-600 font-bold' : 'text-muted'}`}>
               {upiError
                 ? L('UPI ID aisi dikhni chahiye: naam@bank', 'UPI ID should look like: name@bank', 'UPI ID ऐसी दिखनी चाहिए: naam@bank')
-                : L('Grahak ke WhatsApp reminder mein yeh UPI link jud jayega.', 'This UPI link is added to customer WhatsApp reminders.', 'ग्राहक के व्हाट्सऐप रिमाइंडर में यह UPI लिंक जुड़ जाएगा।')}
+                : L('Reminder mein grahak ko UPI se pay karne ka link jayega. Baad mein Settings mein bhi daal sakte hain.', 'Customers get a UPI pay link in reminders. You can also add it later in Settings.', 'ग्राहक के व्हाट्सऐप रिमाइंडर में यह UPI लिंक जुड़ जाएगा।')}
             </p>
           </div>
           )}

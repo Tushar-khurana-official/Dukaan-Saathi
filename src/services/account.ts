@@ -107,6 +107,7 @@ export const waApi = {
 
 export const account = {
   me: () => call<Me>('GET', '/api/auth/me'),
+  support: () => call<{ whatsapp: string }>('GET', '/api/support'),
   login: (email: string, password: string) => call<Me & { data?: LocalShopData | null }>('POST', '/api/auth/login', { email, password, include_data: true }),
   signup: (p: { email: string; password: string; shopName: string; ownerName: string; kind: 'shop' | 'personal' }) => call<Me>('POST', '/api/auth/signup', p),
   setKind: (kind: 'shop' | 'personal', shopName?: string) => call<{ shop: PublicShop | null }>('POST', '/api/shop/kind', { kind, shopName }),
