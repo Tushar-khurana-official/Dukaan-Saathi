@@ -8,13 +8,16 @@
  * Offers go only to customers who said yes to offers, and always carry a STOP line.
  */
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Megaphone, Plus, Send, Share2, Trash2, CheckCircle2, Users, Contact, X, Copy, Zap, FileText, Search } from 'lucide-react';
+import { Megaphone, Plus, Send, Share2, Trash2, CheckCircle2, Users, Contact, X, Copy, Zap, FileText, Search, ArrowLeft, Eye, Pencil, Download } from 'lucide-react';
 import type { Campaign, Customer, ShopProfile } from '../../types';
 import type { CampaignInput } from '../../hooks/useLedger';
 import { createWhatsAppShareUrl, createWhatsAppUrl, payUrl } from '../../lib/reminders';
 import {
   blockedReason,
   CampaignKind,
+  CampaignStatus,
+  campaignReportCsv,
+  campaignStatus,
   customerVars,
   ImportedContact,
   messageFor,
@@ -39,7 +42,7 @@ interface Props {
   onImportContacts: (list: ImportedContact[], marketing: boolean) => number;
 }
 
-type Draft = { id?: string; title: string; message: string; kind: CampaignKind; recipients: string[] };
+type Draft = { id?: string; title: string; message: string; kind: CampaignKind; recipients: string[]; template?: boolean };
 type Filter = 'all' | 'due' | 'optin' | 'qr';
 
 const KIND_STYLE: Record<CampaignKind, string> = {
@@ -48,12 +51,24 @@ const KIND_STYLE: Record<CampaignKind, string> = {
   due: 'bg-rose-100 text-rose-700',
 };
 
+const STATUS_STYLE: Record<CampaignStatus, string> = {
+  draft: 'bg-gray-100 text-gray-700',
+  running: 'bg-amber-100 text-amber-800',
+  done: 'bg-emerald-100 text-emerald-800',
+  empty: 'bg-rose-50 text-rose-700',
+};
+
+const shortDate = (iso: string) => new Date(iso).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+
+type TemplateRow = { id: string; title: string; message: string; kind: CampaignKind };
+
 export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBalances, campaigns, onSave, onMarkSent, onDelete, onImportContacts }) => {
   const L = useL();
   const [list, setList] = useState<'campaigns' | 'templates'>('campaigns');
   const [draft, setDraft] = useState<Draft | null>(null);
-  const [activeId, setActiveId] = useState<string | null>(campaigns.find((c) => !c.is_template)?.id ?? null);
+  const [activeId, setActiveId] = useState<string | null>(null);
   const [importOpen, setImportOpen] = useState(false);
+  const [viewing, setViewing] = useState<TemplateRow | null>(null);
   const [apiOn, setApiOn] = useState(false);
 
   useEffect(() => {
@@ -68,6 +83,12 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
     info: L('Dukaan ki khabar', 'Shop news', 'दुकान की ख़बर'),
     due: L('Udhaar reminder', 'Payment reminder', 'उधार रिमाइंडर'),
   };
+  const statusLabel: Record<CampaignStatus, string> = {
+    draft: L('Shuru nahi', 'Not started', 'शुरू नहीं'),
+    running: L('Chal raha', 'In progress', 'चल रहा'),
+    done: L('Pura', 'Done', 'पूरा'),
+    empty: L('Koi grahak nahi', 'No customers', 'कोई ग्राहक नहीं'),
+  };
   const bal = (id: string) => customerBalances.get(id)?.balance ?? 0;
   const ctxFor = (c: Customer) => ({
     shopName: profile.name,
@@ -75,147 +96,282 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
     balancePaise: bal(c.id),
     payLink: profile.upi_id && bal(c.id) > 0 ? payUrl(window.location.origin, profile.upi_id, profile.name, bal(c.id)) : '',
   });
+  const sampleCtx = { shopName: profile.name || 'Dukaan', owner: profile.owner, balancePaise: 125000, payLink: 'https://…/p/…' };
 
   const realCampaigns = campaigns.filter((c) => !c.is_template);
   const myTemplates = campaigns.filter((c) => c.is_template);
   const active = realCampaigns.find((c) => c.id === activeId) ?? null;
+  const templates: TemplateRow[] = [
+    ...myTemplates.map((t) => ({ id: t.id, title: t.title, message: t.message, kind: (t.kind ?? 'offer') as CampaignKind })),
+    ...TEMPLATE_PRESETS.map((t) => ({ ...t, id: '' })),
+  ];
+
+  const stats = (c: Campaign) => {
+    const kind = c.kind ?? 'offer';
+    const base = c.recipients ? customers.filter((x) => c.recipients!.includes(x.id)) : customers;
+    const audience = base.filter((x) => !blockedReason(x, kind, bal(x.id)));
+    const sent = audience.filter((x) => c.sent_to.includes(x.id)).length;
+    return { total: audience.length, sent, status: campaignStatus(sent, audience.length) };
+  };
+  const totalSent = realCampaigns.reduce((n, c) => n + stats(c).sent, 0);
+  const optedIn = customers.filter((c) => c.phone && c.consent_given_at && c.marketing_opt_in).length;
 
   const startNew = (from?: { title: string; message: string; kind: CampaignKind }) => {
     setDraft({ title: from?.title ?? '', message: from?.message ?? '', kind: from?.kind ?? 'offer', recipients: [] });
     setActiveId(null);
+    setViewing(null);
+  };
+  const duplicate = (c: Campaign) => {
+    const id = onSave({ title: `${c.title} (copy)`, message: c.message, kind: c.kind ?? 'offer', recipients: c.recipients });
+    if (id) setActiveId(id);
+  };
+  const cloneTemplate = (t: TemplateRow) => {
+    onSave({ title: `${t.title} (copy)`, message: t.message, kind: t.kind, is_template: true });
+    setList('templates');
+  };
+  const removeCampaign = (c: Campaign) => {
+    if (!confirm(L('Campaign delete karein?', 'Delete this campaign?', 'कैंपेन हटाएँ?'))) return;
+    onDelete(c.id);
+    if (activeId === c.id) setActiveId(null);
   };
 
-  return (
-    <div className="grid grid-cols-1 lg:grid-cols-12 gap-5">
-      {/* Left: campaigns and templates */}
-      <div className="ds-card lg:col-span-4 p-4 space-y-3 h-fit">
-        <div className="flex items-center justify-between gap-2">
-          <h3 className="text-sm font-extrabold text-ink flex items-center gap-1.5">
-            <Megaphone className="w-4 h-4 text-brand" /> {L('Campaign', 'Campaigns', 'कैंपेन')}
-          </h3>
-          <div className="flex gap-1.5">
-            <button onClick={() => setImportOpen(true)} className="px-2.5 py-1.5 rounded-xl border border-line-strong text-brand-900 text-xs font-bold flex items-center gap-1" title={L('Contacts laayein', 'Import contacts', 'कॉन्टैक्ट लाएँ')}>
-              <Contact className="w-3.5 h-3.5" /> {L('Contacts', 'Contacts', 'कॉन्टैक्ट')}
-            </button>
-            <button onClick={() => startNew()} className="px-3 py-1.5 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
-              <Plus className="w-3.5 h-3.5" /> {L('Naya', 'New', 'नया')}
-            </button>
-          </div>
-        </div>
-        <div className="inline-flex p-1 rounded-xl bg-canvas text-xs font-bold w-full">
-          {([
-            ['campaigns', `${L('Campaign', 'Campaigns', 'कैंपेन')} (${realCampaigns.length})`],
-            ['templates', `${L('Template', 'Templates', 'टेम्पलेट')} (${TEMPLATE_PRESETS.length + myTemplates.length})`],
-          ] as const).map(([k, label]) => (
-            <button key={k} onClick={() => setList(k)} className={`flex-1 py-1.5 rounded-lg ${list === k ? 'bg-white text-brand-900 shadow-xs' : 'text-muted'}`}>
-              {label}
-            </button>
-          ))}
-        </div>
+  const back = (
+    <button
+      onClick={() => {
+        setDraft(null);
+        setActiveId(null);
+      }}
+      className="inline-flex items-center gap-1 text-xs font-bold text-brand-900 mb-3"
+    >
+      <ArrowLeft className="w-4 h-4" /> {L('Sab campaign', 'All campaigns', 'सब कैंपेन')}
+    </button>
+  );
 
-        {list === 'campaigns' ? (
-          realCampaigns.length === 0 ? (
-            <p className="text-xs text-gray-400 italic py-4 text-center">{L('Abhi koi campaign nahi. "Naya" dabayein ya template chunein.', 'No campaigns yet. Tap "New" or pick a template.', 'अभी कोई कैंपेन नहीं।')}</p>
-          ) : (
-            <ul className="space-y-2">
-              {realCampaigns.map((c) => {
-                const total = c.recipients?.length ?? customers.filter((x) => !blockedReason(x, c.kind ?? 'offer', bal(x.id))).length;
-                return (
-                  <li key={c.id}>
-                    <button
-                      onClick={() => {
-                        setActiveId(c.id);
-                        setDraft(null);
-                      }}
-                      className={`w-full text-left p-3 rounded-2xl border ${c.id === activeId && !draft ? 'bg-brand-50 border-emerald-400' : 'bg-gray-50/60 border-gray-100 hover:bg-emerald-50/40'}`}
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-extrabold text-ink truncate">{c.title}</span>
-                        <span className="text-[10px] font-bold text-brand shrink-0">
-                          {c.sent_to.length}/{total} {L('bheje', 'sent', 'भेजे')}
-                        </span>
-                      </div>
-                      <span className={`inline-block mt-1 text-[9px] font-black px-1.5 py-0.5 rounded ${KIND_STYLE[c.kind ?? 'offer']}`}>{kindLabel[c.kind ?? 'offer']}</span>
-                    </button>
-                  </li>
-                );
-              })}
-            </ul>
-          )
-        ) : (
-          <ul className="space-y-2">
-            {[...myTemplates.map((t) => ({ title: t.title, message: t.message, kind: (t.kind ?? 'offer') as CampaignKind, id: t.id })), ...TEMPLATE_PRESETS.map((t) => ({ ...t, id: '' }))].map((t, i) => (
-              <li key={t.id || `p${i}`} className="p-3 rounded-2xl bg-gray-50/60 border border-gray-100">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="text-xs font-extrabold text-ink truncate flex items-center gap-1">
-                    <FileText className="w-3.5 h-3.5 text-gray-400" /> {t.title}
-                    {t.id && <span className="text-[9px] font-black text-indigo-700 bg-indigo-50 px-1 rounded">{L('Mera', 'Mine', 'मेरा')}</span>}
-                  </span>
-                  <span className={`text-[9px] font-black px-1.5 py-0.5 rounded shrink-0 ${KIND_STYLE[t.kind]}`}>{kindLabel[t.kind]}</span>
-                </div>
-                <p className="text-[11px] text-gray-500 line-clamp-2 mt-1">{t.message}</p>
-                <div className="flex gap-2 mt-2">
-                  <button onClick={() => startNew(t)} className="px-2.5 py-1 rounded-lg bg-brand-900 text-white text-[11px] font-bold">
-                    {L('Isse campaign banao', 'Use template', 'इससे कैंपेन बनाएँ')}
-                  </button>
-                  {t.id && (
-                    <button onClick={() => confirm(L('Template hatayein?', 'Delete template?', 'टेम्पलेट हटाएँ?')) && onDelete(t.id)} className="text-[11px] font-bold text-rose-600">
-                      {L('Hatao', 'Delete', 'हटाएँ')}
-                    </button>
-                  )}
-                </div>
-              </li>
-            ))}
-          </ul>
-        )}
+  if (draft) {
+    return (
+      <div className="ds-card p-4 sm:p-5">
+        {back}
+        <Editor
+          draft={draft}
+          setDraft={setDraft}
+          customers={customers}
+          bal={bal}
+          ctxFor={ctxFor}
+          kindLabel={kindLabel}
+          onCancel={() => setDraft(null)}
+          onSave={(asTemplate) => {
+            // Saving an edited template as a campaign makes a new campaign and keeps the template.
+            const keepId = draft.id && (asTemplate ? draft.template : !draft.template) ? draft.id : undefined;
+            const id = onSave({ id: keepId, title: draft.title, message: draft.message, kind: draft.kind, is_template: asTemplate, recipients: asTemplate ? undefined : draft.recipients });
+            setDraft(null);
+            if (asTemplate) setList('templates');
+            else {
+              setList('campaigns');
+              if (id) setActiveId(id);
+            }
+          }}
+        />
+      </div>
+    );
+  }
+
+  if (active) {
+    return (
+      <div className="ds-card p-4 sm:p-5">
+        {back}
+        <Sender
+          campaign={active}
+          customers={customers}
+          bal={bal}
+          ctxFor={ctxFor}
+          apiOn={apiOn}
+          kindLabel={kindLabel}
+          statusLabel={statusLabel}
+          onEdit={() => setDraft({ id: active.id, title: active.title, message: active.message, kind: active.kind ?? 'offer', recipients: active.recipients ?? [] })}
+          onDuplicate={() => duplicate(active)}
+          onDelete={() => removeCampaign(active)}
+          onMarkSent={(cid) => onMarkSent(active.id, cid)}
+        />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-base font-extrabold text-ink flex items-center gap-1.5">
+          <Megaphone className="w-5 h-5 text-brand" /> {L('Campaign', 'Campaigns', 'कैंपेन')}
+        </h3>
+        <div className="flex gap-2">
+          <button onClick={() => setImportOpen(true)} className="px-3 py-2 rounded-xl border border-line-strong bg-white text-brand-900 text-xs font-bold flex items-center gap-1">
+            <Contact className="w-4 h-4" /> {L('Contacts laayein', 'Import contacts', 'कॉन्टैक्ट लाएँ')}
+          </button>
+          <button onClick={() => startNew()} className="px-3 py-2 rounded-xl bg-brand-900 text-white text-xs font-bold flex items-center gap-1">
+            <Plus className="w-4 h-4" /> {L('Naya campaign', 'New campaign', 'नया कैंपेन')}
+          </button>
+        </div>
       </div>
 
-      {/* Right: editor or sender */}
-      <div className="ds-card lg:col-span-8 p-5">
-        {draft ? (
-          <Editor
-            draft={draft}
-            setDraft={setDraft}
-            customers={customers}
-            bal={bal}
-            ctxFor={ctxFor}
-            kindLabel={kindLabel}
-            onCancel={() => setDraft(null)}
-            onSave={(asTemplate) => {
-              const id = onSave({ ...draft, is_template: asTemplate, recipients: asTemplate ? undefined : draft.recipients });
-              setDraft(null);
-              if (asTemplate) setList('templates');
-              else {
-                setList('campaigns');
-                if (id) setActiveId(id);
-              }
-            }}
-          />
-        ) : active ? (
-          <Sender
-            campaign={active}
-            customers={customers}
-            bal={bal}
-            ctxFor={ctxFor}
-            apiOn={apiOn}
-            kindLabel={kindLabel}
-            onEdit={() => setDraft({ id: active.id, title: active.title, message: active.message, kind: active.kind ?? 'offer', recipients: active.recipients ?? [] })}
-            onDelete={() => confirm(L('Campaign delete karein?', 'Delete this campaign?', 'कैंपेन हटाएँ?')) && (onDelete(active.id), setActiveId(null))}
-            onMarkSent={(cid) => onMarkSent(active.id, cid)}
-          />
-        ) : (
-          <div className="text-center py-12 space-y-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        {[
+          [L('Campaign', 'Campaigns', 'कैंपेन'), realCampaigns.length],
+          [L('Message bheje', 'Messages sent', 'मैसेज भेजे'), totalSent],
+          [L('Offers ke liye haan', 'Opted in to offers', 'ऑफ़र के लिए हाँ'), optedIn],
+          [L('Template', 'Templates', 'टेम्पलेट'), templates.length],
+        ].map(([label, n]) => (
+          <div key={label as string} className="ds-card p-3">
+            <p className="text-[11px] text-muted font-bold">{label}</p>
+            <p className="text-xl font-black text-brand-900">{n}</p>
+          </div>
+        ))}
+      </div>
+
+      <div className="inline-flex p-1 rounded-xl bg-canvas border border-line text-xs font-bold">
+        {([
+          ['campaigns', `${L('Campaign', 'Campaigns', 'कैंपेन')} (${realCampaigns.length})`],
+          ['templates', `${L('Template', 'Templates', 'टेम्पलेट')} (${templates.length})`],
+        ] as const).map(([k, label]) => (
+          <button key={k} onClick={() => setList(k)} className={`px-4 py-1.5 rounded-lg ${list === k ? 'bg-white text-brand-900 shadow-xs' : 'text-muted'}`}>
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {list === 'campaigns' ? (
+        realCampaigns.length === 0 ? (
+          <div className="ds-card text-center py-10 px-4 space-y-3">
             <Megaphone className="w-10 h-10 text-emerald-200 mx-auto" />
             <p className="text-sm font-bold text-ink">{L('Grahakon ko ek saath message bhejein', 'Message many customers at once', 'ग्राहकों को एक साथ मैसेज भेजें')}</p>
             <p className="text-xs text-muted max-w-sm mx-auto">
               {L('Template chunein ya khud likhein. {naam} aur {baaki} jaise variable har grahak ke liye apne aap bharte hain.', 'Pick a template or write your own. Variables like {naam} and {baaki} fill in for each customer.', 'टेम्पलेट चुनें या ख़ुद लिखें। {naam} और {baaki} हर ग्राहक के लिए अपने आप भरते हैं।')}
             </p>
-            <button onClick={() => startNew()} className="px-4 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold">
-              + {L('Naya campaign', 'New campaign', 'नया कैंपेन')}
+            <div className="flex justify-center gap-2">
+              <button onClick={() => startNew()} className="px-4 py-2.5 rounded-xl bg-brand-900 text-white text-xs font-bold">
+                + {L('Naya campaign', 'New campaign', 'नया कैंपेन')}
+              </button>
+              <button onClick={() => setList('templates')} className="px-4 py-2.5 rounded-xl border border-line-strong text-brand-900 text-xs font-bold">
+                {L('Template dekhein', 'See templates', 'टेम्पलेट देखें')}
+              </button>
+            </div>
+          </div>
+        ) : (
+          <>
+            {/* Phone: cards */}
+            <ul className="space-y-2 md:hidden">
+              {realCampaigns.map((c) => {
+                const s = stats(c);
+                return (
+                  <li key={c.id} className="ds-card p-3">
+                    <button onClick={() => setActiveId(c.id)} className="w-full text-left">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-sm font-extrabold text-ink truncate">{c.title}</span>
+                        <span className={`text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${STATUS_STYLE[s.status]}`}>{statusLabel[s.status]}</span>
+                      </div>
+                      <div className="flex items-center gap-2 mt-1 text-[11px] text-muted">
+                        <span className={`font-black px-1.5 py-0.5 rounded ${KIND_STYLE[c.kind ?? 'offer']}`}>{kindLabel[c.kind ?? 'offer']}</span>
+                        <span>{shortDate(c.created_at)}</span>
+                        <span className="ml-auto font-bold text-brand-900">{s.sent}/{s.total} {L('bheje', 'sent', 'भेजे')}</span>
+                      </div>
+                      <Progress sent={s.sent} total={s.total} />
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+            {/* Desktop: table */}
+            <div className="ds-card overflow-hidden hidden md:block">
+              <table className="w-full text-xs">
+                <thead className="bg-canvas text-muted text-left">
+                  <tr>
+                    <th className="px-4 py-2.5 font-bold">{L('Naam', 'Name', 'नाम')}</th>
+                    <th className="px-3 py-2.5 font-bold">{L('Halat', 'Status', 'हालत')}</th>
+                    <th className="px-3 py-2.5 font-bold text-right">{L('Grahak', 'Customers', 'ग्राहक')}</th>
+                    <th className="px-3 py-2.5 font-bold text-right">{L('Bheje', 'Sent', 'भेजे')}</th>
+                    <th className="px-3 py-2.5 font-bold w-32">{L('Progress', 'Progress', 'प्रगति')}</th>
+                    <th className="px-3 py-2.5 font-bold">{L('Bana', 'Created', 'बना')}</th>
+                    <th className="px-4 py-2.5 font-bold text-right">{L('Kaam', 'Actions', 'काम')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-line">
+                  {realCampaigns.map((c) => {
+                    const s = stats(c);
+                    return (
+                      <tr key={c.id} className="hover:bg-emerald-50/30">
+                        <td className="px-4 py-2.5">
+                          <button onClick={() => setActiveId(c.id)} className="font-extrabold text-ink hover:text-brand text-left">{c.title}</button>
+                          <span className={`ml-2 text-[10px] font-black px-1.5 py-0.5 rounded ${KIND_STYLE[c.kind ?? 'offer']}`}>{kindLabel[c.kind ?? 'offer']}</span>
+                        </td>
+                        <td className="px-3 py-2.5">
+                          <span className={`text-[10px] font-black px-1.5 py-0.5 rounded ${STATUS_STYLE[s.status]}`}>{statusLabel[s.status]}</span>
+                        </td>
+                        <td className="px-3 py-2.5 text-right font-bold">{s.total}</td>
+                        <td className="px-3 py-2.5 text-right font-bold text-brand-900">{s.sent}</td>
+                        <td className="px-3 py-2.5"><Progress sent={s.sent} total={s.total} className="" /></td>
+                        <td className="px-3 py-2.5 text-muted">{shortDate(c.created_at)}</td>
+                        <td className="px-4 py-2.5">
+                          <div className="flex justify-end gap-1">
+                            <IconBtn label={L('Kholein', 'Open', 'खोलें')} onClick={() => setActiveId(c.id)}><Eye className="w-4 h-4" /></IconBtn>
+                            <IconBtn label={L('Copy banayein', 'Duplicate', 'कॉपी बनाएँ')} onClick={() => duplicate(c)}><Copy className="w-4 h-4" /></IconBtn>
+                            <IconBtn label={L('Hatayein', 'Delete', 'हटाएँ')} danger onClick={() => removeCampaign(c)}><Trash2 className="w-4 h-4" /></IconBtn>
+                          </div>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </>
+        )
+      ) : (
+        <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
+          {templates.map((t, i) => (
+            <li key={t.id || `p${i}`} className="ds-card p-4 flex flex-col gap-2">
+              <div className="flex items-start justify-between gap-2">
+                <span className="text-sm font-extrabold text-ink flex items-center gap-1.5 min-w-0">
+                  <FileText className="w-4 h-4 text-gray-400 shrink-0" /> <span className="truncate">{t.title}</span>
+                </span>
+                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${t.id ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}`}>
+                  {t.id ? L('Mera', 'Mine', 'मेरा') : L('Taiyar', 'Ready', 'तैयार')}
+                </span>
+              </div>
+              <span className={`self-start text-[10px] font-black px-1.5 py-0.5 rounded ${KIND_STYLE[t.kind]}`}>{kindLabel[t.kind]}</span>
+              <p className="text-[11px] text-gray-500 line-clamp-3 whitespace-pre-line flex-1">{t.message.replace(/\n{2,}/g, '\n')}</p>
+              <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                <button onClick={() => startNew(t)} className="px-3 py-1.5 rounded-lg bg-brand-900 text-white text-[11px] font-bold">
+                  {L('Isse bhejein', 'Use', 'इससे भेजें')}
+                </button>
+                <IconBtn label={L('Dekhein', 'View', 'देखें')} onClick={() => setViewing(t)}><Eye className="w-4 h-4" /></IconBtn>
+                <IconBtn label={L('Copy banayein', 'Clone', 'कॉपी बनाएँ')} onClick={() => cloneTemplate(t)}><Copy className="w-4 h-4" /></IconBtn>
+                {t.id && (
+                  <>
+                    <IconBtn label={L('Badlein', 'Edit', 'बदलें')} onClick={() => setDraft({ id: t.id, title: t.title, message: t.message, kind: t.kind, recipients: [], template: true })}><Pencil className="w-4 h-4" /></IconBtn>
+                    <IconBtn label={L('Hatayein', 'Delete', 'हटाएँ')} danger onClick={() => confirm(L('Template hatayein?', 'Delete template?', 'टेम्पलेट हटाएँ?')) && onDelete(t.id)}><Trash2 className="w-4 h-4" /></IconBtn>
+                  </>
+                )}
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+
+      {viewing && (
+        <div className="fixed inset-0 z-50 bg-black/60 flex items-center justify-center p-3" onClick={() => setViewing(null)}>
+          <div className="bg-white w-full max-w-md rounded-3xl p-5 space-y-3 max-h-[90vh] overflow-y-auto text-xs" onClick={(e) => e.stopPropagation()}>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-extrabold text-brand-900">{viewing.title}</h3>
+              <button onClick={() => setViewing(null)} aria-label={L('Band karein', 'Close', 'बंद करें')} className="text-gray-400">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-muted">{L('Grahak ko aisa dikhega', 'What the customer gets', 'ग्राहक को ऐसा दिखेगा')}:</p>
+            <WhatsAppBubble text={messageFor(viewing.message, viewing.kind, { name: L('Ramesh ji', 'Ramesh', 'रमेश जी') }, sampleCtx)} />
+            <button onClick={() => startNew(viewing)} className="w-full py-2.5 rounded-xl bg-brand-900 text-white font-bold">
+              {L('Isse campaign banayein', 'Use this template', 'इससे कैंपेन बनाएँ')}
             </button>
           </div>
-        )}
-      </div>
+        </div>
+      )}
 
       {importOpen && (
         <ImportContacts
@@ -231,6 +387,18 @@ export const CampaignPanel: React.FC<Props> = ({ profile, customers, customerBal
     </div>
   );
 };
+
+const Progress: React.FC<{ sent: number; total: number; className?: string }> = ({ sent, total, className = 'mt-2' }) => (
+  <div className={`h-1.5 rounded-full bg-gray-100 overflow-hidden ${className}`} role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={sent}>
+    <div className="h-full bg-brand rounded-full" style={{ width: `${total ? Math.round((sent / total) * 100) : 0}%` }} />
+  </div>
+);
+
+const IconBtn: React.FC<{ label: string; onClick: () => void; danger?: boolean; children: React.ReactNode }> = ({ label, onClick, danger, children }) => (
+  <button onClick={onClick} title={label} aria-label={label} className={`p-1.5 rounded-lg ${danger ? 'text-rose-600 hover:bg-rose-50' : 'text-brand-900 hover:bg-canvas'}`}>
+    {children}
+  </button>
+);
 
 /* ------------------------------- editor ------------------------------- */
 
@@ -424,10 +592,12 @@ const Sender: React.FC<{
   ctxFor: (c: Customer) => Parameters<typeof customerVars>[1];
   apiOn: boolean;
   kindLabel: Record<CampaignKind, string>;
+  statusLabel: Record<CampaignStatus, string>;
   onEdit: () => void;
+  onDuplicate: () => void;
   onDelete: () => void;
   onMarkSent: (customerId: string) => void;
-}> = ({ campaign, customers, bal, ctxFor, apiOn, kindLabel, onEdit, onDelete, onMarkSent }) => {
+}> = ({ campaign, customers, bal, ctxFor, apiOn, kindLabel, statusLabel, onEdit, onDuplicate, onDelete, onMarkSent }) => {
   const L = useL();
   const kind = campaign.kind ?? 'offer';
   const audience = useMemo(() => {
@@ -436,6 +606,17 @@ const Sender: React.FC<{
   }, [campaign.recipients, customers, kind, bal]);
   const pending = audience.filter((c) => !campaign.sent_to.includes(c.id));
   const next = pending[0];
+  const sentCount = audience.length - pending.length;
+  const status = campaignStatus(sentCount, audience.length);
+  const downloadReport = () => {
+    const csv = campaignReportCsv(audience.map((c) => ({ name: c.name, phone: c.phone, sent: campaign.sent_to.includes(c.id) })));
+    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${campaign.title.replace(/[^\w\u0900-\u097f -]+/g, '').trim() || 'campaign'}.csv`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+  };
   const textFor = (c: Customer) => messageFor(campaign.message, kind, c, ctxFor(c));
   const [apiTemplate, setApiTemplate] = useState('');
   const [apiLang, setApiLang] = useState('hi');
@@ -483,10 +664,17 @@ const Sender: React.FC<{
       <div className="flex items-start justify-between gap-2">
         <div>
           <h3 className="text-base font-extrabold text-brand-900">{campaign.title}</h3>
-          <span className={`inline-block mt-1 text-[10px] font-black px-1.5 py-0.5 rounded ${KIND_STYLE[kind]}`}>{kindLabel[kind]}</span>
+          <div className="flex flex-wrap items-center gap-1.5 mt-1 text-[10px]">
+            <span className={`font-black px-1.5 py-0.5 rounded ${KIND_STYLE[kind]}`}>{kindLabel[kind]}</span>
+            <span className={`font-black px-1.5 py-0.5 rounded ${STATUS_STYLE[status]}`}>{statusLabel[status]}</span>
+            <span className="text-muted">{L('Bana', 'Created', 'बना')} {shortDate(campaign.created_at)}</span>
+          </div>
         </div>
-        <div className="flex gap-1.5 text-xs">
+        <div className="flex gap-1.5 text-xs shrink-0">
           <button onClick={onEdit} className="px-3 py-1.5 rounded-xl bg-gray-100 font-bold">{L('Badlein', 'Edit', 'बदलें')}</button>
+          <button onClick={onDuplicate} className="p-1.5 rounded-xl bg-gray-100 text-brand-900" title={L('Copy banayein', 'Duplicate', 'कॉपी बनाएँ')} aria-label={L('Copy banayein', 'Duplicate', 'कॉपी बनाएँ')}>
+            <Copy className="w-4 h-4" />
+          </button>
           <button onClick={onDelete} className="p-1.5 rounded-xl bg-rose-50 text-rose-600" aria-label={L('Delete karein', 'Delete', 'डिलीट करें')}>
             <Trash2 className="w-4 h-4" />
           </button>
@@ -496,7 +684,7 @@ const Sender: React.FC<{
       <div className="grid grid-cols-3 gap-2 text-center">
         {[
           [L('Chune', 'Selected', 'चुने'), audience.length],
-          [L('Bheje', 'Sent', 'भेजे'), audience.length - pending.length],
+          [L('Bheje', 'Sent', 'भेजे'), sentCount],
           [L('Baaki', 'Left', 'बाकी'), pending.length],
         ].map(([label, n]) => (
           <div key={label as string} className="p-2.5 rounded-2xl bg-canvas border border-line">
@@ -505,6 +693,15 @@ const Sender: React.FC<{
           </div>
         ))}
       </div>
+      {audience.length > 0 && (
+        <div>
+          <div className="flex justify-between text-[11px] font-bold text-muted">
+            <span>{L('Progress', 'Progress', 'प्रगति')}</span>
+            <span>{Math.round((sentCount / audience.length) * 100)}%</span>
+          </div>
+          <Progress sent={sentCount} total={audience.length} />
+        </div>
+      )}
 
       {audience.length === 0 ? (
         <p className="text-[11px] text-amber-800 bg-amber-50 border border-amber-200 rounded-xl p-3">
@@ -528,9 +725,15 @@ const Sender: React.FC<{
           </p>
         </div>
       ) : (
-        <p className="p-3 rounded-xl bg-emerald-50 border border-line-strong text-emerald-800 text-xs font-bold flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4" /> {L('Sabko bhej diya 👍', 'Sent to everyone 👍', 'सबको भेज दिया 👍')}
-        </p>
+        <div className="space-y-3">
+          <p className="p-3 rounded-xl bg-emerald-50 border border-line-strong text-emerald-800 text-xs font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4" /> {L('Sabko bhej diya 👍', 'Sent to everyone 👍', 'सबको भेज दिया 👍')}
+          </p>
+          <div>
+            <p className="text-[11px] text-muted mb-1">{L('Grahak ko kya mila', 'What customers received', 'ग्राहक को क्या मिला')}:</p>
+            <WhatsAppBubble text={textFor(audience[0])} />
+          </div>
+        </div>
       )}
 
       {/* One click to everyone: WhatsApp Business API */}
@@ -583,15 +786,28 @@ const Sender: React.FC<{
       </button>
 
       <div>
-        <p className="text-xs font-bold text-ink mb-2 flex items-center gap-1">
-          <Users className="w-3.5 h-3.5" /> {L('Grahak', 'Customers', 'ग्राहक')}
-        </p>
+        <div className="flex items-center justify-between gap-2 mb-2">
+          <p className="text-xs font-bold text-ink flex items-center gap-1">
+            <Users className="w-3.5 h-3.5" /> {L('Grahak ki halat', 'Customer status', 'ग्राहक की हालत')}
+          </p>
+          {audience.length > 0 && (
+            <button onClick={downloadReport} className="text-[11px] font-bold text-brand-900 flex items-center gap-1">
+              <Download className="w-3.5 h-3.5" /> {L('Report (CSV)', 'Report (CSV)', 'रिपोर्ट (CSV)')}
+            </button>
+          )}
+        </div>
         <ul className="max-h-60 overflow-y-auto rounded-xl border border-line divide-y divide-line text-xs">
           {audience.map((c) => {
             const sent = campaign.sent_to.includes(c.id);
             return (
               <li key={c.id} className="flex items-center justify-between gap-2 px-3 py-2">
-                <span className="font-bold text-ink truncate">{c.name}</span>
+                <span className="min-w-0 flex-1">
+                  <span className="font-bold text-ink truncate block">{c.name}</span>
+                  <span className="text-[10px] text-gray-400">{c.phone}</span>
+                </span>
+                <span className={`text-[10px] font-black px-1.5 py-0.5 rounded shrink-0 ${sent ? 'bg-emerald-100 text-emerald-800' : 'bg-gray-100 text-gray-600'}`}>
+                  {sent ? L('Bheja', 'Sent', 'भेजा') : L('Baaki', 'Pending', 'बाकी')}
+                </span>
                 <button
                   onClick={() => {
                     const url = createWhatsAppUrl(c.phone, textFor(c));
@@ -600,12 +816,19 @@ const Sender: React.FC<{
                   }}
                   className={`px-2.5 py-1 rounded-lg font-bold flex items-center gap-1 shrink-0 ${sent ? 'bg-emerald-50 text-emerald-700' : 'bg-wa text-brand-900'}`}
                 >
-                  {sent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />} {sent ? L('Bheja • phir', 'Sent • again', 'भेजा • फिर') : L('WhatsApp', 'WhatsApp', 'व्हाट्सऐप')}
+                  {sent ? <CheckCircle2 className="w-3.5 h-3.5" /> : <Send className="w-3.5 h-3.5" />} {sent ? L('Phir', 'Again', 'फिर') : L('WhatsApp', 'WhatsApp', 'व्हाट्सऐप')}
                 </button>
               </li>
             );
           })}
         </ul>
+        <p className="text-[10px] text-gray-500 mt-1.5">
+          {L(
+            '"Bheja" ka matlab: aapne us grahak ka WhatsApp khola. Message pahuncha ya padha gaya, yeh WhatsApp sirf Business API par batata hai.',
+            '"Sent" means you opened WhatsApp for that customer. Delivered / read is only reported by WhatsApp on the Business API.',
+            '"भेजा" का मतलब: आपने उस ग्राहक का व्हाट्सऐप खोला। पहुँचा या पढ़ा, यह सिर्फ़ बिज़नेस API पर पता चलता है।',
+          )}
+        </p>
       </div>
     </div>
   );

@@ -36,6 +36,8 @@ export const TEMPLATE_PRESETS: TemplatePreset[] = [
   { title: 'Home delivery', kind: 'offer', message: '🛵 {naam}, ab *{dukaan}* se ghar baithe saman mangaiye!\n\nIs number par apni list bhejein, ghar par delivery.' },
   { title: 'Udhaar yaad dilana', kind: 'due', message: 'Namaste {naam} 🙏\n\n*{dukaan}* mein aapka *{baaki}* baaki hai.\n\nUPI se yahan pay karein: {pay_link}\n\nDhanyavaad — {owner}' },
   { title: 'Dukaan band rahegi', kind: 'info', message: 'Namaste {naam} 🙏\n\n*{dukaan}* kal band rahegi. Parson se roz ki tarah khuli rahegi.\n\n— {owner}' },
+  { title: 'Shukriya', kind: 'info', message: 'Namaste {naam} 🙏\n\n*{dukaan}* se saman lene ke liye dil se shukriya. Kuch bhi chahiye ho to isi number par likh dijiye.\n\n— {owner}' },
+  { title: 'Narm yaad', kind: 'due', message: 'Namaste {naam} 🙏\n\nBas yaad dilana tha — *{dukaan}* mein *{baaki}* baaki hai. Jab suvidha ho tab de dijiye.\n\n{pay_link}' },
   { title: 'Naya samay', kind: 'info', message: 'Namaste {naam}!\n\n*{dukaan}* ab subah 7 se raat 10 baje tak khuli rahegi.\n\n— {owner}' },
 ];
 
@@ -157,4 +159,21 @@ export function toMetaTemplate(text: string): { body: string; order: string[] } 
   const order = templateVariables(text);
   const body = text.replace(/\{([a-z_]+)\}/gi, (_w, k: string) => `{{${order.indexOf(k.toLowerCase()) + 1}}}`);
   return { body, order };
+}
+
+export type CampaignStatus = 'draft' | 'running' | 'done' | 'empty';
+
+/** Draft = nobody sent yet, running = some sent, done = everyone sent, empty = nobody can get it. */
+export function campaignStatus(sent: number, total: number): CampaignStatus {
+  if (total <= 0) return 'empty';
+  if (sent <= 0) return 'draft';
+  return sent >= total ? 'done' : 'running';
+}
+
+/** Report for one campaign as CSV: name, number, status. Only for the shop owner's own download. */
+export function campaignReportCsv(rows: Array<{ name: string; phone: string; sent: boolean }>): string {
+  const cell = (v: string) => (/[",\n]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
+  // A leading =, +, - or @ would run as a formula in Excel.
+  const safe = (v: string) => cell(/^[=+\-@]/.test(v) ? `'${v}` : v);
+  return ['Naam,Number,Status', ...rows.map((r) => [safe(r.name), r.phone, r.sent ? 'Bheja' : 'Baaki'].join(','))].join('\n');
 }

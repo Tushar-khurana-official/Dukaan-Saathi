@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { blockedReason, messageFor, parseContactsCsv, parseVcf, renderTemplate, STOP_LINE, templateVariables, toMetaTemplate, indianMobile } from '../src/lib/campaign';
+import { blockedReason, messageFor, parseContactsCsv, parseVcf, renderTemplate, STOP_LINE, templateVariables, toMetaTemplate, indianMobile, campaignStatus, campaignReportCsv } from '../src/lib/campaign';
 import { mergeDetections } from '../src/lib/shelf';
 import type { Customer } from '../src/types';
 
@@ -59,4 +59,20 @@ test('mergeDetections combines several shelf photos: best status wins, counts ph
   assert.equal(merged.length, 2);
   assert.equal(salt.status, 'ok');
   assert.equal(salt.confidence, 0.8);
+});
+
+test('campaign status and report CSV', () => {
+  assert.equal(campaignStatus(0, 0), 'empty');
+  assert.equal(campaignStatus(0, 5), 'draft');
+  assert.equal(campaignStatus(2, 5), 'running');
+  assert.equal(campaignStatus(5, 5), 'done');
+  const csv = campaignReportCsv([
+    { name: 'Ramesh, ji', phone: '9876543210', sent: true },
+    { name: '=HYPERLINK("x")', phone: '9876543211', sent: false },
+  ]);
+  const lines = csv.split('\n');
+  assert.equal(lines[0], 'Naam,Number,Status');
+  assert.equal(lines[1], '"Ramesh, ji",9876543210,Bheja');
+  assert.ok(lines[2].startsWith(`"'=HYPERLINK`));
+  assert.ok(lines[2].endsWith(',Baaki'));
 });
