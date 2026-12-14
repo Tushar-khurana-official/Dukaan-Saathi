@@ -74,6 +74,7 @@ export function useSelf(ledger: {
         source: 'manual',
         book: 'self',
         category: bill.category,
+        bill_id: bill.id,
       });
       setSelf((s) => ({
         ...s,
@@ -106,6 +107,23 @@ export function useSelf(ledger: {
 
   const deleteGoal = useCallback((id: string) => setSelf((s) => ({ ...s, goals: s.goals.filter((g) => g.id !== id) })), []);
 
+  /* ----------------------------- roz ka budget ----------------------------- */
+  const setDaily = useCallback((d: { income_paise: number; save_paise: number } | null) => {
+    setSelf((s) => {
+      if (!d) {
+        const { daily: _drop, ...rest } = s;
+        return rest;
+      }
+      return { ...s, daily: { income_paise: d.income_paise, save_paise: d.save_paise, set_at: new Date().toISOString() } };
+    });
+  }, []);
+
+  /** Remember bank / UPI SMS that were added (newest kept, max 1000). */
+  const addUpiRefs = useCallback((keys: string[]) => {
+    if (!keys.length) return;
+    setSelf((s) => ({ ...s, upi_refs: [...new Set([...keys, ...(s.upi_refs ?? [])])].slice(0, 1000) }));
+  }, []);
+
   const resetSelf = useCallback(() => setSelf(EMPTY_SELF), []);
 
   return {
@@ -120,6 +138,8 @@ export function useSelf(ledger: {
     saveGoal,
     addToGoal,
     deleteGoal,
+    setDaily,
+    addUpiRefs,
     resetSelf,
   };
 }

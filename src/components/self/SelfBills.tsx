@@ -1,10 +1,11 @@
 /** Recurring bills and EMIs: rent, bijli, school fees, LIC, recharge. "Pay kiya" records the expense and moves the date. */
 import React, { useState } from 'react';
-import { CalendarClock, Plus, Trash2, Pencil } from 'lucide-react';
+import { CalendarClock, Plus, Trash2, Pencil, Repeat, Sparkles } from 'lucide-react';
 import type { RecurringBill } from '../../types';
 import type { SelfProps } from './selfTypes';
 import { card, inputCls } from './selfTypes';
 import { billState } from '../../lib/selfFinance';
+import { findSubscriptions, fixedMonthly } from '../../lib/dailyBudget';
 import { formatPaise, paiseToUpiAmount, parseRupeeInput } from '../../lib/money';
 import { SELF_CATEGORIES } from '../khata/ExpenseBook';
 import { localeOf, useL, useLang, type Translate } from '../../lib/i18n';
@@ -24,20 +25,26 @@ const presetsFor = (L: Translate): Array<[string, string]> => [
   [L('School fees', 'School fees', 'स्कूल फ़ीस'), 'Bachche/Padhai'],
   [L('Bike/Ghar EMI', 'Bike/home EMI', 'बाइक/घर EMI'), 'EMI/Loan'],
   [L('LIC / Insurance', 'LIC / insurance', 'LIC / बीमा'), 'EMI/Loan'],
+  ['Netflix', 'Subscription'],
+  ['Amazon Prime', 'Subscription'],
+  ['JioHotstar', 'Subscription'],
+  ['Spotify', 'Subscription'],
+  ['YouTube Premium', 'Subscription'],
+  [L('Gym', 'Gym', 'जिम'), 'Subscription'],
 ];
 
 const today = () => new Date().toISOString().slice(0, 10);
 
-export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
+export const SelfBills: React.FC<SelfProps> = ({ self, actions, transactions }) => {
   const L = useL();
   const lang = useLang();
   const FREQ = freqFor(L);
   const PRESETS = presetsFor(L);
   const [form, setForm] = useState<{ id?: string; title: string; amount: string; category: string; frequency: RecurringBill['frequency']; next_due: string } | null>(null);
   const bills = [...self.bills].sort((a, b) => Number(b.active) - Number(a.active) || a.next_due.localeCompare(b.next_due));
-  const monthlyTotal = self.bills
-    .filter((b) => b.active)
-    .reduce((a, b) => a + (b.frequency === 'monthly' ? b.amount_paise : b.frequency === 'quarterly' ? b.amount_paise / 3 : b.frequency === 'yearly' ? b.amount_paise / 12 : 0), 0);
+  const monthlyTotal = fixedMonthly(self.bills);
+  const subsMonthly = fixedMonthly(self.bills.filter((b) => b.category === 'Subscription'));
+  const hints = findSubscriptions(transactions, self.bills);
 
   const save = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,6 +66,35 @@ export const SelfBills: React.FC<SelfProps> = ({ self, actions }) => {
           <Plus className="w-4 h-4" /> {L('Bill jodein', 'Add bill', 'बिल जोड़ें')}
         </button>
       </div>
+
+      {subsMonthly > 0 && (
+        <div className={`${card} flex items-center gap-3 !border-indigo-100`}>
+          <span className="w-9 h-9 rounded-xl bg-indigo-50 text-indigo-600 grid place-items-center shrink-0"><Repeat className="w-4 h-4" /></span>
+          <div className="text-xs">
+            <p className="font-bold text-ink">{L('Subscriptions', 'Subscriptions', 'सब्सक्रिप्शन')}: {formatPaise(subsMonthly)}/{L('mahina', 'month', 'महीना')} · {formatPaise(subsMonthly * 12)}/{L('saal', 'year', 'साल')}</p>
+            <p className="text-muted">{L('Jo istemaal nahi hota, use band karke paisa bachayein.', 'Cancel the ones you do not use and save.', 'जो इस्तेमाल नहीं होता, उसे बंद करके पैसा बचाएँ।')}</p>
+          </div>
+        </div>
+      )}
+
+      {hints.length > 0 && (
+        <div className={`${card} !bg-amber-50 !border-amber-200 space-y-2`}>
+          <p className="text-xs font-extrabold text-amber-900 flex items-center gap-1.5">
+            <Sparkles className="w-4 h-4" /> {L('Ye har mahine kat raha hai — bill/subscription mein jodein?', 'These repeat every month — add as a bill/subscription?', 'ये हर महीने कट रहा है — बिल में जोड़ें?')}
+          </p>
+          {hints.slice(0, 4).map((h) => (
+            <div key={h.title} className="flex items-center justify-between gap-2 text-xs bg-white rounded-xl p-2.5 border border-amber-100">
+              <span className="min-w-0 truncate"><b>{h.title}</b> · {formatPaise(h.amount_paise)} · {h.months} {L('mahine', 'months', 'महीने')}</span>
+              <button
+                onClick={() => actions.saveBill({ title: h.title, amount_paise: h.amount_paise, category: h.category === 'Other' ? 'Subscription' : h.category, frequency: 'monthly', next_due: h.next_due })}
+                className="px-3 py-1.5 rounded-lg bg-amber-500 text-white font-bold shrink-0"
+              >
+                {L('Jodein', 'Add', 'जोड़ें')}
+              </button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {form && (
         <form onSubmit={save} className={`${card} space-y-2 text-xs`}>

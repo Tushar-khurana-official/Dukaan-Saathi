@@ -290,6 +290,10 @@ export interface SelfData {
   budgets: Record<string, number>;
   bills: RecurringBill[];
   goals: SavingsGoal[];
+  /** Roz ka budget settings (absent = not set up) */
+  daily?: { income_paise: number; save_paise: number; set_at: string };
+  /** references of bank / UPI SMS already added, so the same SMS is never added twice */
+  upi_refs?: string[];
 }
 
 /** Promotion campaign. Sent one by one by the owner, only to customers who opted in to offers. */

@@ -15,6 +15,7 @@ const LABELS: Record<string, [english: string, hindi: string]> = {
   Kapde: ['Clothes', 'कपड़े'],
   'Tyohar/Gift': ['Festival / gifts', 'त्योहार / गिफ़्ट'],
   'EMI/Loan': ['EMI / loan', 'EMI / लोन'],
+  Subscription: ['Subscriptions', 'सब्सक्रिप्शन'],
   Other: ['Other', 'अन्य'],
   Salary: ['Salary', 'सैलरी'],
   'Business se': ['From business', 'बिज़नेस से'],
