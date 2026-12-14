@@ -44,7 +44,7 @@ import { businessInfo } from '../lib/business';
 import { formatPaise } from '../lib/money';
 
 type Usage = Awaited<ReturnType<typeof adminApi.usage>>;
-type Filter = 'all' | AccessState;
+type Filter = 'all' | AccessState | 'kind_shop' | 'kind_personal';
 
 function since(iso: string | null | undefined): string {
   if (!iso) return '—';
@@ -140,7 +140,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
     const q = query.trim().toLowerCase();
     return shops.filter(
       (s) =>
-        (filter === 'all' || s.access?.state === filter) &&
+        (filter === 'all' || s.access?.state === filter || (filter === 'kind_personal' && s.kind === 'personal') || (filter === 'kind_shop' && s.kind !== 'personal')) &&
         (!q || s.name.toLowerCase().includes(q) || s.owner.toLowerCase().includes(q) || s.email.includes(q) || s.phone.includes(q)),
     );
   }, [shops, query, filter]);
@@ -221,7 +221,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
             <h2 className="text-sm font-extrabold flex items-center gap-1.5">
               <IndianRupee className="w-4 h-4" /> Premium payments — approve karein ({pending.length})
             </h2>
-            {billing && <span className="text-[11px] text-muted">Rate: ₹{billing.monthly_inr}/mahina • ₹{billing.yearly_inr}/saal • Trial {billing.trial_days} din</span>}
+            {billing && <span className="text-[11px] text-muted">Rate: Dukaan ₹{billing.monthly_inr}/mahina • ₹{billing.yearly_inr}/saal • Personal ₹{billing.personal_monthly_inr}/₹{billing.personal_yearly_inr} • Trial {billing.trial_days} din</span>}
           </div>
           {pending.length === 0 ? (
             <p className="text-xs text-muted">Koi payment pending nahi. Vendor UPI se pay karke UTR bhejte hain, woh yahan aata hai.</p>
@@ -232,7 +232,7 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                   <div>
                     <p className="font-extrabold">{p.shop_name} <span className="font-normal text-muted">• {p.shop_email}</span></p>
                     <p>
-                      <b>₹{p.amount_inr}</b> • {p.plan === 'monthly' ? '1 mahina' : '12 mahine'} • UTR <span className="font-mono font-bold select-all">{p.utr}</span> • {since(p.created_at)}
+                      <b>₹{p.amount_inr}</b> • {p.kind === 'personal' ? 'Personal • ' : ''}{p.plan === 'monthly' ? '1 mahina' : '12 mahine'} • UTR <span className="font-mono font-bold select-all">{p.utr}</span> • {since(p.created_at)}
                     </p>
                     <p className="text-[11px] text-muted">Pehle apne bank / UPI app mein is UTR ki payment check karein.</p>
                   </div>
@@ -328,6 +328,8 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
               <option value="premium">Premium</option>
               <option value="expired">Locked (trial khatam)</option>
               <option value="suspended">Disabled</option>
+              <option value="kind_shop">Sirf Dukaan accounts</option>
+              <option value="kind_personal">Sirf Personal accounts</option>
             </select>
           </div>
 
@@ -353,7 +355,9 @@ export const AdminApp: React.FC<{ onLogout: () => void }> = ({ onLogout }) => {
                     <td className="py-2.5 pr-3">
                       <button onClick={() => setViewing(s.id)} className="font-extrabold text-ink hover:underline text-left">{s.name}</button>
                       <p className="text-muted">{s.owner || '—'}{s.phone ? ` • ${s.phone}` : ''}</p>
-                      <p className="text-[10px] text-muted">{bizLabel(s.stats?.business_type)}</p>
+                      <p className="text-[10px] text-muted">
+                        {s.kind === 'personal' ? <span className="font-bold text-indigo-700">👤 Personal</span> : bizLabel(s.stats?.business_type)}
+                      </p>
                       {s.admin_notes && <p className="text-[10px] text-amber-800 mt-0.5">📝 {s.admin_notes}</p>}
                     </td>
                     <td className="py-2.5 pr-3 font-mono">{s.email}</td>
@@ -562,6 +566,8 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
   const [wa, setWa] = useState(config.support_whatsapp);
   const [m, setM] = useState(String(config.monthly_inr));
   const [y, setY] = useState(String(config.yearly_inr));
+  const [pm, setPm] = useState(String(config.personal_monthly_inr ?? 99));
+  const [py, setPy] = useState(String(config.personal_yearly_inr ?? 999));
   const [offer, setOffer] = useState(config.offer_note ?? '');
   const [err, setErr] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -570,7 +576,7 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
     setBusy(true);
     setErr(null);
     try {
-      const r = await adminApi.saveBilling({ upi_id: upi.trim(), upi_name: name.trim(), support_whatsapp: wa.trim(), monthly_inr: Number(m), yearly_inr: Number(y), offer_note: offer.trim() });
+      const r = await adminApi.saveBilling({ upi_id: upi.trim(), upi_name: name.trim(), support_whatsapp: wa.trim(), monthly_inr: Number(m), yearly_inr: Number(y), personal_monthly_inr: Number(pm), personal_yearly_inr: Number(py), offer_note: offer.trim() });
       onSaved(r.config);
       setOpen(false);
     } catch (e2) {
@@ -590,7 +596,7 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
           <p className={`text-[11px] mt-0.5 ${missing ? 'text-rose-700 font-bold' : 'text-muted'}`}>
             {missing
               ? 'UPI ID set nahi hai — vendor ko pay karne ka QR / button nahi dikh raha. Neeche apni UPI ID daalein.'
-              : `UPI: ${config.upi_id} (${config.upi_name}) • WhatsApp: ${config.support_whatsapp || '—'} • ₹${config.monthly_inr}/mahina • ₹${config.yearly_inr}/saal`}
+              : `UPI: ${config.upi_id} (${config.upi_name}) • WhatsApp: ${config.support_whatsapp || '—'} • Dukaan ₹${config.monthly_inr}/mahina • ₹${config.yearly_inr}/saal • Personal ₹${config.personal_monthly_inr}/mahina • ₹${config.personal_yearly_inr}/saal`}
           </p>
         </div>
         {!open && (
@@ -615,12 +621,22 @@ const BillingSettingsCard: React.FC<{ config: BillingConfig; onSaved: (c: Billin
           </label>
           <div className="grid grid-cols-2 gap-2">
             <label className="font-bold">
-              ₹ / mahina
+              Dukaan ₹ / mahina
               <input value={m} onChange={(e) => setM(e.target.value)} inputMode="numeric" className={inputCls} />
             </label>
             <label className="font-bold">
-              ₹ / saal
+              Dukaan ₹ / saal
               <input value={y} onChange={(e) => setY(e.target.value)} inputMode="numeric" className={inputCls} />
+            </label>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            <label className="font-bold">
+              Personal ₹ / mahina
+              <input value={pm} onChange={(e) => setPm(e.target.value)} inputMode="numeric" className={inputCls} />
+            </label>
+            <label className="font-bold">
+              Personal ₹ / saal
+              <input value={py} onChange={(e) => setPy(e.target.value)} inputMode="numeric" className={inputCls} />
             </label>
           </div>
           <label className="font-bold sm:col-span-2 lg:col-span-5">
@@ -833,6 +849,7 @@ const VendorModal: React.FC<{ shop: PublicShop | null; onClose: () => void; onSa
   const plan = shop?.plan ?? 'free';
   const [status, setStatus] = useState<PublicShop['status']>(shop?.status ?? 'active');
   const [notes, setNotes] = useState(shop?.admin_notes ?? '');
+  const [kind, setKind] = useState<'shop' | 'personal'>(shop?.kind === 'personal' ? 'personal' : 'shop');
   const [password, setPassword] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -843,10 +860,10 @@ const VendorModal: React.FC<{ shop: PublicShop | null; onClose: () => void; onSa
     setError(null);
     try {
       if (shop) {
-        await adminApi.updateShop(shop.id, { name, owner, email, phone, upi_id: upi, status, admin_notes: notes });
+        await adminApi.updateShop(shop.id, { name, owner, email, phone, upi_id: upi, status, admin_notes: notes, kind });
         onSaved('Vendor update ho gaya');
       } else {
-        await adminApi.createShop({ name, owner, email, phone, plan, password });
+        await adminApi.createShop({ name, owner, email, phone, plan, password, kind });
         onSaved('Naya vendor ban gaya');
       }
     } catch (err) {
@@ -871,6 +888,13 @@ const VendorModal: React.FC<{ shop: PublicShop | null; onClose: () => void; onSa
         <label className="block font-bold">Dukaan phone<input value={phone} onChange={(e) => setPhone(e.target.value)} className={inputCls} /></label>
         {shop && <label className="block font-bold">UPI ID<input value={upi} onChange={(e) => setUpi(e.target.value)} className={inputCls} /></label>}
         <div className="grid grid-cols-2 gap-2">
+          <label className="block font-bold">
+            Account type
+            <select value={kind} onChange={(e) => setKind(e.target.value as 'shop' | 'personal')} className={`${inputCls} bg-white`}>
+              <option value="shop">Dukaan (shop + personal)</option>
+              <option value="personal">Sirf Personal</option>
+            </select>
+          </label>
           {shop && (
             <label className="block font-bold">
               Status

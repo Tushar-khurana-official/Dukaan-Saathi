@@ -230,7 +230,7 @@ type PgPool = {
 
 const COLUMNS = [
   'id', 'email', 'password_hash', 'name', 'owner', 'phone', 'upi_id', 'status', 'plan', 'admin_notes',
-  'created_at', 'updated_at', 'last_sync_at', 'stats', 'trial_ends_at', 'premium_until',
+  'created_at', 'updated_at', 'last_sync_at', 'stats', 'trial_ends_at', 'premium_until', 'kind',
 ] as const;
 
 function rowToShop(r: Record<string, unknown>): ShopRecord {
@@ -252,6 +252,7 @@ function rowToShop(r: Record<string, unknown>): ShopRecord {
     stats: (r.stats as ShopRecord['stats']) ?? null,
     trial_ends_at: iso(r.trial_ends_at),
     premium_until: iso(r.premium_until),
+    kind: r.kind === 'personal' ? 'personal' : 'shop',
   };
 }
 
@@ -293,6 +294,7 @@ class PgStore implements Store {
       .then(() => this.pool.query('ALTER TABLE ds_join_requests ADD COLUMN IF NOT EXISTS claimed_at timestamptz'))
       .then(() => this.pool.query('ALTER TABLE ds_shops ADD COLUMN IF NOT EXISTS trial_ends_at timestamptz'))
       .then(() => this.pool.query('ALTER TABLE ds_shops ADD COLUMN IF NOT EXISTS premium_until timestamptz'))
+      .then(() => this.pool.query("ALTER TABLE ds_shops ADD COLUMN IF NOT EXISTS kind text NOT NULL DEFAULT 'shop'"))
       .then(() =>
         this.pool.query(`
           CREATE TABLE IF NOT EXISTS ds_payments (

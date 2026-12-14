@@ -27,10 +27,10 @@ import { computeBalances } from '../lib/ledger.js';
 import { isValidUpiId } from '../lib/reminders.js';
 import { getStore } from './store.js';
 import { PaymentRequest, publicShop, ShopData, ShopPlan, ShopRecord, ShopStats, trialDays } from './types.js';
-import { BillingConfig, cleanUtr, computeAccess, DEFAULT_PRICES, extendPremium, PLAN_MONTHS, PremiumPlan } from '../lib/access.js';
+import { accountKind, AccountKind, BillingConfig, cleanUtr, computeAccess, DEFAULT_PRICES, extendPremium, PLAN_MONTHS, PremiumPlan, priceFor } from '../lib/access.js';
 
 const BILLING_KV = 'billing_settings';
-type BillingSettings = Partial<Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'upi_id' | 'upi_name' | 'support_whatsapp' | 'offer_note'>>;
+type BillingSettings = Partial<Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'personal_monthly_inr' | 'personal_yearly_inr' | 'upi_id' | 'upi_name' | 'support_whatsapp' | 'offer_note'>>;
 
 /**
  * Prices and payment details for the "go premium" screen. The admin sets them in the admin panel
@@ -51,6 +51,8 @@ export async function billingConfig(): Promise<BillingConfig> {
     trial_days: trialDays(),
     monthly_inr: price(saved.monthly_inr, price(process.env.PREMIUM_PRICE_MONTHLY, DEFAULT_PRICES.monthly_inr)),
     yearly_inr: price(saved.yearly_inr, price(process.env.PREMIUM_PRICE_YEARLY, DEFAULT_PRICES.yearly_inr)),
+    personal_monthly_inr: price(saved.personal_monthly_inr, price(process.env.PERSONAL_PRICE_MONTHLY, DEFAULT_PRICES.personal_monthly_inr)),
+    personal_yearly_inr: price(saved.personal_yearly_inr, price(process.env.PERSONAL_PRICE_YEARLY, DEFAULT_PRICES.personal_yearly_inr)),
     upi_id: (saved.upi_id || process.env.PREMIUM_UPI_ID || '').trim().slice(0, 100),
     upi_name: (saved.upi_name || process.env.PREMIUM_UPI_NAME || 'Dukaan Saathi').trim().slice(0, 60),
     support_whatsapp: (saved.support_whatsapp || process.env.SUPPORT_WHATSAPP || '').replace(/\D/g, '').slice(-10),
@@ -114,12 +116,16 @@ async function createShopAccount(input: {
   owner: string;
   phone?: string;
   plan?: ShopPlan;
+  kind?: AccountKind;
 }): Promise<{ shop?: ShopRecord; error?: string; status?: number }> {
   const email = input.email.trim().toLowerCase();
   if (!EMAIL_RE.test(email)) return { error: 'Sahi email daaliye', status: 400 };
   const pw = passwordProblem(input.password);
   if (pw) return { error: pw, status: 400 };
-  if (!input.name) return { error: 'Dukaan ka naam zaroori hai', status: 400 };
+  const kind: AccountKind = input.kind === 'personal' ? 'personal' : 'shop';
+  // Personal accounts have no shop: their name is the person's own.
+  const name = input.name || (kind === 'personal' ? input.owner : '');
+  if (!name) return { error: kind === 'personal' ? 'Apna naam zaroori hai' : 'Dukaan ka naam zaroori hai', status: 400 };
   if (email === process.env.ADMIN_EMAIL?.trim().toLowerCase()) return { error: 'Yeh email admin ke liye hai', status: 409 };
   const store = await getStore();
   if (await store.getShopByEmail(email)) return { error: 'Is email se account pehle se hai', status: 409 };
@@ -128,7 +134,7 @@ async function createShopAccount(input: {
     id: newShopId(),
     email,
     password_hash: hashPassword(input.password),
-    name: input.name,
+    name,
     owner: input.owner,
     phone: (input.phone ?? '').replace(/\D/g, '').slice(-10),
     upi_id: '',
@@ -141,6 +147,7 @@ async function createShopAccount(input: {
     stats: null,
     trial_ends_at: new Date(Date.now() + trialDays() * 86_400_000).toISOString(),
     premium_until: null,
+    kind,
   };
   await store.createShop(shop);
   return { shop };
@@ -184,6 +191,7 @@ export function registerAccountRoutes(app: Express) {
       password: typeof req.body?.password === 'string' ? req.body.password : '',
       name: clean(req.body?.shopName),
       owner: clean(req.body?.ownerName),
+      kind: req.body?.kind === 'personal' ? 'personal' : 'shop',
     });
     if (!result.shop) return res.status(result.status ?? 400).json({ error: result.error });
     setSessionCookie(res, signSession({ role: 'shop', sub: result.shop.id }));
@@ -337,6 +345,25 @@ export function registerAccountRoutes(app: Express) {
     res.json({ access: publicShop(shop).access, config: await billingConfig(), payments });
   });
 
+  /**
+   * The user picks what the account is for. Personal -> shop is refused while a (cheaper) personal premium
+   * is running: the shop plan costs more, so that change goes through support / admin.
+   */
+  app.post('/api/shop/kind', requireRole('shop'), async (req: AuthedRequest, res: Response) => {
+    const store = await getStore();
+    const shop = await store.getShop(req.session!.sub);
+    if (!shop || shop.status === 'suspended') return res.status(403).json({ error: 'Account band hai' });
+    const kind: AccountKind = req.body?.kind === 'personal' ? 'personal' : 'shop';
+    const access = computeAccess(shop, new Date(), trialDays());
+    if (kind === 'shop' && accountKind(shop) === 'personal' && access.state === 'premium') {
+      return res.status(409).json({ error: 'Aapka Personal plan chal raha hai. Dukaan wala plan lene ke liye support se baat karein.' });
+    }
+    const name = clean(req.body?.shopName);
+    const updated = await store.updateShop(shop.id, { kind, ...(kind === 'shop' && name ? { name } : {}), updated_at: new Date().toISOString() });
+    log('account_kind', { kind });
+    res.json({ shop: updated ? publicShop(updated) : null });
+  });
+
   app.post('/api/billing/request', requireRole('shop'), async (req: AuthedRequest, res: Response) => {
     const store = await getStore();
     const shop = await store.getShop(req.session!.sub);
@@ -353,7 +380,8 @@ export function registerAccountRoutes(app: Express) {
       id: `pay_${crypto.randomBytes(8).toString('hex')}`,
       shop_id: shop.id,
       plan,
-      amount_inr: plan === 'monthly' ? cfg.monthly_inr : cfg.yearly_inr,
+      kind: accountKind(shop),
+      amount_inr: priceFor(cfg, accountKind(shop), plan),
       utr,
       note: clean(req.body?.note, 200),
       status: 'pending',
@@ -437,6 +465,7 @@ export function registerAccountRoutes(app: Express) {
       owner: clean(req.body?.owner),
       phone: clean(req.body?.phone, 20),
       plan,
+      kind: req.body?.kind === 'personal' ? 'personal' : 'shop',
     });
     if (!result.shop) return res.status(result.status ?? 400).json({ error: result.error });
     log('admin_create_shop', {});
@@ -456,6 +485,7 @@ export function registerAccountRoutes(app: Express) {
     if (typeof b.admin_notes === 'string') patch.admin_notes = clean(b.admin_notes, 1000);
     if (b.status === 'active' || b.status === 'suspended') patch.status = b.status;
     if (['free', 'basic', 'pro'].includes(b.plan)) patch.plan = b.plan;
+    if (b.kind === 'shop' || b.kind === 'personal') patch.kind = b.kind;
     if (typeof b.email === 'string' && b.email.trim().toLowerCase() !== shop.email) {
       const email = b.email.trim().toLowerCase();
       if (!EMAIL_RE.test(email)) return res.status(400).json({ error: 'Sahi email daaliye' });
@@ -546,8 +576,10 @@ export function registerAccountRoutes(app: Express) {
     if (phone && !/^[6-9]\d{9}$/.test(phone)) return res.status(400).json({ error: 'WhatsApp number 10 ank ka ho' });
     const m = Math.round(Number(b.monthly_inr));
     const y = Math.round(Number(b.yearly_inr));
-    if (!(m >= 1 && m <= 100000) || !(y >= 1 && y <= 1000000)) return res.status(400).json({ error: 'Price sahi daaliye' });
-    const settings: BillingSettings = { upi_id: upi, upi_name: clean(b.upi_name, 60), support_whatsapp: phone, monthly_inr: m, yearly_inr: y, offer_note: clean(b.offer_note, 200) };
+    const pm = Math.round(Number(b.personal_monthly_inr ?? DEFAULT_PRICES.personal_monthly_inr));
+    const py = Math.round(Number(b.personal_yearly_inr ?? DEFAULT_PRICES.personal_yearly_inr));
+    if (!(m >= 1 && m <= 100000) || !(y >= 1 && y <= 1000000) || !(pm >= 1 && pm <= 100000) || !(py >= 1 && py <= 1000000)) return res.status(400).json({ error: 'Price sahi daaliye' });
+    const settings: BillingSettings = { upi_id: upi, upi_name: clean(b.upi_name, 60), support_whatsapp: phone, monthly_inr: m, yearly_inr: y, personal_monthly_inr: pm, personal_yearly_inr: py, offer_note: clean(b.offer_note, 200) };
     await (await getStore()).setKv(BILLING_KV, JSON.stringify(settings));
     log('admin_billing_settings', {});
     res.json({ config: await billingConfig() });

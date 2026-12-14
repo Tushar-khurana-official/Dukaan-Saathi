@@ -17,6 +17,8 @@ export interface PublicShop {
   last_sync_at: string | null;
   trial_ends_at?: string | null;
   premium_until?: string | null;
+  /** 'personal' = only the personal money space (cheaper plan). Missing = 'shop'. */
+  kind?: 'shop' | 'personal';
   /** Trial / premium / expired, computed by the server. Missing on very old cached copies. */
   access?: Access;
   stats: null | {
@@ -106,7 +108,8 @@ export const waApi = {
 export const account = {
   me: () => call<Me>('GET', '/api/auth/me'),
   login: (email: string, password: string) => call<Me & { data?: LocalShopData | null }>('POST', '/api/auth/login', { email, password, include_data: true }),
-  signup: (p: { email: string; password: string; shopName: string; ownerName: string }) => call<Me>('POST', '/api/auth/signup', p),
+  signup: (p: { email: string; password: string; shopName: string; ownerName: string; kind: 'shop' | 'personal' }) => call<Me>('POST', '/api/auth/signup', p),
+  setKind: (kind: 'shop' | 'personal', shopName?: string) => call<{ shop: PublicShop | null }>('POST', '/api/shop/kind', { kind, shopName }),
   logout: () => call<{ ok: boolean }>('POST', '/api/auth/logout'),
   loadData: () => call<{ shop: PublicShop; data: LocalShopData | null; updated_at: string | null }>('GET', '/api/shop/data'),
   saveData: (data: LocalShopData) => call<{ ok: boolean; saved_at: string }>('PUT', '/api/shop/data', { data }),
@@ -169,9 +172,9 @@ export interface AdminOverview {
 export const adminApi = {
   overview: () => call<AdminOverview>('GET', '/api/admin/overview'),
   shops: () => call<{ shops: PublicShop[] }>('GET', '/api/admin/shops'),
-  createShop: (p: { email: string; password: string; name: string; owner: string; phone: string; plan: string }) =>
+  createShop: (p: { email: string; password: string; name: string; owner: string; phone: string; plan: string; kind?: 'shop' | 'personal' }) =>
     call<{ shop: PublicShop }>('POST', '/api/admin/shops', p),
-  updateShop: (id: string, p: Partial<Pick<PublicShop, 'name' | 'owner' | 'phone' | 'email' | 'upi_id' | 'status' | 'plan' | 'admin_notes'>>) =>
+  updateShop: (id: string, p: Partial<Pick<PublicShop, 'name' | 'owner' | 'phone' | 'email' | 'upi_id' | 'status' | 'plan' | 'admin_notes' | 'kind'>>) =>
     call<{ shop: PublicShop }>('PATCH', `/api/admin/shops/${encodeURIComponent(id)}`, p),
   resetPassword: (id: string, password: string) => call<{ ok: boolean }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/password`, { password }),
   deleteShop: (id: string) => call<{ ok: boolean }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}`),
@@ -181,7 +184,7 @@ export const adminApi = {
   revokePremium: (id: string) => call<{ shop: PublicShop }>('DELETE', `/api/admin/shops/${encodeURIComponent(id)}/premium`),
   setTrial: (id: string, days: number) => call<{ shop: PublicShop }>('POST', `/api/admin/shops/${encodeURIComponent(id)}/trial`, { days }),
   payments: () => call<{ payments: AdminPayment[]; config: BillingConfig }>('GET', '/api/admin/payments'),
-  saveBilling: (p: { upi_id: string; upi_name: string; support_whatsapp: string; monthly_inr: number; yearly_inr: number; offer_note?: string }) =>
+  saveBilling: (p: { upi_id: string; upi_name: string; support_whatsapp: string; monthly_inr: number; yearly_inr: number; personal_monthly_inr: number; personal_yearly_inr: number; offer_note?: string }) =>
     call<{ config: BillingConfig }>('PUT', '/api/admin/billing-settings', p),
   decidePayment: (id: string, action: 'approve' | 'reject', reply?: string) =>
     call<{ payment: PaymentRequest }>('POST', `/api/admin/payments/${encodeURIComponent(id)}`, { action, reply }),

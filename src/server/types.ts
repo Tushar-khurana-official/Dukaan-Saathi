@@ -1,4 +1,4 @@
-import { computeAccess, DEFAULT_TRIAL_DAYS, type Access, type PaymentRequest } from '../lib/access.js';
+import { computeAccess, DEFAULT_TRIAL_DAYS, type AccountKind, type Access, type PaymentRequest } from '../lib/access.js';
 import type { SelfData, Bill, Campaign, Customer, Product, PurchaseOrder, ReminderLog, ReorderItem, ShelfScan, ShopProfile, Transaction } from '../types';
 
 /** Everything one shop keeps. Synced from the shop's browser; only that shop reads it back. */
@@ -79,6 +79,8 @@ export interface ShopRecord {
   trial_ends_at?: string | null;
   /** Premium paid / granted until this time (LIFETIME for no end). Only the admin sets it. */
   premium_until?: string | null;
+  /** 'personal' = personal money only (cheaper plan). Missing on old records = 'shop'. */
+  kind?: AccountKind;
 }
 
 /** What the admin API returns for a vendor (never the password hash or the shop's khata). */

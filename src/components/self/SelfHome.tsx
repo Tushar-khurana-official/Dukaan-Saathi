@@ -5,6 +5,7 @@ import type { SelfProps } from './selfTypes';
 import { card } from './selfTypes';
 import { QuickAdd } from './QuickAdd';
 import { DailyBudgetCard } from './DailyBudgetCard';
+import { ShopUpgradeCard } from './ShopUpgradeCard';
 import { formatPaise } from '../../lib/money';
 import {
   budgetRows,
@@ -203,6 +204,7 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
           <p className="text-xs text-gray-400 italic">{L('Kharcha aur aamdani likhna shuru karein, yahan graph dikhega.', 'Start noting spending and income to see the graph here.', 'ख़र्चा और आमदनी लिखना शुरू करें, यहाँ ग्राफ़ दिखेगा।')}</p>
         )}
       </div>
+      {props.personalOnly && <ShopUpgradeCard className="lg:hidden" />}
     </div>
   );
 };

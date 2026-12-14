@@ -13,6 +13,8 @@ export interface SelfProps {
   addTransaction: (tx: NewTransaction) => unknown;
   deleteTransaction: (id: string) => void;
   goTo: (tab: SelfTab) => void;
+  /** Personal-only account (no shop space). */
+  personalOnly?: boolean;
 }
 
 export const card = 'bg-white p-4 sm:p-5 rounded-3xl border border-emerald-100 shadow-xs';

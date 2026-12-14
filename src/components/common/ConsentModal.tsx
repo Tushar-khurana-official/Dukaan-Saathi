@@ -9,9 +9,11 @@ interface ConsentModalProps {
   isOpen: boolean;
   profile: ShopProfile;
   onComplete: (profile: ShopProfile) => void;
+  /** Personal-only account: no shop name or UPI ID to ask for. */
+  personal?: boolean;
 }
 
-export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onComplete }) => {
+export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onComplete, personal = false }) => {
   const [shopName, setShopName] = useState(profile.name);
   const [ownerName, setOwnerName] = useState(profile.owner);
   const [upiId, setUpiId] = useState(profile.upi_id);
@@ -29,15 +31,15 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
       setConsentError(true);
       return;
     }
-    if (!isValidUpiId(upiId)) {
+    if (!personal && !isValidUpiId(upiId)) {
       setUpiError(true);
       return;
     }
     onComplete({
       ...profile,
-      name: shopName.trim() || L('Hamari Dukaan', 'My Business', 'हमारी दुकान'),
+      name: personal ? ownerName.trim() || shopName.trim() : shopName.trim() || L('Hamari Dukaan', 'My Business', 'हमारी दुकान'),
       owner: ownerName.trim(),
-      upi_id: upiId.trim(),
+      upi_id: personal ? profile.upi_id : upiId.trim(),
       language,
       reminder_settings: { ...profile.reminder_settings, language },
       consent_accepted: true,
@@ -57,6 +59,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
 
         {/* Content Form */}
         <form onSubmit={handleSubmit} className="p-5 space-y-3">
+          {!personal && (
           <div>
             <label className="block text-xs font-bold text-ink mb-1">
               {L('Business ka naam', 'Business name', 'बिज़नेस का नाम')}
@@ -70,11 +73,12 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
               className="w-full px-3.5 py-2.5 rounded-xl border border-line-strong focus:outline-none focus:ring-2 focus:ring-wa text-sm"
             />
           </div>
+          )}
 
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-bold text-ink mb-1">
-                {L('Owner ka naam', 'Owner name', 'मालिक का नाम')}
+                {personal ? L('Aapka naam', 'Your name', 'आपका नाम') : L('Owner ka naam', 'Owner name', 'मालिक का नाम')}
               </label>
               <input
                 type="text"
@@ -101,6 +105,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
             </div>
           </div>
 
+          {!personal && (
           <div>
             <label className="block text-xs font-bold text-ink mb-1">
               {L('UPI ID (reminder aur QR ke liye)', 'UPI ID (for reminders and QR)', 'UPI ID (रिमाइंडर और QR के लिए)')}
@@ -122,6 +127,7 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
                 : L('Grahak ke WhatsApp reminder mein yeh UPI link jud jayega.', 'This UPI link is added to customer WhatsApp reminders.', 'ग्राहक के व्हाट्सऐप रिमाइंडर में यह UPI लिंक जुड़ जाएगा।')}
             </p>
           </div>
+          )}
 
           {/* DPDP Privacy Consent Checkbox */}
           <div className="p-3.5 rounded-2xl bg-brand-50/60 border border-line-strong space-y-2">
@@ -130,7 +136,11 @@ export const ConsentModal: React.FC<ConsentModalProps> = ({ isOpen, profile, onC
               <div className="text-xs text-ink">
                 <p className="font-bold mb-0.5">{L('Data ka upyog', 'How data is used', 'डेटा का उपयोग')}</p>
                 <p className="text-muted leading-relaxed">
-                  {L(
+                  {personal ? L(
+                    'Aapka hisaab sirf aapko dikhta hai. Bank SMS isi phone par padhe jaate hain, kahin bheje nahi jaate.',
+                    'Your money records are visible only to you. Bank SMS are read on this phone and never sent anywhere.',
+                    'आपका हिसाब सिर्फ़ आपको दिखता है। बैंक SMS इसी फ़ोन पर पढ़े जाते हैं।',
+                  ) : L(
                     'Grahak ka data sirf udhaar ke hisaab aur payment reminder ke liye. Phone number sirf grahak ki sehmati se.',
                     'Customer data is used only for credit records and payment reminders. Phone numbers only with the customer’s consent.',
                     'ग्राहक का डेटा सिर्फ़ उधार के हिसाब और पेमेंट रिमाइंडर के लिए। फ़ोन नंबर सिर्फ़ ग्राहक की सहमति से।',

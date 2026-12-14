@@ -61,6 +61,9 @@ export function extendPremium(current: string | null | undefined, months: number
 }
 
 export type PremiumPlan = 'monthly' | 'yearly';
+/** What the account is for. 'shop': shop + personal money (full app). 'personal': only the personal money space. */
+export type AccountKind = 'shop' | 'personal';
+export const accountKind = (r: { kind?: string | null }): AccountKind => (r.kind === 'personal' ? 'personal' : 'shop');
 export const PLAN_MONTHS: Record<PremiumPlan, number> = { monthly: 1, yearly: 12 };
 
 /** A payment the shop reports (UPI reference number); the admin checks it in the bank app and approves it. */
@@ -68,6 +71,8 @@ export interface PaymentRequest {
   id: string;
   shop_id: string;
   plan: PremiumPlan;
+  /** Which price this payment was for (missing on old records = shop). */
+  kind?: AccountKind;
   amount_inr: number;
   /** UPI reference (UTR) the shop typed. */
   utr: string;
@@ -84,6 +89,9 @@ export interface BillingConfig {
   trial_days: number;
   monthly_inr: number;
   yearly_inr: number;
+  /** Personal-only plan (just the personal money space). */
+  personal_monthly_inr: number;
+  personal_yearly_inr: number;
   /** UPI ID that receives premium payments (PREMIUM_UPI_ID). Empty = pay via support only. */
   upi_id: string;
   upi_name: string;
@@ -93,7 +101,13 @@ export interface BillingConfig {
   offer_note?: string;
 }
 
-export const DEFAULT_PRICES = { monthly_inr: 299, yearly_inr: 2499 };
+export const DEFAULT_PRICES = { monthly_inr: 299, yearly_inr: 2499, personal_monthly_inr: 99, personal_yearly_inr: 999 };
+
+/** Price for this account's kind and plan. */
+export function priceFor(cfg: Pick<BillingConfig, 'monthly_inr' | 'yearly_inr' | 'personal_monthly_inr' | 'personal_yearly_inr'>, kind: AccountKind, plan: PremiumPlan): number {
+  if (kind === 'personal') return plan === 'monthly' ? cfg.personal_monthly_inr : cfg.personal_yearly_inr;
+  return plan === 'monthly' ? cfg.monthly_inr : cfg.yearly_inr;
+}
 
 /** UPI reference numbers are 12 digits; some apps show longer alphanumeric ids, so allow 8–30 letters/digits. */
 export function cleanUtr(v: unknown): string | null {
