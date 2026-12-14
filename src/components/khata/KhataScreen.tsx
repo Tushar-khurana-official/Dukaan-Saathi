@@ -578,8 +578,20 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
 
       {filteredCustomers.length === 0 && (
         <div className="p-8 bg-white rounded-3xl text-center border border-line space-y-2">
-          <p className="text-sm font-bold text-ink">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
-          <p className="text-xs text-muted">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
+          {customers.length === 0 ? (
+            <>
+              <p className="text-sm font-bold text-ink">{L('Abhi koi grahak nahi', 'No customers yet', 'अभी कोई ग्राहक नहीं')}</p>
+              <p className="text-xs text-muted">{L('Pehla grahak jodein, ya neeche mic dabakar bolein: "Ramesh ko 500 udhaar".', 'Add your first customer, or tap the mic and say: "Ramesh 500 credit".', 'पहला ग्राहक जोड़ें, या माइक दबाकर बोलें: "रमेश को 500 उधार"।')}</p>
+              <button onClick={() => setIsAddCustomerOpen(true)} className="ds-btn ds-btn-primary mt-2">
+                + {L('Naya Grahak', 'New customer', 'नया ग्राहक')}
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-sm font-bold text-ink">{L('Koi grahak nahi mila', 'No customers found', 'कोई ग्राहक नहीं मिला')}</p>
+              <p className="text-xs text-muted">{L('Filter badal kar ya naam search karke dekhein.', 'Try another filter or search.', 'फ़िल्टर बदलकर या नाम खोजकर देखें।')}</p>
+            </>
+          )}
         </div>
       )}
 

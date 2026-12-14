@@ -548,7 +548,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
               }}
               joinCount={joinApi.unseen}
               onOpenJoins={() => setJoinsOpen(true)}
-              onSetupWhatsApp={openWhatsAppSetup}
+              onSetupWhatsApp={waStatus?.enabled ? openWhatsAppSetup : undefined}
               reportAutoOn={Boolean(waStatus?.link?.report)}
             />
           )}

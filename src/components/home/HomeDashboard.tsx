@@ -31,7 +31,7 @@ import {
 const BarsChart = React.lazy(() => import('../common/BarsChart'));
 import { Bill, Customer, Language, Product, ReminderLog, ShelfScan, ShopProfile, Transaction } from '../../types';
 import { formatPaise } from '../../lib/money';
-import { createWhatsAppShareUrl } from '../../lib/reminders';
+import { createWhatsAppShareUrl, isValidUpiId } from '../../lib/reminders';
 import { addDays, isBusiness, RangeSummary, startOfDay, summarizeRange } from '../../lib/ledger';
 import { oldestUnpaidDays } from '../../lib/bharosa';
 import { upcomingFestivals } from '../../lib/festivals';
@@ -475,6 +475,8 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
   const hello =
     hour < 12 ? L('Suprabhat', 'Good morning', 'सुप्रभात') : hour < 17 ? L('Namaste', 'Good afternoon', 'नमस्ते') : L('Namaste', 'Good evening', 'नमस्ते');
 
+  const noEntries = transactions.length === 0;
+
   return (
     <div className="space-y-5">
       {/* Greeting + period */}
@@ -518,10 +520,22 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </div>
       </section>
 
+      {/* New shop: three first steps instead of empty ₹0 cards and an empty chart. */}
+      <GettingStarted
+        L={L}
+        hasCustomer={customers.length > 0}
+        hasEntry={!noEntries}
+        hasUpi={isValidUpiId(profile.upi_id || '')}
+        onAddCustomer={onOpenAddCustomer}
+        onVoice={onOpenQuickVoice}
+        onSettings={() => onNavigate('settings')}
+      />
+
       {/* The number the shop judges the app on. */}
-      <RecoveryCard language={language} transactions={transactions} reminders={reminders} onOpenReminders={() => onNavigate('reminders')} />
+      {!noEntries && <RecoveryCard language={language} transactions={transactions} reminders={reminders} onOpenReminders={() => onNavigate('reminders')} />}
 
       {/* 5 main KPIs */}
+      {!noEntries && (
       <section className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {kpis.map((k) => (
           <button
@@ -541,8 +555,9 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
           </button>
         ))}
       </section>
+      )}
 
-      <DailyReportCard profile={profile} customers={customers} transactions={transactions} catalog={catalog} autoOn={reportAutoOn} onSetupAuto={onSetupWhatsApp} />
+      {!noEntries && <DailyReportCard profile={profile} customers={customers} transactions={transactions} catalog={catalog} autoOn={reportAutoOn} onSetupAuto={onSetupWhatsApp} />}
 
       {/* Quick actions */}
       {/* Phones: one card with a row of app-style shortcuts. Bigger screens: a card per action. */}
@@ -567,7 +582,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
 
       <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
         {/* To-do */}
-        <section className="ds-card lg:col-span-2 p-5">
+        <section className={`ds-card p-5 ${noEntries ? 'lg:col-span-5' : 'lg:col-span-2'}`}>
           <h3 className="text-sm font-extrabold text-ink mb-3">{L('Aaj kya karein', 'To do today', 'आज क्या करें')}</h3>
           {todos.length === 0 ? (
             <p className="text-xs text-gray-400 italic">{L('Sab theek hai. 👍', 'All good. 👍', 'सब ठीक है। 👍')}</p>
@@ -588,6 +603,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </section>
 
         {/* 7-day chart */}
+        {!noEntries && (
         <section className="ds-card lg:col-span-3 p-5">
           <h3 className="text-sm font-extrabold text-ink">{L('Pichle 7 din', 'Last 7 days', 'पिछले 7 दिन')}</h3>
           <p className="text-[11px] text-muted mb-3">{L('Bikri, udhaar aur vasooli', 'Sales, credit and collections', 'बिक्री, उधार और वसूली')}</p>
@@ -606,6 +622,7 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
             </React.Suspense>
           </div>
         </section>
+        )}
       </div>
 
       {/* Top dues */}
@@ -639,5 +656,73 @@ export const HomeDashboard: React.FC<HomeDashboardProps> = ({
         </section>
       )}
     </div>
+  );
+};
+
+/** First steps for a new shop. Hides itself once all are done, or when the owner closes it. */
+const START_HIDDEN = 'ds_start_hidden';
+const GettingStarted: React.FC<{
+  L: (h: string, e: string, hi: string) => string;
+  hasCustomer: boolean;
+  hasEntry: boolean;
+  hasUpi: boolean;
+  onAddCustomer: () => void;
+  onVoice: () => void;
+  onSettings: () => void;
+}> = ({ L, hasCustomer, hasEntry, hasUpi, onAddCustomer, onVoice, onSettings }) => {
+  const [hidden, setHidden] = useState(() => {
+    try {
+      return localStorage.getItem(START_HIDDEN) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const steps = [
+    { done: hasCustomer, title: L('Pehla grahak jodein', 'Add your first customer', 'पहला ग्राहक जोड़ें'), sub: L('Naam aur mobile number', 'Name and mobile number', 'नाम और मोबाइल नंबर'), go: onAddCustomer },
+    { done: hasEntry, title: L('Bolkar pehli entry karein', 'Make your first entry by voice', 'बोलकर पहली एंट्री करें'), sub: L('Jaise "Ramesh ko 500 udhaar"', 'Like "Ramesh 500 credit"', 'जैसे "रमेश को 500 उधार"'), go: onVoice },
+    { done: hasUpi, title: L('Apni UPI ID daalein', 'Add your UPI ID', 'अपनी UPI ID डालें'), sub: L('Reminder mein pay link ke liye', 'For the pay link in reminders', 'रिमाइंडर में पे लिंक के लिए'), go: onSettings },
+  ];
+  const left = steps.filter((x) => !x.done).length;
+  if (hidden || left === 0) return null;
+  const close = () => {
+    setHidden(true);
+    try {
+      localStorage.setItem(START_HIDDEN, '1');
+    } catch {
+      // ignore
+    }
+  };
+  return (
+    <section className="ds-card p-4 sm:p-5">
+      <div className="flex items-start justify-between gap-2 mb-3">
+        <div>
+          <h3 className="text-sm font-extrabold text-ink">{L('Shuru karein — 3 kadam', 'Get started — 3 steps', 'शुरू करें — 3 कदम')}</h3>
+          <p className="text-[11px] text-muted">{L(`${3 - left}/3 ho gaye`, `${3 - left}/3 done`, `${3 - left}/3 हो गए`)}</p>
+        </div>
+        <button onClick={close} className="text-[11px] font-bold text-muted hover:text-ink">
+          {L('Baad mein', 'Later', 'बाद में')}
+        </button>
+      </div>
+      <ol className="space-y-2">
+        {steps.map((x, i) => (
+          <li key={x.title}>
+            <button
+              onClick={x.go}
+              disabled={x.done}
+              className={`w-full text-left p-3 rounded-2xl border flex items-center gap-3 ${x.done ? 'bg-emerald-50/60 border-emerald-100' : 'bg-white border-line-strong hover:border-brand-400'}`}
+            >
+              <span className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 text-xs font-black ${x.done ? 'bg-brand text-white' : 'bg-brand-50 text-brand-900'}`}>
+                {x.done ? '✓' : i + 1}
+              </span>
+              <span className="flex-1 min-w-0">
+                <span className={`block text-xs font-bold ${x.done ? 'text-muted line-through' : 'text-ink'}`}>{x.title}</span>
+                {!x.done && <span className="block text-[11px] text-muted">{x.sub}</span>}
+              </span>
+              {!x.done && <ChevronRight className="w-4 h-4 shrink-0 text-muted" />}
+            </button>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 };

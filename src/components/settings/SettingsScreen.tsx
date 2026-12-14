@@ -279,9 +279,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
         <p className="text-[11px] text-muted">
           {L(
-            'Reminder WhatsApp mein khulta hai aur aap khud "send" dabate hain. Automatic bhejna WhatsApp Cloud API approval aur aapki manzoori ke baad hi aayega.',
-            'Reminders open in WhatsApp and you press "send" yourself. Automatic sending needs WhatsApp Cloud API approval and your consent.',
-            'रिमाइंडर व्हाट्सऐप में खुलता है और आप ख़ुद "send" दबाते हैं। अपने-आप भेजना WhatsApp Cloud API की मंज़ूरी और आपकी अनुमति के बाद ही होगा।',
+            'Reminder WhatsApp mein khulta hai, message pehle se likha hota hai — aap bas "send" dabate hain.',
+            'Reminders open in WhatsApp with the message filled in — you just press "send".',
+            'रिमाइंडर व्हाट्सऐप में खुलता है, मैसेज पहले से लिखा होता है — आप बस "send" दबाते हैं।',
           )}
         </p>
       </div>

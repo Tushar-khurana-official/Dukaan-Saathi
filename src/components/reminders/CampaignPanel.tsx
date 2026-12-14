@@ -732,12 +732,12 @@ const Sender: React.FC<{
         </div>
       )}
 
-      {/* One click to everyone: WhatsApp Business API */}
+      {/* One click to everyone: only when the WhatsApp Business API is set up on the server */}
+      {apiOn && (
       <div className="p-4 rounded-2xl border border-indigo-200 bg-indigo-50/50 space-y-2 text-xs">
         <p className="font-extrabold text-indigo-950 flex items-center gap-1.5">
           <Zap className="w-4 h-4" /> {L('Ek click mein sabko (WhatsApp Business API)', 'One click to everyone (WhatsApp Business API)', 'एक क्लिक में सबको')}
         </p>
-        {apiOn ? (
           <>
             <p className="text-[11px] text-indigo-900">
               {L('Meta par approve hua template ka naam daalein. Variables is kram mein bhare jayenge:', 'Enter the name of a template approved on Meta. Variables are filled in this order:', 'मेटा पर अप्रूव टेम्पलेट का नाम डालें। क्रम:')}{' '}
@@ -756,15 +756,6 @@ const Sender: React.FC<{
             </button>
             {apiResult && <p className="font-bold text-indigo-900">{apiResult}</p>}
           </>
-        ) : (
-          <p className="text-[11px] text-indigo-900">
-            {L(
-              'Iske liye WhatsApp Business API (Meta) chahiye: Meta Business account, ek alag number, aur approve hua template. Server par WHATSAPP_TOKEN aur WHATSAPP_PHONE_NUMBER_ID daalne ke baad yeh button chalu ho jayega. Tab tak upar wala "WhatsApp kholo" muft hai.',
-              'This needs the WhatsApp Business API (Meta): a Meta Business account, a separate number and an approved template. Once WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID are set on the server this turns on. Until then "Open WhatsApp" above is free.',
-              'इसके लिए व्हाट्सऐप बिज़नेस API चाहिए। सर्वर पर WHATSAPP_TOKEN और WHATSAPP_PHONE_NUMBER_ID डालने के बाद यह चालू होगा।',
-            )}
-          </p>
-        )}
         <details className="text-[11px] text-indigo-900">
           <summary className="cursor-pointer font-bold">{L('Meta par approve karane wala text', 'Text to submit to Meta', 'मेटा पर भेजने वाला टेक्स्ट')}</summary>
           <pre className="whitespace-pre-wrap bg-white border border-indigo-100 rounded-lg p-2 mt-1 font-devanagari">{meta.body}</pre>
@@ -773,6 +764,7 @@ const Sender: React.FC<{
           </button>
         </details>
       </div>
+      )}
 
       <button
         onClick={() => window.open(createWhatsAppShareUrl(renderTemplate(campaign.message, { naam: '', dukaan: '' }).replace(/\{[a-z_]+\}/gi, '').replace(/ ,/g, ',')), '_blank', 'noopener')}

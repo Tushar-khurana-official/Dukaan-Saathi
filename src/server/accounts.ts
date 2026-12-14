@@ -337,6 +337,11 @@ export function registerAccountRoutes(app: Express) {
   /* ------------------------------ premium / billing ------------------------------ */
 
   // Works for locked shops too: this is how they see the price and report a payment.
+  // Public: the support WhatsApp number, for "forgot password" on the login screen.
+  app.get('/api/support', async (_req: Request, res: Response) => {
+    res.json({ whatsapp: (await billingConfig()).support_whatsapp || '' });
+  });
+
   app.get('/api/billing', requireRole('shop'), async (req: AuthedRequest, res: Response) => {
     const store = await getStore();
     const shop = await store.getShop(req.session!.sub);
