@@ -5,6 +5,7 @@ import type { SelfProps } from './selfTypes';
 import { card } from './selfTypes';
 import { QuickAdd } from './QuickAdd';
 import { DailyBudgetCard } from './DailyBudgetCard';
+import { UpiAutoSetupCard } from './UpiAutoCapture';
 import { ShopUpgradeCard } from './ShopUpgradeCard';
 import { formatPaise } from '../../lib/money';
 import {
@@ -56,6 +57,7 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
         <p className="text-xs text-muted">{L('Aapka apna hisaab', 'Your own money', 'आपका अपना हिसाब')} • {monthLabel(month.month, lang)} • {L('sirf aapko dikhta hai', 'only you can see it', 'सिर्फ़ आपको दिखता है')}</p>
       </div>
 
+      <UpiAutoSetupCard />
       <DailyBudgetCard {...props} />
 
       <QuickAdd self={self} actions={actions} addTransaction={props.addTransaction} />

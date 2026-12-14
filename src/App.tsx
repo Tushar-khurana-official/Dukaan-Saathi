@@ -28,6 +28,7 @@ import { Language } from './types';
 import { useShopSync } from './hooks/useShopSync';
 import { useTools } from './hooks/useTools';
 import { useSelf } from './hooks/useSelf';
+import { UpiAutoToast, useUpiAutoCapture } from './components/self/UpiAutoCapture';
 import { dueBills } from './lib/selfFinance';
 import { hasUnsynced } from './lib/storage';
 import type { PublicShop } from './services/account';
@@ -169,6 +170,8 @@ export default function App({ mode, shop, onLogout }: AppProps) {
 
   const selfApi = useSelf({ addTransaction, deleteTransactionsFor });
   const toolsApi = useTools();
+  // Android app: UPI payments from GPay / PhonePe / Paytm notifications go into the personal book.
+  const upiAuto = useUpiAutoCapture({ self: selfApi.self, actions: selfApi, addTransaction }, mode === 'shop' && !!profile.consent_accepted);
 
   const sync = useShopSync(mode === 'shop', {
     profile, customers, transactions, reminders, catalog, scans, reorder: reorderList, bills, campaigns, orders, self: selfApi.self, tools: toolsApi.tools,
@@ -427,6 +430,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   const lastActionCustomerName = React.useMemo(() => {
     if (!lastAction) return AL('Grahak', 'Customer', 'ग्राहक');
     if (lastAction.transaction.type === 'expense') return lastAction.transaction.category || AL('Kharcha', 'Expense', 'ख़र्च');
+    if (lastAction.transaction.type === 'income') return lastAction.transaction.note || AL('Aamdani', 'Income', 'आमदनी');
     if (!lastAction.transaction.customer_id) return AL('Counter bikri', 'Counter sale', 'काउंटर बिक्री');
     const c = customers.find((cust) => cust.id === lastAction.transaction.customer_id);
     return c?.name || AL('Grahak', 'Customer', 'ग्राहक');
@@ -717,6 +721,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       )}
 
       {/* Floating 5-Second Undo Toast */}
+      <UpiAutoToast added={upiAuto.added} onClose={upiAuto.clear} />
       <UndoToast
         lastAction={lastAction}
         customerName={lastActionCustomerName}

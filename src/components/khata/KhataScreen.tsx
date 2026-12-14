@@ -41,6 +41,7 @@ import { CustomerExtras, customerStatementUrl } from './CustomerExtras';
 import { translations } from '../../utils/translations';
 import { pick } from '../../lib/i18n';
 import { businessInfo } from '../../lib/business';
+import { downloadBlob } from '../../lib/pdf';
 
 interface KhataScreenProps {
   /** Open this customer (e.g. from a "new QR khata" notification). The nonce re-opens the same one. */
@@ -313,12 +314,7 @@ export const KhataScreen: React.FC<KhataScreenProps> = ({
     const data = onExportCustomer(selectedCustomer.id);
     if (!data) return;
     const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = `grahak-data-${selectedCustomer.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`;
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    downloadBlob(blob, `grahak-data-${selectedCustomer.name.replace(/[^a-z0-9]+/gi, '-').toLowerCase()}.json`);
   };
 
   const handleWhatsAppReminder = () => {

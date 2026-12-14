@@ -29,6 +29,7 @@ import {
   renderTemplate,
 } from '../../lib/campaign';
 import { WhatsAppBubble } from '../common/WhatsAppText';
+import { downloadBlob } from '../../lib/pdf';
 import { useL } from '../../lib/i18n';
 
 interface Props {
@@ -610,12 +611,7 @@ const Sender: React.FC<{
   const status = campaignStatus(sentCount, audience.length);
   const downloadReport = () => {
     const csv = campaignReportCsv(audience.map((c) => ({ name: c.name, phone: c.phone, sent: campaign.sent_to.includes(c.id) })));
-    const url = URL.createObjectURL(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }));
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `${campaign.title.replace(/[^\w\u0900-\u097f -]+/g, '').trim() || 'campaign'}.csv`;
-    a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    downloadBlob(new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8' }), `${campaign.title.replace(/[^\w\u0900-\u097f -]+/g, '').trim() || 'campaign'}.csv`);
   };
   const textFor = (c: Customer) => messageFor(campaign.message, kind, c, ctxFor(c));
   const [apiTemplate, setApiTemplate] = useState('');
