@@ -236,6 +236,15 @@ export default function App({ mode, shop, onLogout }: AppProps) {
   // Two spaces in one app: the shop (business) and the owner's own money (self). Remembered on this phone.
   const [space, setSpaceState] = useState<'business' | 'self'>(() => {
     try {
+      // Bank / UPI SMS shared from the phone's SMS app (PWA share target) open the personal space.
+      const q = new URLSearchParams(window.location.search);
+      const shared = [q.get('share_title'), q.get('share_text')].filter(Boolean).join('\n').trim();
+      if (shared) {
+        sessionStorage.setItem('ds_shared_sms', shared.slice(0, 20000));
+        window.history.replaceState(null, '', window.location.pathname);
+        localStorage.setItem('dukaan_saathi_space', 'self');
+        return 'self';
+      }
       return localStorage.getItem('dukaan_saathi_space') === 'self' ? 'self' : 'business';
     } catch {
       return 'business';

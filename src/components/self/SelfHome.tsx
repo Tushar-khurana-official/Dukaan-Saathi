@@ -4,6 +4,7 @@ import { ArrowDownRight, ArrowUpRight, PiggyBank, CalendarClock, Users, Lightbul
 import type { SelfProps } from './selfTypes';
 import { card } from './selfTypes';
 import { QuickAdd } from './QuickAdd';
+import { DailyBudgetCard } from './DailyBudgetCard';
 import { formatPaise } from '../../lib/money';
 import {
   budgetRows,
@@ -53,6 +54,8 @@ export const SelfHome: React.FC<SelfProps> = (props) => {
         <h2 className="text-xl font-black text-brand-900">{L('Namaste', 'Hello', 'नमस्ते')}{profile.owner ? `, ${profile.owner}` : ''} 🙏</h2>
         <p className="text-xs text-muted">{L('Aapka apna hisaab', 'Your own money', 'आपका अपना हिसाब')} • {monthLabel(month.month, lang)} • {L('sirf aapko dikhta hai', 'only you can see it', 'सिर्फ़ आपको दिखता है')}</p>
       </div>
+
+      <DailyBudgetCard {...props} />
 
       <QuickAdd self={self} actions={actions} addTransaction={props.addTransaction} />
 

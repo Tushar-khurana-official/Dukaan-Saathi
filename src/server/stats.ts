@@ -75,8 +75,12 @@ export function validateShopData(d: unknown): string | null {
   if (x.self !== undefined) {
     const self = x.self as Record<string, unknown>;
     if (!self || typeof self !== 'object') return 'self must be an object';
-    for (const k of ['contacts', 'bills', 'goals']) {
+    for (const k of ['contacts', 'bills', 'goals', 'upi_refs']) {
       if (self[k] !== undefined && (!Array.isArray(self[k]) || (self[k] as unknown[]).length > 2000)) return `bad self.${k}`;
+    }
+    if (self.daily !== undefined && self.daily !== null) {
+      const dl = self.daily as Record<string, unknown>;
+      if (typeof dl !== 'object' || !Number.isInteger(dl.income_paise) || !Number.isInteger(dl.save_paise)) return 'bad self.daily';
     }
   }
   if (x.tools !== undefined) {

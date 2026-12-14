@@ -103,7 +103,7 @@ export const QuickAdd: React.FC<Pick<SelfProps, 'self' | 'actions' | 'addTransac
           value={isRecording ? speechTranscript || L('Sun raha hoon...', 'Listening...', 'सुन रहा हूँ...') : text}
           onChange={(e) => setText(e.target.value)}
           placeholder={L('Kya likhna hai?', 'What to note?', 'क्या लिखना है?')}
-          className="flex-1 px-3.5 py-2.5 rounded-2xl bg-white text-ink text-sm focus:outline-none"
+          className="flex-1 min-w-0 px-3.5 py-2.5 rounded-2xl bg-white text-ink text-sm focus:outline-none"
           readOnly={isRecording}
         />
         <button

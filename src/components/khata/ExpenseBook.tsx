@@ -11,7 +11,7 @@ import { formatPaise, parseRupeeInput } from '../../lib/money';
 import { localeOf, useL, useLang } from '../../lib/i18n';
 import { categoryLabel } from '../../lib/categoryLabels';
 
-export const SELF_CATEGORIES = ['Ghar ka saman', 'Khana-peena', 'Bijli/Gas/Paani', 'Phone/Internet', 'Bachche/Padhai', 'Dawai/Doctor', 'Petrol/Travel', 'Kapde', 'Tyohar/Gift', 'EMI/Loan', 'Other'];
+export const SELF_CATEGORIES = ['Ghar ka saman', 'Khana-peena', 'Bijli/Gas/Paani', 'Phone/Internet', 'Bachche/Padhai', 'Dawai/Doctor', 'Petrol/Travel', 'Kapde', 'Tyohar/Gift', 'EMI/Loan', 'Subscription', 'Other'];
 export const INCOME_CATEGORIES = ['Salary', 'Business se', 'Kiraya mila', 'Bonus', 'Byaj', 'Gift mila', 'Other'];
 export const BUSINESS_CATEGORIES = ['Kiraya (rent)', 'Bijli', 'Staff salary', 'Bhada/Transport', 'Packing saman', 'Repair', 'Chai-paani', 'Other'];
 
