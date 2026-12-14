@@ -381,3 +381,38 @@ test('admin sets the premium UPI ID, help number and prices from the panel; shop
   const req = await call('POST', '/api/billing/request', { plan: 'monthly', utr: '512345678901' }, v.cookie);
   assert.equal(req.json.payment.amount_inr, 199);
 });
+
+test('personal accounts: signup without a shop name, personal price, switch to a shop account', async () => {
+  const admin = await call('POST', '/api/auth/login', { email: 'admin@example.test', password: 'admin-test-password' });
+  const p = await call('POST', '/api/auth/signup', { email: 'me@example.test', password: 'personal-pass-1', shopName: '', ownerName: 'Sharma ji', kind: 'personal' });
+  assert.equal(p.status, 200);
+  assert.equal(p.json.shop.kind, 'personal');
+  assert.equal(p.json.shop.name, 'Sharma ji');
+  assert.equal((await call('POST', '/api/auth/signup', { email: 'x@example.test', password: 'personal-pass-1', shopName: '', ownerName: '', kind: 'personal' })).status, 400);
+  // Accounts made without a kind stay shop accounts.
+  const s = await call('POST', '/api/admin/shops', { email: 'shopkind@example.test', password: 'vendor-pass-1', name: 'Kind Shop', owner: 'K' }, admin.cookie);
+  assert.equal(s.json.shop.kind, 'shop');
+
+  const billing = await call('GET', '/api/billing', undefined, p.cookie);
+  assert.equal(billing.json.config.personal_monthly_inr, 99);
+  const pay = await call('POST', '/api/billing/request', { plan: 'monthly', utr: '7731 9902 4410' }, p.cookie);
+  assert.equal(pay.status, 200);
+  assert.equal(pay.json.payment.amount_inr, 99);
+  assert.equal(pay.json.payment.kind, 'personal');
+
+  // Approved personal premium: moving to the (dearer) shop plan goes through support.
+  await call('POST', `/api/admin/payments/${pay.json.payment.id}`, { action: 'approve' }, admin.cookie);
+  assert.equal((await call('POST', '/api/shop/kind', { kind: 'shop', shopName: 'Sharma Store' }, p.cookie)).status, 409);
+  // The admin can change it.
+  const patched = await call('PATCH', `/api/admin/shops/${p.json.shop.id}`, { kind: 'shop' }, admin.cookie);
+  assert.equal(patched.json.shop.kind, 'shop');
+
+  // During the trial the user can switch themselves.
+  await call('POST', '/api/admin/shops', { email: 'me2@example.test', password: 'personal-pass-2', name: '', owner: 'Verma ji', kind: 'personal' }, admin.cookie);
+  const q = await call('POST', '/api/auth/login', { email: 'me2@example.test', password: 'personal-pass-2' });
+  assert.equal(q.json.shop.kind, 'personal');
+  const sw = await call('POST', '/api/shop/kind', { kind: 'shop', shopName: 'Verma Kirana' }, q.cookie);
+  assert.equal(sw.status, 200);
+  assert.equal(sw.json.shop.kind, 'shop');
+  assert.equal(sw.json.shop.name, 'Verma Kirana');
+});

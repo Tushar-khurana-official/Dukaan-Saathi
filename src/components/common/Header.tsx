@@ -8,6 +8,8 @@ import { businessUi } from '../../lib/businessUi';
 interface HeaderProps {
   space: 'business' | 'self';
   onSpaceChange: (s: 'business' | 'self') => void;
+  /** Personal-only account: no shop space, so no switch. */
+  spaceLocked?: boolean;
   /** bills due soon in the Self space (badge on the switch) */
   selfDueCount: number;
   mode: 'shop' | 'demo';
@@ -36,6 +38,7 @@ const LANGS: Array<{ id: Language; label: string; short: string }> = [
 export const Header: React.FC<HeaderProps> = ({
   space,
   onSpaceChange,
+  spaceLocked = false,
   selfDueCount,
   mode,
   syncStatus,
@@ -109,6 +112,7 @@ export const Header: React.FC<HeaderProps> = ({
         {/* Actions */}
         <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
           {/* Apna | Dukaan */}
+          {!spaceLocked && (
           <div className="flex items-center bg-surface-2 p-1 rounded-xl border border-line text-xs font-bold" role="group" aria-label={L('Jagah chunein', 'Choose space', 'जगह चुनें')}>
             {([
               ['self', L('Apna', 'Personal', 'अपना'), UserIcon],
@@ -134,6 +138,7 @@ export const Header: React.FC<HeaderProps> = ({
               </button>
             ))}
           </div>
+          )}
 
           {mode === 'demo' && (
             <button onClick={onOpenDemoGuide} className="ds-btn px-2.5 py-1.5 text-xs bg-amber text-brand-900 hover:bg-amber-dark" title={L('Demo guide', 'Demo guide', 'डेमो गाइड')}>
@@ -192,7 +197,7 @@ export const Header: React.FC<HeaderProps> = ({
               <Settings className="w-5 h-5" />
             </button>
           )}
-          <button onClick={onLogout} className="ds-icon-btn hidden sm:inline-flex" title={mode === 'demo' ? L('Demo band karein', 'Exit demo', 'डेमो बंद करें') : L('Logout', 'Log out', 'लॉगआउट')} aria-label={L('Logout', 'Log out', 'लॉगआउट')}>
+          <button onClick={onLogout} className={`ds-icon-btn ${spaceLocked ? 'inline-flex' : 'hidden sm:inline-flex'}`} title={mode === 'demo' ? L('Demo band karein', 'Exit demo', 'डेमो बंद करें') : L('Logout', 'Log out', 'लॉगआउट')} aria-label={L('Logout', 'Log out', 'लॉगआउट')}>
             <LogOut className="w-5 h-5" />
           </button>
         </div>

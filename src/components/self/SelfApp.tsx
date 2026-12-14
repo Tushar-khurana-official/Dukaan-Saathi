@@ -12,6 +12,7 @@ import { SelfBills } from './SelfBills';
 import { SelfPlan } from './SelfPlan';
 import { SelfReport } from './SelfReport';
 import { dueBills } from '../../lib/selfFinance';
+import { ShopUpgradeCard } from './ShopUpgradeCard';
 import { useL, type Translate } from '../../lib/i18n';
 
 const tabsFor = (L: Translate): Array<{ id: SelfTab; label: string; icon: React.ComponentType<{ className?: string }> }> => [
@@ -62,6 +63,7 @@ export const SelfApp: React.FC<Omit<SelfProps, 'goTo'>> = (props) => {
             );
           })}
         </nav>
+        {props.personalOnly && <ShopUpgradeCard className="mt-auto" />}
       </aside>
 
       <main id="main" className="flex-1 min-w-0 px-3 sm:px-6 lg:px-8 pt-4 pb-28 lg:py-8">

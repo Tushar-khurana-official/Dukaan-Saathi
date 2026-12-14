@@ -9,7 +9,7 @@ import { CheckCircle2, Clock, Crown, Lock, LogOut, MessageCircle, RefreshCw, Shi
 import type { Language } from '../../types';
 import { account, type PublicShop } from '../../services/account';
 import type { Access, BillingConfig, PaymentRequest, PremiumPlan } from '../../lib/access';
-import { LIFETIME } from '../../lib/access';
+import { DEFAULT_PRICES, LIFETIME } from '../../lib/access';
 import { pick, localeOf } from '../../lib/i18n';
 import { createUpiUri } from '../../lib/reminders';
 import { createWhatsAppUrl } from '../../lib/reminders';
@@ -57,9 +57,12 @@ export const PremiumScreen: React.FC<{
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const price = config ? (plan === 'monthly' ? config.monthly_inr : config.yearly_inr) : 0;
+  const personal = shop.kind === 'personal';
+  const mPrice = config ? (personal ? config.personal_monthly_inr ?? DEFAULT_PRICES.personal_monthly_inr : config.monthly_inr) : 0;
+  const yPrice = config ? (personal ? config.personal_yearly_inr ?? DEFAULT_PRICES.personal_yearly_inr : config.yearly_inr) : 0;
+  const price = plan === 'monthly' ? mPrice : yPrice;
   const upiUri = useMemo(
-    () => (config?.upi_id ? createUpiUri(config.upi_id, config.upi_name, price * 100, `Dukaan Saathi Premium ${plan} ${shop.id.slice(-6)}`) : null),
+    () => (config?.upi_id ? createUpiUri(config.upi_id, config.upi_name, price * 100, `Dukaan Saathi ${personal ? 'Personal' : 'Premium'} ${plan} ${shop.id.slice(-6)}`) : null),
     [config, price, plan, shop.id],
   );
 
@@ -92,7 +95,7 @@ export const PremiumScreen: React.FC<{
   };
 
   const date = (iso: string) => new Date(iso).toLocaleDateString(localeOf(lang), { day: 'numeric', month: 'short', year: 'numeric' });
-  const yearlySave = config ? Math.max(0, Math.round(100 - (config.yearly_inr * 100) / (config.monthly_inr * 12))) : 0;
+  const yearlySave = config && mPrice ? Math.max(0, Math.round(100 - (yPrice * 100) / (mPrice * 12))) : 0;
   const pending = payments.find((p) => p.status === 'pending');
   const support = config?.support_whatsapp
     ? createWhatsAppUrl(
@@ -105,13 +108,18 @@ export const PremiumScreen: React.FC<{
       )
     : null;
 
-  const features = [
+  const features = personal ? [
+    L('☀️ Roz ka budget: subah ka budget, har kharche ke baad kitna bacha', '☀️ Daily budget: your morning budget and what is left after each spend', '☀️ रोज़ का बजट: हर ख़र्चे के बाद कितना बचा'),
+    L('📩 UPI / bank SMS se kharcha apne aap category ke saath', '📩 UPI / bank SMS to expenses with categories', '📩 UPI / बैंक SMS से ख़र्चा'),
+    L('🔁 Subscription aur bills ki yaad, bachat goals', '🔁 Subscription and bill reminders, savings goals', '🔁 सब्सक्रिप्शन और बिल की याद, बचत लक्ष्य'),
+    L('🎤 Bolkar kharcha likhein, lena-dena ka hisaab', '🎤 Note spending by voice, track lending', '🎤 बोलकर ख़र्चा लिखें, लेना-देना'),
+  ] : [
     L('💬 WhatsApp Saathi: WhatsApp se likh/bolkar khata, app khole bina', '💬 WhatsApp Saathi: run the khata from WhatsApp, no app needed', '💬 व्हाट्सऐप साथी: व्हाट्सऐप से लिखकर/बोलकर खाता, ऐप खोले बिना'),
     L('🌙 Roz raat 9 baje WhatsApp par report + kal ka kaam', '🌙 Nightly 9 pm WhatsApp report + tomorrow\'s to-do', '🌙 रोज़ रात 9 बजे व्हाट्सऐप पर रिपोर्ट + कल का काम'),
     L('🎤 Awaaz se entry (AI) aur 📷 shelf photo se stock check', '🎤 Voice entries (AI) and 📷 shelf-photo stock check', '🎤 आवाज़ से एंट्री (AI) और 📷 शेल्फ़ फ़ोटो से स्टॉक जाँच'),
     L('🛒 AI festival stock plan aur WhatsApp bulk campaign', '🛒 AI festival stock plan and WhatsApp bulk campaigns', '🛒 AI त्योहार स्टॉक प्लान और व्हाट्सऐप बल्क कैंपेन'),
   ];
-  const freeList = L('Premium mein sab kuch: khata, UPI reminder, bill, stock, alerts, supplier hisaab, report aur saare AI features', 'Premium includes everything: khata, UPI reminders, bills, stock, alerts, supplier dues, reports and all AI features', 'प्रीमियम में सब कुछ: खाता, UPI रिमाइंडर, बिल, स्टॉक, अलर्ट, सप्लायर हिसाब, रिपोर्ट और सारे AI फ़ीचर');
+  const freeList = personal ? L('Personal plan: apna hisaab, budget, bills, bachat aur report. Dukaan ka hisaab bhi chahiye to Dukaan wala plan lein.', 'Personal plan: your money, budget, bills, savings and reports. Need the shop ledger too? Take the shop plan.', 'पर्सनल प्लान: अपना हिसाब, बजट, बिल, बचत और रिपोर्ट।') : L('Premium mein sab kuch: khata, UPI reminder, bill, stock, alerts, supplier hisaab, report aur saare AI features', 'Premium includes everything: khata, UPI reminders, bills, stock, alerts, supplier dues, reports and all AI features', 'प्रीमियम में सब कुछ: खाता, UPI रिमाइंडर, बिल, स्टॉक, अलर्ट, सप्लायर हिसाब, रिपोर्ट और सारे AI फ़ीचर');
 
   const statusChip = (p: PaymentRequest) =>
     p.status === 'approved' ? (
@@ -196,9 +204,9 @@ export const PremiumScreen: React.FC<{
                       </span>
                     )}
                     <p className="text-[11px] font-bold text-muted">{p === 'monthly' ? L('Mahina', 'Monthly', 'मासिक') : L('Saal', 'Yearly', 'सालाना')}</p>
-                    <p className="text-xl font-black text-brand-900">₹{p === 'monthly' ? config.monthly_inr : config.yearly_inr}</p>
+                    <p className="text-xl font-black text-brand-900">₹{p === 'monthly' ? mPrice : yPrice}</p>
                     <p className="text-[10px] text-muted">
-                      {p === 'monthly' ? L('har mahine', 'per month', 'हर महीने') : L(`≈ ₹${Math.round(config.yearly_inr / 12)} / mahina`, `≈ ₹${Math.round(config.yearly_inr / 12)} / month`, `≈ ₹${Math.round(config.yearly_inr / 12)} / महीना`)}
+                      {p === 'monthly' ? L('har mahine', 'per month', 'हर महीने') : L(`≈ ₹${Math.round(yPrice / 12)} / mahina`, `≈ ₹${Math.round(yPrice / 12)} / month`, `≈ ₹${Math.round(yPrice / 12)} / महीना`)}
                     </p>
                   </button>
                 ))}

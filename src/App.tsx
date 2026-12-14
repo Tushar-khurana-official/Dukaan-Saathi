@@ -250,6 +250,9 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       return 'business';
     }
   });
+  // A personal-only account has no shop space at all.
+  const personalOnly = mode === 'shop' && shop?.kind === 'personal';
+  const shownSpace = personalOnly ? 'self' : space;
   const setSpace = (s: 'business' | 'self') => {
     setSpaceState(s);
     try {
@@ -434,8 +437,9 @@ export default function App({ mode, shop, onLogout }: AppProps) {
     <div className="min-h-screen bg-canvas text-ink flex flex-col font-sans selection:bg-wa/30">
       {/* Top Header */}
       <Header
-        space={space}
+        space={shownSpace}
         onSpaceChange={setSpace}
+        spaceLocked={personalOnly}
         selfDueCount={dueBills(selfApi.self.bills).length}
         mode={mode}
         syncStatus={sync.status}
@@ -445,16 +449,16 @@ export default function App({ mode, shop, onLogout }: AppProps) {
         language={profile.language}
         onLanguageChange={handleLanguageChange}
         onOpenDemoGuide={() => setIsDemoGuideOpen(true)}
-        onOpenSettings={() => {
+        onOpenSettings={personalOnly ? undefined : () => {
           setSpace('business');
           setCurrentTab('settings');
         }}
-        onOpenChat={() => {
+        onOpenChat={personalOnly ? undefined : () => {
           setSpace('business');
           setCurrentTab('assistant');
         }}
         notifCount={(mode === 'shop' ? joinApi.unseen : 0) + stockAlerts.unseen}
-        onOpenNotifications={() => setJoinsOpen(true)}
+        onOpenNotifications={personalOnly ? undefined : () => setJoinsOpen(true)}
       />
 
       {trial && (
@@ -480,9 +484,10 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       )}
 
       {/* Main Body Layout */}
-      {space === 'self' ? (
+      {shownSpace === 'self' ? (
         <React.Suspense fallback={<ScreenFallback />}>
         <SelfApp
+          personalOnly={personalOnly}
           profile={profile}
           transactions={transactions}
           self={selfApi.self}
@@ -731,6 +736,7 @@ export default function App({ mode, shop, onLogout }: AppProps) {
       <ConsentModal
         isOpen={!profile.consent_accepted}
         profile={profile}
+        personal={personalOnly}
         onComplete={(newProfile) => setProfile(newProfile)}
       />
 

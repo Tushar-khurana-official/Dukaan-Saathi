@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Store, LogIn, UserPlus, ShieldCheck, AlertTriangle, ArrowLeft, ArrowRight, Check, Languages } from 'lucide-react';
+import { Store, LogIn, UserPlus, ShieldCheck, AlertTriangle, ArrowLeft, ArrowRight, Check, Languages, UserRound } from 'lucide-react';
 import { account, Me } from '../../services/account';
 import { BUSINESS_TYPES, BusinessType, businessInfo, PRELOGIN_LANG_KEY, preloginLang, SIGNUP_BUSINESS_KEY } from '../../lib/business';
 import { pick } from '../../lib/i18n';
@@ -35,8 +35,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
     }
   };
 
-  /** login | signup step 1 (business type) | signup step 2 (details) */
-  const [mode, setMode] = useState<'login' | 'type' | 'signup'>('login');
+  /** login | signup: what for (shop / personal) -> business type (shop only) -> details */
+  const [mode, setMode] = useState<'login' | 'kind' | 'type' | 'signup'>('login');
+  const [kind, setKind] = useState<'shop' | 'personal'>('shop');
   const [business, setBusiness] = useState<BusinessType | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -53,11 +54,13 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
       if (mode === 'signup') {
         try {
           localStorage.setItem(SIGNUP_BUSINESS_KEY, business ?? 'kirana');
+          // A personal account opens straight in the personal space.
+          if (kind === 'personal') localStorage.setItem('dukaan_saathi_space', 'self');
         } catch {
           // ignore
         }
       }
-      const me = mode === 'login' ? await account.login(email, password) : await account.signup({ email, password, shopName, ownerName });
+      const me = mode === 'login' ? await account.login(email, password) : await account.signup({ email, password, shopName: kind === 'personal' ? '' : shopName, ownerName, kind });
       const withData = me as Me & { data?: LocalShopData | null };
       // Keep "Logging in..." on the button until the app is ready to show.
       await onLoggedIn(me, withData.data !== undefined ? { data: withData.data } : undefined);
@@ -79,7 +82,7 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
 
   return (
     <div className="min-h-screen bg-canvas flex items-center justify-center p-4">
-      <div className={`bg-white w-full rounded-3xl shadow-xl overflow-hidden border border-line transition-[max-width] ${mode === 'type' ? 'max-w-2xl' : 'max-w-sm'}`}>
+      <div className={`bg-white w-full rounded-3xl shadow-xl overflow-hidden border border-line transition-[max-width] ${mode === 'type' ? 'max-w-2xl' : mode === 'kind' ? 'max-w-lg' : 'max-w-sm'}`}>
         <div className="relative ds-hero p-6 text-center">
           {/* Language switch: works before login */}
           <div className="absolute top-3 right-3 flex items-center gap-0.5 bg-white/10 rounded-xl p-0.5" role="group" aria-label="Language / भाषा">
@@ -111,9 +114,45 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
           </p>
         </div>
 
-        {mode === 'type' ? (
+        {mode === 'kind' ? (
           <div className="p-5 sm:p-6">
-            <p className="ds-eyebrow mb-1">{L('Step 1 / 2', 'Step 1 of 2', 'चरण 1 / 2')}</p>
+            <h2 className="text-lg font-extrabold text-ink">{L('Aap app kis liye use karenge?', 'What will you use the app for?', 'आप ऐप किस लिए इस्तेमाल करेंगे?')}</h2>
+            <p className="text-sm text-muted mb-4">{L('Dono mein 2 din free trial hai.', 'Both come with a 2-day free trial.', 'दोनों में 2 दिन फ़्री ट्रायल है।')}</p>
+            <div className="grid sm:grid-cols-2 gap-3" role="radiogroup" aria-label={L('Account ka prakar', 'Account type', 'अकाउंट का प्रकार')}>
+              {([
+                ['shop', <Store key="s" className="w-6 h-6" />, L('Dukaan / business', 'Shop / business', 'दुकान / बिज़नेस'), L('Khata, bill, stock, reminder + apna personal hisaab bhi', 'Khata, bills, stock, reminders + your personal money too', 'खाता, बिल, स्टॉक, रिमाइंडर + अपना हिसाब भी'), 'bg-brand-50 text-brand'],
+                ['personal', <UserRound key="p" className="w-6 h-6" />, L('Sirf apna hisaab', 'Just my own money', 'सिर्फ़ अपना हिसाब'), L('Roz ka budget, UPI kharcha, bills, bachat — ghar ke liye', 'Daily budget, UPI spending, bills, savings — for home', 'रोज़ का बजट, UPI ख़र्चा, बिल, बचत'), 'bg-indigo-50 text-indigo-600'],
+              ] as const).map(([id, icon, title, text, tone]) => {
+                const active = kind === id;
+                return (
+                  <button
+                    key={id}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    onClick={() => setKind(id)}
+                    className={`relative text-left p-4 rounded-2xl border transition-colors ${active ? 'border-brand bg-brand-50/60 ring-2 ring-brand/30' : 'border-line hover:border-line-strong hover:bg-surface-2'}`}
+                  >
+                    {active && <Check className="absolute top-3 right-3 w-4 h-4 text-brand" />}
+                    <span className={`w-11 h-11 rounded-2xl grid place-items-center ${tone}`}>{icon}</span>
+                    <span className="block mt-3 font-extrabold text-ink">{title}</span>
+                    <span className="block text-xs text-muted mt-0.5 leading-snug">{text}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="flex items-center justify-between gap-3 mt-5">
+              <button type="button" onClick={() => go('login')} className="ds-btn ds-btn-ghost text-sm">
+                <ArrowLeft className="w-4 h-4" /> {L('Login', 'Log in', 'लॉगिन')}
+              </button>
+              <button type="button" onClick={() => go(kind === 'shop' ? 'type' : 'signup')} className="ds-btn ds-btn-primary text-sm">
+                {L('Aage badhein', 'Continue', 'आगे बढ़ें')} <ArrowRight className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+        ) : mode === 'type' ? (
+          <div className="p-5 sm:p-6">
+            <p className="ds-eyebrow mb-1">{L('Step 2 / 3', 'Step 2 of 3', 'चरण 2 / 3')}</p>
             <h2 className="text-lg font-extrabold text-ink">{L('Aapka business kya hai?', 'What kind of business do you run?', 'आपका बिज़नेस क्या है?')}</h2>
             <p className="text-sm text-muted mb-4">
               {L(
@@ -143,8 +182,8 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
               })}
             </div>
             <div className="flex items-center justify-between gap-3 mt-5">
-              <button type="button" onClick={() => go('login')} className="ds-btn ds-btn-ghost text-sm">
-                <ArrowLeft className="w-4 h-4" /> {L('Login', 'Log in', 'लॉगिन')}
+              <button type="button" onClick={() => go('kind')} className="ds-btn ds-btn-ghost text-sm">
+                <ArrowLeft className="w-4 h-4" /> {L('Wapas', 'Back', 'वापस')}
               </button>
               <button type="button" disabled={!business} onClick={() => go('signup')} className="ds-btn ds-btn-primary text-sm disabled:opacity-40">
                 {L('Aage badhein', 'Continue', 'आगे बढ़ें')} <ArrowRight className="w-4 h-4" />
@@ -158,7 +197,27 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
                 <AlertTriangle className="w-4 h-4 shrink-0" /> {apiError}
               </p>
             )}
-            {mode === 'signup' && info && (
+            {mode === 'signup' && kind === 'personal' && (
+              <>
+                <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-indigo-50 border border-indigo-100">
+                  <span className="text-xs font-bold text-indigo-900 flex items-center gap-2">
+                    <UserRound className="w-4 h-4" /> {L('Sirf apna hisaab', 'Just my own money', 'सिर्फ़ अपना हिसाब')}
+                  </span>
+                  <button type="button" onClick={() => go('kind')} className="text-xs font-bold text-brand hover:underline shrink-0">
+                    {L('Badlein', 'Change', 'बदलें')}
+                  </button>
+                </div>
+                <input
+                  className={input}
+                  required
+                  aria-label={L('Aapka naam', 'Your name', 'आपका नाम')}
+                  placeholder={L('Aapka naam', 'Your name', 'आपका नाम')}
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                />
+              </>
+            )}
+            {mode === 'signup' && kind === 'shop' && info && (
               <>
                 <div className="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-brand-50 border border-brand-100">
                   <span className="text-xs font-bold text-brand-900 flex items-center gap-2 min-w-0">
@@ -213,9 +272,9 @@ export const LoginScreen: React.FC<LoginScreenProps> = ({ variant, signupAllowed
             </button>
 
             {variant === 'shop' && signupAllowed && (
-              <button type="button" onClick={() => go(mode === 'login' ? 'type' : 'login')} className="w-full text-xs font-bold text-brand hover:underline py-1">
+              <button type="button" onClick={() => go(mode === 'login' ? 'kind' : 'login')} className="w-full text-xs font-bold text-brand hover:underline py-1">
                 {mode === 'login'
-                  ? L('Naya business account banayein', 'Create a new business account', 'नया बिज़नेस अकाउंट बनाएँ')
+                  ? L('Naya account banayein', 'Create a new account', 'नया अकाउंट बनाएँ')
                   : L('Pehle se account hai? Login karein', 'Already have an account? Log in', 'पहले से अकाउंट है? लॉगिन करें')}
               </button>
             )}
