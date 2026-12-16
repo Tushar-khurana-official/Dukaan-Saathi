@@ -8,7 +8,7 @@ public class MainActivity extends BridgeActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        registerPlugin(UpiNotifyPlugin.class);
+        if (BuildConfig.UPI_NOTIFY) registerPlugin(UpiNotifyPlugin.class);
         registerPlugin(SaveFilePlugin.class);
         super.onCreate(savedInstanceState);
         EdgeToEdge.enable(this);
