@@ -42,6 +42,24 @@ android {
             enableV3Signing true
         }
     }
+    buildFeatures {
+        buildConfig true
+    }
+    // full: reads UPI app notifications (Play Store only - Play Protect blocks this permission
+    //       for apps installed from outside the Play Store in India).
+    // lite: same app without notification access, installs from a shared APK file.
+    flavorDimensions = ["dist"]
+    productFlavors {
+        full {
+            dimension "dist"
+            buildConfigField "boolean", "UPI_NOTIFY", "true"
+        }
+        lite {
+            dimension "dist"
+            buildConfigField "boolean", "UPI_NOTIFY", "false"
+            versionNameSuffix "-lite"
+        }
+    }
     buildTypes {
         release {
             // Plugins are found by reflection; shrinking could remove them.

@@ -108,12 +108,14 @@ interface UpiNotifyPlugin {
   drain(): Promise<{ items: RawUpiNotification[] }>;
 }
 
-type CapacitorGlobal = { isNativePlatform?: () => boolean; Plugins?: { UpiNotify?: UpiNotifyPlugin } };
+type CapacitorGlobal = { isNativePlatform?: () => boolean; isPluginAvailable?: (name: string) => boolean; Plugins?: { UpiNotify?: UpiNotifyPlugin } };
 
 /** The plugin when the page runs inside the Dukaan Saathi Android app, else null. */
 export function upiNotifyPlugin(): UpiNotifyPlugin | null {
   if (typeof window === 'undefined') return null;
   const cap = (window as unknown as { Capacitor?: CapacitorGlobal }).Capacitor;
   if (!cap?.isNativePlatform?.()) return null;
+  // The "lite" Android build has no notification access (see android-app/README.md).
+  if (cap.isPluginAvailable && !cap.isPluginAvailable('UpiNotify')) return null;
   return cap.Plugins?.UpiNotify ?? null;
 }
