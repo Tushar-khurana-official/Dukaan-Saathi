@@ -49,10 +49,10 @@ export const PremiumScreen: React.FC<{
 
   useEffect(() => {
     load();
-    // While a payment is waiting for approval, check every 30 seconds.
+    // Check for approval every minute while this screen is open.
     const id = window.setInterval(() => {
       if (document.visibilityState === 'visible') load();
-    }, 30_000);
+    }, 60_000);
     return () => window.clearInterval(id);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

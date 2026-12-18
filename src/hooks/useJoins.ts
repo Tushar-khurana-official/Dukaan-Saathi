@@ -33,7 +33,8 @@ export interface JoinEvent {
   seen: boolean;
 }
 
-const POLL_MS = 8_000;
+// New joins also arrive by push and on app open; this is only the fallback check.
+const POLL_MS = 60_000;
 const HISTORY_KEY = 'dukaan_saathi_join_events';
 
 function readHistory(): JoinEvent[] {

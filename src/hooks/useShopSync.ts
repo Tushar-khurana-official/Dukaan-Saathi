@@ -11,6 +11,8 @@ export const syncHold = { on: false };
 export type SyncStatus = 'off' | 'saved' | 'saving' | 'pending' | 'offline' | 'error';
 
 /** Big photos stay on this phone only; the server keeps the scan results and small thumbnails. */
+// Many quick edits (a bill with several items) go up as one save instead of one each.
+const SAVE_DELAY_MS = 4000;
 const MAX_SYNCED_IMAGE_CHARS = 80_000;
 
 function forServer(d: LocalShopData): LocalShopData {
@@ -73,7 +75,7 @@ export function useShopSync(enabled: boolean, data: LocalShopData) {
     markUnsynced(true);
     setStatus(navigator.onLine === false ? 'offline' : 'pending');
     if (timer.current) window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(save, 1200);
+    timer.current = window.setTimeout(save, SAVE_DELAY_MS);
   }, [enabled, save, data.profile, data.customers, data.transactions, data.reminders, data.catalog, data.scans, data.reorder, data.bills, data.campaigns, data.orders, data.self, data.tools]);
 
   // While offline or failing, retry every 30 seconds as well.
@@ -82,6 +84,20 @@ export function useShopSync(enabled: boolean, data: LocalShopData) {
     const id = window.setInterval(save, 30_000);
     return () => window.clearInterval(id);
   }, [enabled, status, save]);
+
+  // Batching waits a few seconds; when the app is hidden or closed, send what is waiting right away.
+  useEffect(() => {
+    if (!enabled) return;
+    const onHide = () => {
+      if (document.visibilityState === 'hidden' && timer.current) save();
+    };
+    document.addEventListener('visibilitychange', onHide);
+    window.addEventListener('pagehide', onHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onHide);
+      window.removeEventListener('pagehide', onHide);
+    };
+  }, [enabled, save]);
 
   // Retry when the phone comes back online.
   useEffect(() => {

@@ -25,7 +25,8 @@ export interface WaEntry {
   text: string;
 }
 
-const POLL_MS = 10_000;
+// Also checked whenever the app is opened again.
+const POLL_MS = 60_000;
 
 export function useWaInbox(enabled: boolean, apply: (e: WaEntry) => void) {
   const [last, setLast] = useState<WaEntry[]>([]);
